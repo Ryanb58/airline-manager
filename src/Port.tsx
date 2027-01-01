@@ -6,6 +6,7 @@ import { city } from './cities'
 import { linkBoard } from './links'
 import {
   projects,
+  terminal,
   room,
   level,
   site,
@@ -89,25 +90,28 @@ function Museum() {
 }
 export function Build() {
   const { s, v, go, change } = useUI()
+  const hub = v.hub ?? 'SFO',
+    airport = terminal(s, hub)
+  const name = (p: Project) => (p.key === 'cafe' && hub !== 'SFO' ? `${hub} Café` : p.name)
   const [item, select] = useState(projects.find((p) => p.key === v.code) ?? projects[0])
   const box = useRef<HTMLDivElement>(null)
   function pick(p: Project) {
     select(p)
     box.current!.closest('.scroll')?.scrollTo(0, 0)
   }
-  const { l, next, expand, locked } = site(s, item),
+  const { l, next, expand, locked } = site(s, item, hub),
     { key, group, rates } = item,
-    wing = s.port?.wing ?? 0,
-    lot = s.port?.lots[key],
+    wing = airport?.wing ?? 0,
+    lot = airport?.lots[key],
     r = s.port?.research ?? 0
   const salesRate =
     key === 'hotel' && tier(s) >= 2
-      ? (linkBoard(s, 'SFO').find((h) => h.h === 'SFO')?.pax ?? 0)
+      ? (linkBoard(s, hub).find((h) => h.h === hub)?.pax ?? 0)
       : rates && key !== 'hotel'
         ? s.planes.reduce((sum, p) => {
-            if (!p.a || (p.a !== 'SFO' && p.b !== 'SFO')) return sum
+            if (!p.a || (p.a !== hub && p.b !== hub)) return sum
             const q = stats(s, p)
-            return sum + (q.net > 0 ? (60 * customers(key, p, q)) / q.duration : 0)
+            return sum + (q.net > 0 ? (60 * customers(key, p, q, hub)) / q.duration : 0)
           }, 0)
         : undefined
   const needSpace = expand && !locked
@@ -115,14 +119,14 @@ export function Build() {
   const cap = wings[wing]
   function build() {
     if (needSpace) {
-      if (expandPort(s)) change(`SFO grew to ${wings[wing + 1]} lots!`, true)
-    } else if (level(s, key) === l && develop(s, key))
-      change(`${item.name} ${l ? 'reached level ' + (l + 1) : 'is open!'}`, true)
+      if (expandPort(s, hub)) change(`${hub} grew to ${wings[wing + 1]} lots!`, true)
+    } else if (level(s, key, hub) === l && develop(s, key, hub))
+      change(`${hub} · ${name(item)} ${l ? 'reached level ' + (l + 1) : 'is open!'}`, true)
   }
   return (
     <div className="pa" ref={box}>
       <Segment
-        items={['Concourse', 'Airfield', 'Campus']}
+        items={hub === 'SFO' ? ['Concourse', 'Airfield', 'Campus'] : ['Concourse', 'Airfield']}
         active={group}
         choose={(i) => pick(projects.find((p) => p.group === i)!)}
       />
@@ -131,10 +135,10 @@ export function Build() {
           <PortArt item={item} level={l} />
           <div>
             <div className="pa-caption">
-              {group === 2 ? 'HQ' : 'SFO'} · {l ? `Level ${l}/${item.prices.length}` : 'Blueprint'}
+              {group === 2 ? 'HQ' : hub} · {l ? `Level ${l}/${item.prices.length}` : 'Blueprint'}
             </div>
-            <h3>{item.name}</h3>
-            <p>{item.detail}</p>
+            <h3>{name(item)}</h3>
+            <p>{item.detail.replace('SFO', hub)}</p>
           </div>
         </div>
         <div className="pa-slip">
@@ -161,10 +165,10 @@ export function Build() {
           {salesRate === 0 && (
             <small>
               {key === 'vip'
-                ? 'Try premium fares at SFO.'
+                ? `Try premium fares at ${hub}.`
                 : key === 'hotel'
-                  ? 'Add spokes to SFO for transfers.'
-                  : 'Add a passenger route at SFO.'}
+                  ? `Add spokes to ${hub} for transfers.`
+                  : `Add a passenger route at ${hub}.`}
             </small>
           )}
         </div>
@@ -192,7 +196,7 @@ export function Build() {
                 ? `Expand to ${wings[wing + 1]} lots`
                 : l
                   ? `Upgrade to level ${l + 1}`
-                  : `Build ${item.name}`}{' '}
+                  : `Build ${name(item)}`}{' '}
               · {money(cost)}
             </>
           )}
@@ -204,7 +208,7 @@ export function Build() {
         </div>
       )}
       {!!l && (key === 'ops' || key === 'hotel' || key === 'intl') && (
-        <button className="soft" onClick={() => go('links', { code: 'SFO' })}>
+        <button className="soft" onClick={() => go('links', { code: hub })}>
           {key === 'ops' ? 'Choose strategy' : 'View connections'} <ChevronRight />
         </button>
       )}
@@ -231,19 +235,19 @@ export function Build() {
       )}
       {!!l && key === 'museum' && <Museum />}
       <div className="pa-over">
-        <b>{group === 2 ? 'HQ · no lot needed' : `${room(s)} of ${cap} lots free`}</b>
-        <span>{money(sales(s))} sales</span>
+        <b>{group === 2 ? 'HQ · no lot needed' : `${room(s, hub)} of ${cap} lots free`}</b>
+        <span>{money(sales(s, hub))} sales</span>
       </div>
       <div className="pa-tiles">
         {projects
           .filter((p) => p.group === group)
           .map((p) => {
-            const stage = level(s, p.key)
+            const stage = level(s, p.key, hub)
             return (
               <button key={p.key} aria-pressed={p === item} onClick={() => pick(p)}>
                 <PortArt item={p} level={stage} />
                 <span>
-                  {p.name}
+                  {name(p)}
                   <small>
                     {stage ? 'Level ' + stage : tier(s) < p.rank ? ranks[p.rank] : money(p.prices[0])}
                   </small>
@@ -252,8 +256,8 @@ export function Build() {
             )
           })}
       </div>
-      <button className="soft" onClick={() => go('terminal')}>
-        Visit SFO <ChevronRight />
+      <button className="soft" onClick={() => go('terminal', { hub })}>
+        Visit {hub} <ChevronRight />
       </button>
     </div>
   )

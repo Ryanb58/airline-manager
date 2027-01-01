@@ -66,7 +66,7 @@ import { enable } from './audio'
 import { Aircraft } from './Aircraft'
 import { salary } from './engine'
 function Identity() {
-  const { s, home, change } = useUI(),
+  const { s, dismiss, change } = useUI(),
     [name, setName] = useState(s.name),
     [color, setColor] = useState(s.color)
   return (
@@ -100,7 +100,7 @@ function Identity() {
           s.name = name.trim()
           s.color = color
           change('Fleet repainted', true)
-          home()
+          dismiss()
         }}
       >
         Save identity
@@ -170,6 +170,26 @@ function SettingsPage() {
             }}
           />
         ))}
+        <label className="line">
+          Start screen
+          <select
+            value={s.startView ?? 'auto'}
+            onChange={(e) => {
+              const choice = e.target.value
+              if (choice === 'apron' || choice === 'map') s.startView = choice
+              else delete s.startView
+              change('Start screen saved')
+            }}
+          >
+            <option value="auto">Automatic</option>
+            <option value="apron">Airport</option>
+            <option value="map">World</option>
+          </select>
+        </label>
+        <small>
+          Automatic starts at Airport. After two days, it opens World if you have nine routes or have built an
+          airport facility and hired three ground teams.
+        </small>
       </div>
       <div>
         {standalone() ? (
@@ -574,7 +594,7 @@ function Books() {
   )
 }
 function Report() {
-  const { s, before, go, home } = useUI(),
+  const { s, before, go, dismiss } = useUI(),
     [now] = useState(() => snapshot(s)),
     rev = now.gross - before.gross,
     cost = now.cost - before.cost,
@@ -650,9 +670,9 @@ function Report() {
         {cups > 0 && (
           <Menu
             icon={<Warehouse />}
-            title={`Fog Bell poured ${num(cups)} ${cups === 1 ? 'cup' : 'cups'}`}
-            sub={`${money(now.sales - before.sales)} in airport sales · Visit SFO`}
-            click={() => go('terminal')}
+            title={`Airport cafés served ${num(cups)} ${cups === 1 ? 'cup' : 'cups'}`}
+            sub={`${money(now.sales - before.sales)} in airport sales · View hubs`}
+            click={() => go('airports')}
           />
         )}
         {transfer > 0 && (
@@ -676,7 +696,7 @@ function Report() {
           />
         )}
       </div>
-      <button className="btn" onClick={() => go(g.ready ? 'goal' : 'terminal')}>
+      <button className="btn" onClick={() => go(g.ready ? 'goal' : 'apron')}>
         {g.ready ? `Collect rewards · ${money(g.reward)}` : 'Visit SFO airport'} <ArrowRight />
       </button>
       <div className="ledger">
@@ -719,7 +739,7 @@ function Report() {
         </Line>
       )}
 
-      <button className="plain" onClick={() => home()}>
+      <button className="plain" onClick={dismiss}>
         Back to the skies
       </button>
     </div>
@@ -869,7 +889,7 @@ export function Office() {
           {[
             [
               'Your first minute',
-              'Open Gates on the flight card to meet your arriving plane. Collect your grant after turnaround. In New route, tap a blue airport, then Review to check fares and launch. Tap From to change your starting airport.',
+              'Start at Airport. Meet your arriving plane and stage fuel, then clean, board and clear it for departure. Collect your grant and hire Sofia under Teams. Open a second route to start building your terminal. Tap World anytime to follow your aircraft.',
             ],
             [
               'Ground operations',
@@ -880,8 +900,8 @@ export function Office() {
               'Pinch or scroll to zoom. Drag to pan. Tap a plane, city or route for details. Swipe the flight card to follow another plane. Tap World to frame your network.',
             ],
             [
-              'Take a look inside SFO',
-              'Tap My airport. Meet travelers, follow a boarding queue or tap a shop sign to build. Two linked passenger routes and four flights bring Mira to the gate. Her red violin case follows her trip.',
+              'Build your airports',
+              'Airport opens your gates. Tap Terminal to meet travelers and build on the blue + signs. Open a second route to unlock shops. Each hub has its own lots, sales and upgrades. Promote a station under Hubs to add a terminal. The SFO campus serves the whole airline.',
             ],
             [
               'Earn a keepsake',

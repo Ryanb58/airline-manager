@@ -1,6 +1,18 @@
 import { useRef, useLayoutEffect } from 'react'
-import { ArrowLeft, Hammer, BookOpen, UsersRound, ChevronRight, ConciergeBell } from 'lucide-react'
-import { useUI } from './ui'
+import {
+  ArrowLeft,
+  Hammer,
+  BookOpen,
+  UsersRound,
+  ChevronRight,
+  ConciergeBell,
+  Warehouse,
+  MapPin,
+  Network,
+} from 'lucide-react'
+import { useUI, money, Menu } from './ui'
+import { network, hubPrice, capacity, tier } from './engine'
+import { room, sales, terminal, wings } from './port'
 import { city } from './cities'
 import { cast, journey, storyLead } from './stories'
 import { ParadeSky } from './Parade'
@@ -8,19 +20,62 @@ import { travelerLook } from './traveler'
 import { animateTerminal, movements } from './terminalShow'
 import './terminal.css'
 
-export function Terminal({ code = 'SFO' }: { code?: string }) {
+export function Airports() {
+  const { s, go } = useUI(),
+    { use } = network(s)
+  const hubs = Object.keys(s.hubs).sort((a, b) => (use[b] || 0) - (use[a] || 0))
+  const stations = s.visited.filter((code) => !s.hubs[code]).sort((a, b) => (use[b] || 0) - (use[a] || 0))
+  return (
+    <div className="stack">
+      <div>
+        <h3>My hubs · {hubs.length}</h3>
+        <p>Each hub has its own terminal, shops and airfield. The SFO campus serves the whole network.</p>
+        {hubs.map((code) => {
+          const lots = wings[terminal(s, code)?.wing ?? 0]
+          return (
+            <Menu
+              key={code}
+              icon={<Warehouse />}
+              title={`${code} · ${city[code].name}`}
+              sub={`${use[code] || 0}/${capacity(s, code)} gates · ${lots - room(s, code)}/${lots} lots · ${money(sales(s, code))} sales`}
+              click={() => go('apron', { hub: code })}
+            />
+          )
+        })}
+      </div>
+      {!!stations.length && (
+        <div>
+          <h3>Stations · {stations.length}</h3>
+          <p>Pick a station and build a hub to start developing it.</p>
+          {stations.map((code) => (
+            <Menu
+              key={code}
+              icon={<MapPin />}
+              title={`${code} · ${city[code].name}`}
+              sub={`${use[code] || 0} routes · Build hub for ${money(hubPrice(s, code))}`}
+              click={() => go('airport', { code })}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function Terminal({ code = 'SFO', embedded = false }: { code?: string; embedded?: boolean }) {
   const { s, v, go, home } = useUI(),
     canvas = useRef<HTMLCanvasElement>(null),
     goto = useRef(go),
-    active = v.page === 'terminal' && code === 'SFO',
+    active = (v.page === 'terminal' || (embedded && v.page === 'apron')) && !!s.hubs[code],
+    hub = !!s.hubs[code],
     preview = v.page === 'airport' || v.page === 'build'
   goto.current = go
   useLayoutEffect(
     () => animateTerminal(canvas.current!, s, (page, opts) => goto.current(page, opts), code, active),
-    [s, code, active, preview],
+    [s, code, active, preview, hub],
   )
   const j = active ? journey(s) : undefined,
-    flights = active ? movements(s) : [],
+    flights = active ? movements(s, code) : [],
     label = `${city[code]?.name ?? code} · Living airport`
   return (
     <section
@@ -35,7 +90,7 @@ export function Terminal({ code = 'SFO' }: { code?: string }) {
         role="img"
         aria-label={
           active
-            ? 'San Francisco Bay, the runway, boarding hall, shopping and luggage levels. Tap a person, plane or building to explore.'
+            ? `${city[code].name} runway, boarding hall, shopping and luggage levels. Tap a person, plane or building to explore.`
             : `${code} airfield and terminal`
         }
       />
@@ -44,14 +99,20 @@ export function Terminal({ code = 'SFO' }: { code?: string }) {
         <>
           <div className="termControls">
             <div className="termBar">
-              <button onClick={() => home()} aria-label="Back to map">
-                <ArrowLeft />
-                Map
+              {!embedded && (
+                <button onClick={() => home()} aria-label="Back to map">
+                  <ArrowLeft />
+                  Map
+                </button>
+              )}
+              <button onClick={() => go('airport', { code })} className="termTitle">
+                <b>{code}</b> <span>{city[code].name}</span>
               </button>
-              <button onClick={() => go('airport', { code: 'SFO' })} className="termTitle">
-                <b>SFO</b> San Francisco
+              <button onClick={() => go('airports')}>
+                <Network />
+                Hubs
               </button>
-              <button className="termBuild" onClick={() => go('build')}>
+              <button className="termBuild" onClick={() => go('build', { hub: code })}>
                 <Hammer />
                 Build
               </button>
@@ -86,25 +147,29 @@ export function Terminal({ code = 'SFO' }: { code?: string }) {
                 </span>
                 <ChevronRight />
               </button>
-              <button onClick={() => go('gates', { id: flights[0]?.p.id })}>
-                <ConciergeBell />
-                Gates
-              </button>
-              <button onClick={() => go('crew')}>
-                <UsersRound />
-                Crew
-              </button>
+              {!embedded && (
+                <button onClick={() => go('apron', { id: flights.find((f) => f.net > 0)?.p.id, hub: code })}>
+                  <ConciergeBell />
+                  Gates
+                </button>
+              )}
+              {(!embedded || tier(s) >= 2) && (
+                <button onClick={() => (tier(s) >= 2 ? go('crew') : go('apron', { hub: code, teams: true }))}>
+                  <UsersRound />
+                  {tier(s) >= 2 ? 'Crew' : 'Teams'}
+                </button>
+              )}
             </div>
           </div>
           <div className="termAccess">
-            <button onClick={() => go('links', { code: 'SFO' })}>Transfers</button>
+            <button onClick={() => go('links', { code })}>Transfers</button>
             {flights.map(({ p, dest, dep }) => (
               <button key={p.id} onClick={() => go('plane', { id: p.id })}>
                 {p.name} · {dest} {isFinite(dep) ? `in ${Math.ceil(dep)}s` : 'paused'}
               </button>
             ))}
             {Array.from({ length: 16 }, (_, id) => (
-              <button key={id} onClick={() => go('traveler', { id, code: 'SFO' })}>
+              <button key={id} onClick={() => go('traveler', { id, code })}>
                 {travelerLook(id).name}
               </button>
             ))}

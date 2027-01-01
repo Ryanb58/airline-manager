@@ -166,6 +166,7 @@ it('validates orders and salaries in imports, while preserving pre-manager saves
 })
 it('only sells one demonstrator per day and bases resale on actual purchase price', () => {
   const s = fresh()
+  s.cash = 30000
   expect(buyDemo(s, 0, 0)).toBeUndefined()
   advance(s, 60)
   const before = s.cash,

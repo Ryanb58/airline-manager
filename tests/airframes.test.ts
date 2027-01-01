@@ -15,18 +15,21 @@ import {
   stats,
 } from '../src/engine'
 
-it('starts airborne, settles Bluebell after 29 seconds and funds a Pipit', () => {
+it('starts inbound to SFO, settles Bluebell after 29 seconds and funds another charter', () => {
   const s = fresh()
   const p = s.planes[0]
   expect(p).toMatchObject({ id: 1, name: 'Bluebell', m: 8, a: 'SFO', b: 'LAX' })
   expect(p.sec).toBeLessThan(stats(s, p).air)
-  expect(defaultModel(s)).toBe(0)
+  expect(p.back).toBe(true)
+  expect(stats(s, p).turn).toBeGreaterThanOrEqual(20)
+  expect(defaultModel(s)).toBe(8)
   advance(s, 28)
   expect(s.flights).toBe(0)
   advance(s, 1)
   expect([s.flights, s.pax, s.tons]).toEqual([1, 3, 0])
   expect(claim(s)).toBe(true)
-  expect(openRoute(s, defaultModel(s), 'SFO', 'SAN', 1)?.m).toBe(0)
+  expect(buy(s, 0)).toBeUndefined()
+  expect(openRoute(s, defaultModel(s), 'SFO', 'SAN', 1)?.m).toBe(8)
   expect(commuterStart().planes[0].m).toBe(0)
 })
 

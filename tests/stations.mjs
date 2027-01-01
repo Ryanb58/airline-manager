@@ -20,9 +20,10 @@ try {
         .getByRole('button', { name, exact: typeof name === 'string' })
         .first()
         .click()
-    const url = 'http://localhost:8000/'
+    const url = process.env.BASE || 'http://localhost:8000/'
     await p.goto(url)
     await btn('Skip')
+    await btn('World')
     await p.locator('canvas[data-ready]').waitFor()
     assert.equal(await p.locator('.vip-bell').count(), 0)
     await p.goto(url + '#lab')

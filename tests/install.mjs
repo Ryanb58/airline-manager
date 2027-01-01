@@ -9,7 +9,7 @@ async function open(options = {}, setup) {
   page.on('pageerror', (e) => errors.push(e.message))
   if (setup) await page.addInitScript(setup)
   await page.goto(url)
-  await page.locator('canvas[data-ready]').waitFor()
+  await page.locator('.termWorld canvas').waitFor()
   await page.locator('#welcome-title').waitFor()
   assert.equal(await page.locator('.install-offer').count(), 0)
   await page.getByRole('button', { name: 'Skip', exact: true }).click()
@@ -79,7 +79,7 @@ try {
       await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 18000 })
       await page.context().setOffline(true)
       await page.reload()
-      await page.locator('canvas[data-ready]').waitFor()
+      await page.locator('.airport-home .gate-action').waitFor()
       assert.equal(await dialog.count(), 0)
       for (const path of ['/favicon.svg', '/favicon.ico', '/icon-32.png'])
         assert(

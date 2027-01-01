@@ -21,10 +21,12 @@ import {
   Users,
   Check,
   ConciergeBell,
+  Warehouse,
 } from 'lucide-react'
 import {
   advance,
   resume,
+  startScreen,
   Game,
   Plane as Airplane,
   goal,
@@ -50,8 +52,9 @@ import { Office } from './Office'
 import { Welcome } from './Welcome'
 import './install'
 import { Headquarters, StoryRow, Traveler } from './Discover'
-import { Terminal } from './Terminal'
+import { Airports, Terminal } from './Terminal'
 import { Gates } from './Gates'
+import { fuelDeadline } from './ground'
 import { Parade, ParadeSky } from './Parade'
 import { Stories } from './Stories'
 import { Patches, PinnedPatch } from './Patches'
@@ -68,7 +71,8 @@ import { MileageButton } from './WorldLevels'
 import './discovery.css'
 import './gates.css'
 const names: Record<Page, string> = {
-  gates: 'Ground operations',
+  apron: 'Airport',
+  airports: 'Hubs & stations',
   terminal: 'San Francisco',
   build: 'Development',
   stories: 'Passenger stories',
@@ -109,6 +113,7 @@ const names: Record<Page, string> = {
   help: 'How to play',
 }
 const nav = [
+  ['apron', 'Airport', Warehouse],
   ['map', 'World', Globe2],
   ['fleet', 'Fleet', Plane],
   ['routes', 'Routes', Route],
@@ -116,7 +121,7 @@ const nav = [
   ['airline', 'Airline', Building2],
 ] as const
 const scenes = {
-  gates: Gates,
+  airports: Airports,
   build: Build,
   crew: Crew,
   stories: Stories,
@@ -126,6 +131,16 @@ const scenes = {
   festivals: Festivals,
   rivals: Rivals,
   parade: Parade,
+}
+// Evaluate on entry, never switch screens underneath a player. Offline
+// flight counts alone can't graduate a one-plane airline past the airport.
+function startAt(s: Game): View[] {
+  return startScreen(s) === 'map' ? [] : [{ page: 'apron' }]
+}
+const settingUp = (s: Game) => s.guide === 'welcome' && s.flights === 0 && s.t < 1
+function catchUp(s: Game) {
+  if (settingUp(s)) s.wall = Date.now()
+  return resume(s)
 }
 function Panel({ page }: { page: Page }) {
   const Scene = scenes[page as keyof typeof scenes]
@@ -149,7 +164,8 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
   const [stack, stackSet] = useState<View[]>(() => {
       const away = initial.t - initialBefore.t >= 60
       if (location.hash === '#lab') return [{ page: 'dev' }]
-      const screens: View[] = away ? [{ page: 'report' }] : []
+      const screens = startAt(initial)
+      if (away) screens.push({ page: 'report' })
       if (initial.guide === 'welcome' || location.hash === '#welcome')
         screens.push({ page: 'welcome', returnToReport: away })
       return screens
@@ -163,16 +179,18 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
   const v = stack.at(-1) || { page: 'map' }
   // The map and the airport are places, not sheets. Development also has
   // shortcuts from Airline, Piper, connections and crew, outside the terminal.
-  const atHQ = stack.some(({ page }) => page === 'terminal' || page === 'build')
-  const backdrop =
-    v.page === 'airport'
+  const atHQ = stack.findLast(({ page }) => page === 'terminal' || page === 'build')
+  const apron = stack[0]?.page === 'apron' ? stack[0] : undefined
+  const opening = v.page === 'welcome' && s.guide === 'welcome' && !v.returnToReport
+  const backdrop = opening
+    ? 'SFO'
+    : v.page === 'airport'
       ? v.code && s.visited.includes(v.code)
         ? v.code
         : undefined
       : atHQ && v.page !== 'plan'
-        ? 'SFO'
+        ? (atHQ.hub ?? 'SFO')
         : undefined
-  const opening = v.page === 'welcome' && s.guide === 'welcome' && !v.returnToReport
   const g = goal(s),
     r = tier(s),
     p = s.planes.find((p) => p.id === focus && p.a) || s.planes.find((p) => p.a)!,
@@ -185,8 +203,6 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
     : g.ready
       ? 'Tap to collect your first grant'
       : `Meet at Gates · ${Math.ceil(q.duration - p.sec)}s to grant`
-  // The initial boarding pass floats over a playable map. Taking any other
-  // action is a valid way to start; don't reopen setup on the next visit.
   function dismissIntro() {
     if (game.current.guide !== 'welcome') return
     delete game.current.guide
@@ -196,7 +212,16 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
   const go: Go = (page, opts = {}) => {
     if (page !== 'welcome') dismissIntro()
     setToast('')
-    stackSet((a) => [...(page === 'delivery' || page === 'terminal' ? [] : a.slice(-6)), { page, ...opts }])
+    stackSet((a) => {
+      const next = { page, ...opts }
+      if (page === 'apron') return [next]
+      const base = a[0]?.page === 'apron' ? a[0] : undefined
+      if (page === 'terminal') return base ? [{ page: 'apron', hub: opts.hub }, next] : [next]
+      if (page === 'delivery') return base ? [base, { ...next, hub: base.hub ?? 'SFO' }] : [next]
+      if (page === 'plan' && base) next.hub = base.hub ?? 'SFO'
+      // Keep the current airport even when several detail sheets are stacked.
+      return [...(a.length > 6 ? [a[0], ...a.slice(-5)] : a), next]
+    })
   }
   const back = () => stackSet((a) => a.slice(0, -1))
   const home = (plane?: Airplane) => {
@@ -250,8 +275,8 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
     if (opening) {
       setLayer(0)
       setToast('')
-      stackSet([{ page: 'welcome' }])
-    } else home()
+      stackSet([...startAt(next), { page: 'welcome' }])
+    } else stackSet(startAt(next))
     world.current?.fit(undefined, opening)
     change(opening ? '' : 'Airline loaded')
   }
@@ -260,14 +285,17 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
     function replay() {
       if (location.hash !== '#welcome') return
       history.replaceState(null, '', location.pathname + location.search)
-      stackSet([{ page: 'welcome' }])
+      stackSet([...startAt(game.current), { page: 'welcome' }])
     }
     window.addEventListener('hashchange', replay)
     function showReport() {
       stackSet((previous) =>
         previous.at(-1)?.page === 'welcome'
-          ? [{ page: 'report' }, { page: 'welcome', returnToReport: true }]
-          : [{ page: 'report' }],
+          ? [...startAt(game.current), { page: 'report' }, { page: 'welcome', returnToReport: true }]
+          : [
+              ...(previous[0]?.page === 'apron' || previous[0]?.page === 'terminal' ? [previous[0]] : []),
+              { page: 'report' },
+            ],
       )
     }
     const map = (world.current = createWorld(
@@ -291,6 +319,12 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
         now = performance.now(),
         dt = (now - last) / 1000
       last = now
+      // Give a new player the entire first approach, even if they take a
+      // while to pick their livery. Replaying the welcome never pauses play.
+      if (settingUp(state)) {
+        state.wall = Date.now()
+        return
+      }
       const balance = state.cash,
         area = reach(state),
         level = tier(state),
@@ -351,7 +385,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
         return
       }
       last = performance.now()
-      const snap = resume(state)
+      const snap = catchUp(state)
       if (state.t - snap.t >= 60) {
         setBefore(snap)
         showReport()
@@ -387,19 +421,66 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
     world.current?.layer(layer)
   }, [p.id, layer])
   useEffect(() => {
-    world.current?.pause(!!backdrop || v.page === 'gates')
-  }, [backdrop, v.page])
+    world.current?.pause(!!backdrop || (!!apron && v.page !== 'plan'))
+  }, [backdrop, v.page, apron])
   const intro = useRef(opening)
   useEffect(() => {
     if (intro.current && !opening) world.current?.fit(undefined, true)
     intro.current = opening
   }, [opening])
+  let alertId: number | undefined,
+    deadline = Infinity
   const net =
-    s.planes.reduce((sum, x) => sum + (x.a ? Math.max(0, stats(s, x).rate) : 0), 0) +
-    (r >= 2 ? linkBoard(s).reduce((n, h) => n + h.rate, 0) : 0)
+    s.planes.reduce((sum, x) => {
+      if (!x.a) return sum
+      const leg = stats(s, x)
+      const left = fuelDeadline(s, x, leg)
+      if (leg.net > 0 && left > 0 && left < deadline) {
+        alertId = x.id
+        deadline = left
+      }
+      return sum + Math.max(0, leg.rate)
+    }, 0) + (r >= 2 ? linkBoard(s).reduce((n, h) => n + h.rate, 0) : 0)
   const event = festival(s)
   const plotting = v.page === 'plan',
-    dismiss = atHQ ? () => go('terminal') : () => home()
+    terminal = stack.findIndex((view) => view.page === 'terminal'),
+    dismiss =
+      terminal >= 0
+        ? () => stackSet(stack.slice(0, terminal + 1))
+        : apron
+          ? () => stackSet([apron])
+          : atHQ
+            ? () => go('terminal', { hub: atHQ.hub })
+            : () => home()
+  const navigation = (
+    <nav className="glass" aria-label="Main">
+      {nav.map(([key, label, Icon]) => {
+        const active = key === v.page || (key === 'apron' && v.page === 'terminal')
+        return (
+          <button
+            key={key}
+            className={active ? 'active' : ''}
+            aria-current={active ? 'page' : undefined}
+            onClick={() =>
+              key === 'map'
+                ? apron
+                  ? home()
+                  : world.current?.fit()
+                : key === 'apron'
+                  ? apron
+                    ? stackSet([apron])
+                    : go('apron', { id: alertId, network: !!alertId })
+                  : go(key)
+            }
+          >
+            <Icon />
+            {key === 'apron' && alertId && <i className="fuel-dot" title="Fuel delay" aria-hidden="true" />}
+            {label}
+          </button>
+        )
+      })}
+    </nav>
+  )
   return (
     <UI.Provider
       value={{
@@ -419,10 +500,12 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
         layer,
         setLayer,
         back,
+        dismiss,
       }}
     >
       <main
-        inert={!opening && !plotting && !!stack.length}
+        inert={!plotting && !!stack.length}
+        aria-hidden={!plotting && !!stack.length}
         className={opening ? 'opening' : plotting ? 'plotting' : ''}
       >
         <canvas ref={canvas} aria-label={plotting ? 'Route planning map' : 'World flight map'} />
@@ -493,7 +576,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
             dismissIntro()
             if (g.ready && claim(s)) change(`${money(g.reward)} reward collected`, true)
             else if (planning) go('plan')
-            else if (!s.flights) go('gates', { id: p.id })
+            else if (!s.flights) go('apron', { id: p.id, network: true })
             else go('goal')
           }}
         >
@@ -546,12 +629,12 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
         <div className="live glass">
           <button
             className={'mini-art gate-entry' + (p.sec >= q.air ? ' ready' : '')}
-            onClick={() => go('gates', { id: p.id })}
+            onClick={() => go('apron', { id: alertId ?? p.id, network: true })}
             aria-label="Ground operations"
           >
             <Aircraft model={p.m} color={p.paint ?? s.color} />
             <span>
-              <ConciergeBell size={14} /> {p.sec >= q.air ? 'At gate' : 'Gates'}
+              <ConciergeBell size={14} /> {alertId ? 'Fuel delay' : p.sec >= q.air ? 'At gate' : 'Gates'}
             </span>
           </button>
           <button
@@ -584,18 +667,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
           <Plus size={22} />
           New route
         </button>
-        <nav className="glass">
-          {nav.map(([key, label, Icon]) => (
-            <button
-              key={key}
-              className={key === 'map' ? 'active' : ''}
-              onClick={() => (key === 'map' ? world.current?.fit() : go(key))}
-            >
-              <Icon />
-              {label}
-            </button>
-          ))}
-        </nav>
+        {!apron && navigation}
         {layer > 0 && (
           <button className="legend glass" onClick={() => setLayer(0)}>
             {['', 'Demand · larger is busier', 'Profit · green > $6k/min', 'Night view'][layer]}{' '}
@@ -604,14 +676,38 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
         )}
         {storageStatus() && <div className="notice">{storageStatus()}</div>}
       </main>
-      {backdrop && <Terminal code={backdrop} />}
+      {backdrop &&
+        (apron && v.page === 'terminal' ? (
+          <section className="airport-home terminal-home">
+            <Terminal code={backdrop} />
+            {navigation}
+          </section>
+        ) : (
+          <Terminal code={backdrop} />
+        ))}
+      {apron && !backdrop && !plotting && (
+        <section
+          className="airport-home"
+          aria-label="Airport"
+          inert={v.page !== 'apron'}
+          aria-hidden={v.page !== 'apron'}
+        >
+          <Terminal code={apron.hub} embedded />
+          <div className="apron-panel">
+            <Gates key={`${apron.hub}:${apron.id}:${apron.network}:${apron.teams}`} view={apron} />
+          </div>
+          {navigation}
+          {storageStatus() && <div className="notice">{storageStatus()}</div>}
+        </section>
+      )}
       {v.page === 'welcome' ? (
         <Welcome />
       ) : plotting ? (
         <Planner world={world.current!} deep={stack.length > 1} dismiss={dismiss} />
       ) : (
         !!stack.length &&
-        v.page !== 'terminal' && (
+        v.page !== 'terminal' &&
+        v.page !== 'apron' && (
           <Sheet
             key={stack.length + v.page}
             title={names[v.page]}
@@ -633,7 +729,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
 const root = createRoot(document.getElementById('root')!)
 async function start() {
   const game = await load(),
-    snap = resume(game)
+    snap = catchUp(game)
   save(game)
   root.render(<App initial={game} initialBefore={snap} />)
 }

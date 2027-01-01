@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Plane, PlaneTakeoff, RefreshCw } from 'lucide-react'
 import { randomAirlineName } from './airlineNames'
 import { city } from './cities'
+import { station, outbound } from './ground'
 import { liveries, useUI } from './ui'
 import './welcome.css'
 
 import { Skyline } from './Skyline'
 export function Welcome() {
-  const { s, home, change, back, v } = useUI()
+  const { s, change, dismiss, back, v } = useUI()
   const [setup, setSetup] = useState(false)
   const [name, setName] = useState(s.name)
   const [paint, setPaint] = useState(s.color)
@@ -37,7 +38,7 @@ export function Welcome() {
     } else if (s.guide === 'welcome') delete s.guide
     change()
     if (v.returnToReport) back()
-    else home()
+    else dismiss()
   }
 
   return (
@@ -125,7 +126,7 @@ export function Welcome() {
                       <b>{active.name}</b> is airborne.
                     </>
                   )}{' '}
-                  Tap <b>Gates</b> to help at landing. Your crew covers you while you’re away.
+                  Meet the plane, send the fuel truck and help everyone board. Hire a team with your earnings.
                 </>
               ) : (
                 'Your fleet flies automatically, even while you’re away.'
@@ -133,15 +134,15 @@ export function Welcome() {
             </p>
             <div className="boarding-route">
               <div>
-                {active.a}
-                <small>{city[active.a].name}</small>
+                {outbound(active)}
+                <small>{city[outbound(active)].name}</small>
               </div>
               <span>
                 <Plane size={21} fill="currentColor" />
               </span>
               <div>
-                {active.b}
-                <small>{city[active.b].name}</small>
+                {station(active)}
+                <small>{city[station(active)].name}</small>
               </div>
             </div>
           </>
@@ -154,7 +155,7 @@ export function Welcome() {
               <ArrowLeft />
             </button>
             <button className="btn" form="airline-setup" disabled={!name.trim()}>
-              Go to map <PlaneTakeoff />
+              Start at the gate <PlaneTakeoff />
             </button>
           </>
         ) : (

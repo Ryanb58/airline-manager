@@ -14,11 +14,16 @@ import {
   TrafficCone,
   Trophy,
   Clock3,
+  Hammer,
+  Network,
+  Warehouse,
 } from 'lucide-react'
 import { city } from './cities'
-import { claim, models, ranks, stats, tier, type Plane } from './engine'
+import { claim, goal, models, ranks, stats, tier, type Plane } from './engine'
+import { level, projects, sales } from './port'
 import {
   allocateEquipment,
+  canHireGround,
   equipmentPrice,
   fleetFor,
   fleets,
@@ -30,11 +35,12 @@ import {
   outbound,
   station,
   teams,
+  trainingFlights,
   turnaround,
   type Task,
 } from './ground'
 import { GateScene } from './GateScene'
-import { money, num, tag, time, useUI } from './ui'
+import { money, num, tag, time, useUI, type View } from './ui'
 
 const icons = [ConciergeBell, Fuel, Sparkles, BaggageClaim, UsersRound, TrafficCone]
 const vehicles = [Sparkles, Utensils, Fuel, BaggageClaim]
@@ -96,7 +102,13 @@ function GroundCrew() {
         const Icon = icons[i],
           start = s.ground?.hires[i],
           served = s.flights - (start ?? s.flights)
-        const locked = !s.flights ? 'Fly once' : team.rank > tier(s) ? ranks[team.rank] : ''
+        const locked = !s.flights
+          ? 'Fly once'
+          : team.rank > tier(s)
+            ? ranks[team.rank]
+            : s.flights < trainingFlights(i)
+              ? `${trainingFlights(i)} flights`
+              : ''
         return (
           <div className="gate-hire" key={team.name}>
             <i>
@@ -119,7 +131,7 @@ function GroundCrew() {
             ) : (
               <button
                 aria-label={`Hire ${team.name} · ${locked || money(team.price)}`}
-                disabled={!!locked || s.cash < team.price}
+                disabled={!canHireGround(s, i)}
                 onClick={() => {
                   if (hireGround(s, i)) change(`${team.name} joined the team`, true)
                 }}
@@ -369,10 +381,12 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
   )
 }
 
-export function Gates() {
-  const { s, v, go, change } = useUI()
-  const [selected, select] = useState(v.id)
-  const [tab, setTab] = useState(0)
+export function Gates({ view }: { view: View }) {
+  const { s, go, change } = useUI()
+  const base = view.hub ?? 'SFO'
+  const [network, setNetwork] = useState(!!view.network)
+  const [selected, select] = useState(view.id)
+  const [tab, setTab] = useState(view.teams ? 1 : 0)
   const [valueFirst, setValueFirst] = useState(false)
   const desk = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -382,7 +396,7 @@ export function Gates() {
     select(id)
     setTab(0)
   }
-  const roster = s.planes.flatMap((plane, i) => {
+  const all = s.planes.flatMap((plane, i) => {
     if (!plane.a) return []
     const q = stats(s, plane),
       ground = plane.sec >= q.air
@@ -400,6 +414,8 @@ export function Gates() {
       },
     ]
   })
+  const local = all.filter(({ plane }) => plane.a === base || plane.b === base)
+  const roster = network ? all : local
   const active = roster.find((x) => x.plane.id === selected) ?? roster[0]
   const p = active?.plane
   const tabs = ['Gates', 'Teams', 'Flights']
@@ -410,8 +426,33 @@ export function Gates() {
   })
   const nearby =
     roster.length > 3 && active ? [active, ...compare.filter((x) => x !== active).slice(0, 2)] : roster
+  const g = goal(s)
+  const newCafe = all.length >= 2 && local.length > 0 && !level(s, 'cafe', base)
+  const earned = sales(s, base)
+  const plan = () => go('plan', { code: base })
   return (
     <div className="gate-desk" ref={desk}>
+      <div className="apron-head">
+        <button className="apron-brand" onClick={() => go('books')}>
+          <img src="/logo.svg" width={36} alt="" />
+          <span>
+            <b>{s.name}</b>
+            <small>{money(s.cash)}</small>
+          </span>
+        </button>
+        <button className="apron-link" onClick={() => go('airports')}>
+          <Network />
+          Hubs
+        </button>
+        <button className="apron-link" onClick={() => go('terminal', { hub: base })}>
+          <Warehouse />
+          {base} Terminal
+        </button>
+        <button className="apron-link build" onClick={() => go('build', { hub: base })}>
+          <Hammer />
+          Build
+        </button>
+      </div>
       <div className="gate-tabs">
         {tabs.map((title, i) => {
           const Icon = symbols[i]
@@ -419,28 +460,56 @@ export function Gates() {
             <button key={title} aria-pressed={tab === i} onClick={() => setTab(i)}>
               <Icon size={16} />
               {title}
+              {i === 1 && teams.some((_, index) => canHireGround(s, index)) && (
+                <i className="hire-dot" title="Team available to hire" aria-hidden="true" />
+              )}
+              {i === 2 && all.some((x) => x.issue) && (
+                <i className="fuel-dot" title="Fuel delay" aria-hidden="true" />
+              )}
             </button>
           )
         })}
       </div>
-      {!s.goal && s.flights > 0 ? (
+      {g.ready ? (
         <button
           className="gate-grant"
           onClick={() => {
-            if (claim(s)) change('$6,000 grant collected', true)
+            if (claim(s)) change(`${money(g.reward)} ${s.goal === 1 ? 'grant' : 'reward'} collected`, true)
           }}
         >
-          <Trophy size={18} /> Claim $6,000
+          <Trophy size={18} /> Claim {money(g.reward)}
         </button>
-      ) : tab === 0 && s.goal === 1 && roster.length === 1 ? (
-        <button className="gate-grant" onClick={() => go('plan')}>
+      ) : tab === 0 && s.goal === 1 && all.length === 1 ? (
+        <button className="gate-grant" onClick={plan}>
           Open a second route <ArrowRight size={18} />
+        </button>
+      ) : tab === 0 && newCafe ? (
+        <button className="gate-grant" onClick={() => go('build', { code: 'cafe', hub: base })}>
+          <Hammer size={17} />
+          Open {base} café · {money(projects[0].prices[0])}
         </button>
       ) : null}
       {tab === 1 ? (
         <GroundCrew />
       ) : tab === 2 ? (
         <div className="gate-list">
+          {local.length !== all.length && (
+            <label className="gate-order">
+              Flights
+              <select
+                value={network ? 'all' : 'local'}
+                onChange={(e) => setNetwork(e.target.value === 'all')}
+              >
+                <option value="local">
+                  {base} · {local.length}
+                </option>
+                <option value="all">
+                  All airports · {all.length}
+                  {all.some((x) => x.issue) ? ' · Fuel delay' : ''}
+                </option>
+              </select>
+            </label>
+          )}
           <div className="gate-totals">
             <b>{num(s.ground?.assisted ?? 0)} assisted</b>
             <b>{money(s.ground?.earned ?? 0)} earned</b>
@@ -472,7 +541,7 @@ export function Gates() {
               </span>
             </button>
           ))}
-          <button className="soft" onClick={() => go('plan')}>
+          <button className="soft" onClick={plan}>
             Add a flight <ArrowRight size={17} />
           </button>
         </div>
@@ -490,7 +559,7 @@ export function Gates() {
                 </small>
               </button>
             ))}
-            {nearby.length === 1 && <button onClick={() => go('plan')}>+ New route</button>}
+            {nearby.length === 1 && <button onClick={plan}>+ New route</button>}
             {roster.length > 3 && (
               <button aria-label="All flights" onClick={() => setTab(2)}>
                 <ChevronDown size={20} />
@@ -498,10 +567,24 @@ export function Gates() {
             )}
           </div>
           <GateTurn p={p} number={active.number} onCrew={() => setTab(1)} />
+          <button className="gate-footer" onClick={() => go('terminal', { hub: base })}>
+            <Warehouse size={18} />
+            {base} terminal <span>{money(earned)} sales</span>
+            <ArrowRight size={17} />
+          </button>
+          {!g.ready && s.goal >= 2 && g.reward > 0 && (
+            <button className="gate-footer" onClick={() => go('goal')}>
+              <Trophy size={18} />
+              {g.title}
+              <span>
+                {num(g.current)}/{num(g.target)}
+              </span>
+            </button>
+          )}
         </>
       ) : (
-        <button className="soft" onClick={() => go('fleet')}>
-          No active flights · View fleet
+        <button className="soft" onClick={plan}>
+          No active flights · Plan from {base}
         </button>
       )}
     </div>

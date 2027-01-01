@@ -31,18 +31,18 @@ it('turns a real arrival early, with no payment before departure or double credi
   expect(dispatchGround(s, p, 'arrival', 0)).toBe(true)
   expect(dispatchGround(s, p, 'arrival', 0)).toBe(false)
   expect(dispatchGround(s, p, 'fuel', 0)).toBe(true)
-  advance(s, 18.1)
+  advance(s, 7.2)
   expect(turnaround(s, p).phase).toBe('service')
   expect(dispatchGround(s, p, 'cater', 0)).toBe(false)
   expect(dispatchGround(s, p, 'clean', 0)).toBe(true)
-  advance(s, 1.6)
+  advance(s, 3)
   expect(dispatchGround(s, p, 'board0', 0)).toBe(true)
-  advance(s, 1.6)
+  advance(s, 3)
   expect(dispatchGround(s, p, 'push', 0)).toBe(true)
   expect(dispatchGround(s, p, 'push', 0)).toBe(false)
   expect(s.cash).toBe(initial)
   const reload = parseSave(JSON.stringify(s))
-  advance(reload, 1)
+  advance(reload, 2)
   expect(reload.t).toBeLessThan(29)
   expect(reload.flights).toBe(1)
   const bonus = turnaround(s, p).unit * 5
@@ -59,11 +59,11 @@ it('uses one shared cabin team, then automates parallel service and shortens the
   const s = commuterStart(),
     p = s.planes[0],
     q = stats(s, p)
-  advance(s, 29 + q.air + 2.5)
+  advance(s, 29 + 5 * q.duration + q.air + 5)
   const fraction = (p.sec - q.air) / q.turn
-  expect(dispatchGround(s, p, 'clean', 1)).toBe(true)
-  expect(dispatchGround(s, p, 'cater', 1)).toBe(false)
-  expect(dispatchGround(s, p, 'fuel', 1)).toBe(true)
+  expect(dispatchGround(s, p, 'clean', 6)).toBe(true)
+  expect(dispatchGround(s, p, 'cater', 6)).toBe(false)
+  expect(dispatchGround(s, p, 'fuel', 6)).toBe(true)
   expect(hireGround(s, 2)).toBe(true)
   expect(hireGround(s, 2)).toBe(false)
   const faster = stats(s, p)
@@ -104,29 +104,30 @@ it('keeps concurrent departure receipts with their aircraft, regardless of offli
 it('boards a commuter in groups only after servicing, then releases it once', () => {
   const s = commuterStart(),
     p = s.planes[0]
-  advance(s, 17)
+  advance(s, 5)
   expect(dispatchGround(s, p, 'arrival', 0)).toBe(true)
-  advance(s, 1)
+  advance(s, 2)
   for (const job of ['clean', 'fuel', 'bags'] as const) expect(dispatchGround(s, p, job, 0)).toBe(true)
-  advance(s, 1)
+  advance(s, 2)
   expect(dispatchGround(s, p, 'cater', 0)).toBe(true)
   expect(dispatchGround(s, p, 'board0', 0)).toBe(false)
-  advance(s, 1)
+  advance(s, 2)
   expect(dispatchGround(s, p, 'board1', 0)).toBe(false)
   expect(dispatchGround(s, p, 'board0', 0)).toBe(true)
-  advance(s, 1)
+  advance(s, 2)
   expect(turnaround(s, p).boarded).toBe(12)
   expect(dispatchGround(s, p, 'board1', 0)).toBe(true)
-  advance(s, 1)
+  advance(s, 2)
   expect(dispatchGround(s, p, 'push', 0)).toBe(true)
   expect(parseSave(JSON.stringify(s)).planes[0].turn).toEqual(p.turn)
-  advance(s, 1)
+  advance(s, 2)
   expect(s.flights).toBe(1)
   expect(p.lastGateBonus).toBe(turnaround(s, p).unit * 8)
 })
 
 it('rations one backup across two flights, lets unassisted flights continue and cancels stale work', () => {
   const s = fresh()
+  s.cash = 50000
   advance(s, 29)
   claim(s)
   const a = s.planes[0],
@@ -134,6 +135,9 @@ it('rations one backup across two flights, lets unassisted flights continue and 
   s.flights = 17
   a.flights = 9
   b.flights = 8
+  expect(turnaround(s, a).issue).toBe(false)
+  a.sec = stats(s, a).air - 5
+  b.sec = stats(s, b).air
   expect(turnaround(s, a).issue && turnaround(s, b).issue).toBe(true)
   expect(dispatchGround(s, a, 'spare', 9)).toBe(true)
   expect(turnaround(s, a).services[2].auto).toBe(true)
@@ -151,7 +155,7 @@ it('handles cargo without a cabin or catering, and never stalls an automated fle
   const s = fresh()
   s.unlock = true
   s.cash = 1e9
-  advance(s, 29)
+  advance(s, 400)
   const p = openRoute(s, 4, 'SFO', 'JFK', 1)!
   for (let i = 0; i < teams.length; i++) expect(hireGround(s, i)).toBe(true)
   const q = stats(s, p)
@@ -165,16 +169,22 @@ it('handles cargo without a cabin or catering, and never stalls an automated fle
   expect(parseSave(JSON.stringify(s)).ground).toEqual(s.ground)
 })
 
-it('recommends an affordable second plane even after hiring all Local teams', () => {
+it('funds an arrivals hire and a second charter before unlocking later teams', () => {
   const s = fresh()
   advance(s, 29)
   claim(s)
   const before = stats(s, s.planes[0])
-  for (let i = 0; i < 3; i++) expect(hireGround(s, i)).toBe(true)
+  expect(hireGround(s, 0)).toBe(true)
+  expect(hireGround(s, 1)).toBe(false)
+  expect(hireGround(s, 2)).toBe(false)
   const after = stats(s, s.planes[0])
   expect(after.crew).toBeLessThan(before.crew)
   expect(after.turn).toBeLessThan(before.turn)
-  expect(openRoute(s, defaultModel(s), 'SFO', 'LAS', 1)?.m).toBe(11)
+  expect(openRoute(s, defaultModel(s), 'SFO', 'LAS', 1)?.m).toBe(8)
+  expect(claim(s)).toBe(true)
+  advance(s, 90)
+  expect(hireGround(s, 1)).toBe(true)
+  expect(hireGround(s, 2)).toBe(false)
 })
 
 it('assigns a shared equipment pool to just one fleet and preserves work across policy changes', () => {
@@ -218,7 +228,7 @@ it('considers pending gate income when Piper dispatches an order during an absen
   const s = fresh()
   s.cash = 120000
   expect(hire(s)).toBe(true)
-  advance(s, 222)
+  advance(s, 205)
   const p = s.planes[0]
   expect(dispatchGround(s, p, 'arrival', p.flights)).toBe(true)
   s.cash = 8000 - stats(s, p).net - 20

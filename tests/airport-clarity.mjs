@@ -59,14 +59,14 @@ try {
       await check(290, 549, 'build', 'Fog Bell Café')
       await check(788, 712, 'links')
       await check(931, 318, 'festivals')
-      await check(831, 472, 'traveler')
+      await check(856, 472, 'traveler')
     } else {
       await check(190, 277, 'plane')
       await check(94, 397, 'routes')
       await check(65, 524, 'build', 'Fog Bell Café')
       await check(252, 662, 'links')
       await check(304, 330, 'festivals')
-      await check(221, 457, 'traveler')
+      await check(242, 457, 'traveler')
     }
     let pageTime = 0
     for (const seconds of [7, 11, 18, 22]) {

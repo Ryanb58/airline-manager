@@ -8,7 +8,7 @@ const ctx = await browser.newContext({
     hasTouch: true,
   }),
   p = await ctx.newPage(),
-  url = 'http://localhost:8000/',
+  url = process.env.BASE || 'http://localhost:8000/',
   log = [],
   errors = []
 p.on('pageerror', (e) => errors.push(e.message))
@@ -51,6 +51,7 @@ async function shot(name) {
 try {
   await p.goto(url)
   await btn('Skip')
+  await btn('World')
   await wait()
   await p.touchscreen.tap(88, 265)
   await p.getByRole('dialog', { name: 'Airport' }).waitFor()
@@ -60,6 +61,8 @@ try {
   await btn('Fit network')
   record('Tapped airport, zoomed and recentered')
   await lab()
+  await btn('+1 hour')
+  await btn('+1 hour')
   await btn('+1 hour')
   await close()
   await btn('New route')

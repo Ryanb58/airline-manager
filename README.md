@@ -15,15 +15,17 @@ npm ci
 npm run dev
 ```
 
-Open the **Local** URL printed by Vite (usually `http://localhost:5173`). Name your airline or tap **Skip**. The first flight is already running. The optional install offer is in **Airline** after you expand.
+Open the **Local** URL printed by Vite (usually `http://localhost:5173`). Name your airline or tap **Skip**. Bluebell starts its final approach when you finish setup. The optional install offer is in **Airline** after you expand.
 
 ### Your first challenge: open a second route
 
-1. **Meet Bluebell.** You’re flying a Highplain Sparrow 4 with three guests. Tap **Gates** on the flight card to meet them at LAX. Stage the fuel truck, clean the cabin, escort guests aboard and request taxi clearance. Collect your $6,000 grant after turnaround.
-2. **Put the grant to work.** Tap **New route**, then a blue airport or its label. Try LAS. Tap **From** to pick a different departure airport. Compare the flight path and projected income, then choose **Review** to set fares and launch. Nothing is purchased by tapping the map.
-3. **Race to Nevada.** Tap the miles counter on the map. At 300 fleet miles, Nevada opens automatically. Check the **Control tower** to see how your new route affected profit.
-4. **Enter My airport.** Tap a traveler, a plane or the blue sign above a vacant lot. Fog Bell Café costs $4,000 after you open two routes. Putting it at SFO means it depends on actual traffic there.
+1. **Meet Bluebell.** Start at **Airport** with a Highplain Sparrow 4 and three guests arriving at SFO from LAX. Stage the fuel truck, clean the cabin, escort guests aboard and request taxi clearance. Contractors finish any missed jobs. Collect the $6,000 grant after departure.
+2. **Hire your first team.** Open **Teams** to hire Sofia for $400. She handles future arrivals across the network. Leo and Ava become available after three and six completed flights.
+3. **Put the grant to work.** Tap **Open a second route**, then a blue airport or its label. Try LAS: Nevada opens after the first flight. Compare projected income, then choose **Review** to set fares and launch your second charter.
+4. **Develop the terminal.** Claim the second-route reward and open Fog Bell Café for $4,000. Watch the storefront appear in **SFO Terminal**. Tap a traveler, a plane or the blue sign above a vacant lot.
 5. **Watch for a red violin case.** Fly four legs with two linked passenger routes. With SFO–LAS as the second service, book Mira from LAX to LAS via SFO. Follow her flight or let her travel while away. Open her keepsake and choose **Make a postcard** to save an image.
+
+**World** is always available for following aircraft and planning routes. After two days, the game opens there on your next visit if you have nine active routes or have built a facility and hired three ground teams. Set **Airline → Settings & saves → Start screen** to choose your own default.
 
 ### Choose your next project
 
@@ -32,7 +34,7 @@ Open the **Local** URL printed by Vite (usually `http://localhost:5173`). Name y
 - **[Route planner](evidence/route-planner.jpg):** Pinch to separate crowded airports or use **Airport list** to compare returns by name and dispatch groups of aircraft. From an airport, **Plan route from** starts there. Gray pins show why a flight is unavailable. **Edit on map** lets you adjust a proposal before you commit.
 - **Collector:** Open **Airline → Route patches**. Pin one to your map. The six original tours are still under **Airline → World passport → Postcard tours**. Close the LAX–LAS side of the triangle for your first one.
 - **Network builder:** At National, open **Routes → Connecting flights**. A teal ring marks passengers waiting at a hub. Build Operations to preview alternative seat priorities. Try comparing the same hub before and after adding a regional feeder.
-- **Airport builder:** Switch between Concourse, Airfield and Campus in **My airport → Build**. Recruit specialists under **Crew**. Leave assignments on network auto, or focus a specialist on one city.
+- **Airport builder:** Use **Airport → Hubs** to promote a station and select a hub. Each hub has its own terminal lots, businesses and airfield upgrades. Sales depend on local flights and connections. Both endpoints can improve a route. The SFO campus, research, museum and specialists serve your whole airline.
 - **Explorer:** Tap the colored event code on the map. Existing routes qualify automatically. From Continental, **Airline → Rival airlines** compares four real schedules. Win races to ally with or acquire rivals at Global.
 - **Veteran:** Fly each model after opening the museum. See **Airline → Air parade** for permanent flying displays, each with a different flight, coverage or cargo requirement.
 
@@ -70,6 +72,7 @@ npx playwright install chromium
 npm run living
 npm run campus
 node --import tsx tests/airport-clarity.mjs
+node --import tsx tests/hub-airports.mjs
 npm run qa
 npm run session
 node tests/gates.mjs

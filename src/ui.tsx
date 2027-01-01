@@ -3,7 +3,8 @@ import { ChevronRight, Plane as Jet } from 'lucide-react'
 import { Game, Plane, stats, snapshot, quote } from './engine'
 import { turnaround } from './ground'
 export type Page =
-  | 'gates'
+  | 'apron'
+  | 'airports'
   | 'terminal'
   | 'stories'
   | 'traveler'
@@ -46,6 +47,9 @@ export type View = {
   page: Page
   id?: number
   code?: string
+  hub?: string
+  network?: boolean
+  teams?: boolean
   m?: number
   b?: string
   returnToReport?: boolean
@@ -66,6 +70,7 @@ export const UI = createContext(
     layer: number
     setLayer: (n: number) => void
     back: () => void
+    dismiss: () => void
   },
 )
 export const useUI = () => useContext(UI)

@@ -59,19 +59,24 @@ export type Turn = { starts: Partial<Record<Task, number>>; spare?: number }
 const init = (s: Game) =>
   (s.ground ??= { hires: teams.map(() => null), assisted: 0, earned: 0, spareUntil: 0, rescues: 0 })
 export const hired = (s: Game, i: number) => s.ground?.hires[i] != null
-export function hireGround(s: Game, i: number) {
+// Let players try the turnaround before handing it over. The first grant
+// plus the first fare covers Sofia and the next three-seat aircraft.
+export const trainingFlights = (i: number) => (i === 1 ? 3 : i === 2 ? 6 : 1)
+export function canHireGround(s: Game, i: number) {
   const team = teams[i]
-  if (
-    !Number.isInteger(i) ||
-    !team ||
-    hired(s, i) ||
-    s.flights < 1 ||
-    tier(s) < team.rank ||
-    s.cash < team.price
+  return (
+    Number.isInteger(i) &&
+    !!team &&
+    !hired(s, i) &&
+    s.flights >= trainingFlights(i) &&
+    tier(s) >= team.rank &&
+    s.cash >= team.price
   )
-    return false
+}
+export function hireGround(s: Game, i: number) {
+  if (!canHireGround(s, i)) return false
   return retime(s, () => {
-    s.cash -= team.price
+    s.cash -= teams[i].price
     init(s).hires[i] = s.flights
   })
 }
@@ -131,7 +136,8 @@ const priority = (p: Plane) => p.flights >= 6 && (p.id + p.flights) % 5 === 0
 const delayed = (s: Game, p: Plane) => priority(p) && s.planes.length > 1 && p.turn?.starts.fuel === undefined
 const localCover = 0.36
 export function fuelDeadline(s: Game, p: Plane, q: Quote) {
-  if (!delayed(s, p) || p.turn?.spare !== undefined) return 0
+  // Give dispatch advance notice on final approach, not for an entire leg.
+  if (!delayed(s, p) || p.turn?.spare !== undefined || q.air - p.sec > 10) return 0
   return Math.max(0, q.air + localCover * q.turn - p.sec)
 }
 export const rescueBonus = (net: number) => Math.max(150, Math.round(net * 0.15))

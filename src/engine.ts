@@ -305,6 +305,7 @@ export type Game = {
   miles: number
   trace?: Reading[]
   guide?: 'welcome' | 'first-route'
+  startView?: 'apron' | 'map'
   exchangeDay?: number
   manager?: { until: number; years: number }
   order?: { a: string; m: number; stops: string[]; reserve: number }
@@ -334,9 +335,20 @@ export type Game = {
   music: boolean
   haptic: boolean
 }
+export function startScreen(s: Game) {
+  if (s.startView) return s.startView
+  if (s.t < 2 * 86400) return 'apron'
+  const established = s.planes.filter((p) => p.a).length >= 9
+  const staffed = (s.ground?.hires.filter((n) => n !== null).length ?? 0) >= 3
+  const developed =
+    s.port && (Object.keys(s.port.lots).length > 0 || Object.keys(s.port.branches ?? {}).length > 0)
+  return established || (staffed && developed) ? 'map' : 'apron'
+}
 export function fresh(): Game {
   const s = commuterStart()
   const p = s.planes[0]
+  s.cash = 2000
+  p.back = true
   p.m = 8
   p.paid = models[p.m].price
   p.sec = stats(s, p).duration - 29
@@ -477,8 +489,12 @@ export function quote(s: Game, m: number, a: string, b: string, fare: Fare = 1, 
       tons * (120 + km * 0.6) * (0.55 + cargo * 0.64) * (ev === 1 ? 1.4 : 1) * world.freight,
     ),
     gross = pax * ticket + freight
-  const air = Math.max(9, Math.round((km / M.speed) * 23)),
-    turn = groundSeconds(s, m, (M.turn + (100 - M.reliability)) * port.turn),
+  // Shift part of cruise into the playable ramp sequence without changing
+  // scheduled income, connections, upgrade savings or old saves' leg clocks.
+  const cruise = Math.max(9, Math.round((km / M.speed) * 23)),
+    ramp = Math.min(12, Math.floor(cruise / 2)),
+    air = cruise - ramp,
+    turn = ramp + groundSeconds(s, m, (M.turn + (100 - M.reliability)) * port.turn),
     duration = air + turn
   const fuel = Math.round(km * M.fuel * (kit ? 0.72 : 1) * (ev === 2 ? 0.7 : 1) * port.fuel * world.fuel),
     fees = (A.size + B.size) * Math.round(14 + M.seats * 0.11 + M.cargo * 0.8),
@@ -771,7 +787,7 @@ export function goal(s: Game) {
   const list: [string, number, number, number, string][] = [
     ['Complete your first flight', s.flights, 1, 6000, 'flight'],
     ['Open a second route', active, 2, 12000, 'plan'],
-    ['Fly 250 passengers', s.pax, 250, 20000, 'fleet'],
+    ['Fly 50 passengers', s.pax, 50, 20000, 'fleet'],
     ['Connect 5 cities', s.visited.length, 5, 65000, 'plan'],
     ['Build a second hub', hubs, 2, 140000, 'hubs'],
     ['Operate 8 routes', active, 8, 380000, 'plan'],
@@ -921,6 +937,8 @@ export function preset(n: number) {
   const s = commuterStart()
   if (n === 1) return s
   delete s.guide
+  // Network-management lab scenarios start on World despite a short simulated history.
+  s.startView = 'map'
   s.unlock = true
   s.cash = 1e14
   s.flights = n > 50 ? 4500000 : 4000

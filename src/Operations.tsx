@@ -164,7 +164,8 @@ function Model({ m }: { m: number }) {
         <Line label="Fuel / km">${M.fuel.toFixed(2)}</Line>
         <Line label="Base maintenance">{money(M.service)}</Line>
         <Line label={`Turnaround · ${M.reliability}% reliability`}>
-          {time(groundSeconds(s, m, M.turn + 100 - M.reliability))}
+          {time(groundSeconds(s, m, M.turn + 100 - M.reliability) + 4)}–
+          {time(groundSeconds(s, m, M.turn + 100 - M.reliability) + 12)}
         </Line>
       </div>
       {locked ? (
@@ -195,7 +196,8 @@ function Model({ m }: { m: number }) {
   )
 }
 function Delivery({ p }: { p: Plane }) {
-  const { go, home } = useUI()
+  const { s, go, home, v } = useUI()
+  const firstExpansion = p.a && (v.hub || (s.goal <= 1 && s.planes.length === 2))
   return (
     <div className="stack center delivery">
       <div className="rays">
@@ -206,7 +208,18 @@ function Delivery({ p }: { p: Plane }) {
       <p>
         {p.a ? `Now connecting ${city[p.a].name} and ${city[p.b].name}.` : 'Choose a route to start earning.'}
       </p>
-      <button className="btn" onClick={() => (p.a ? home(p) : go('plan', { id: p.id }))}>
+      {firstExpansion && (
+        <button
+          className="btn"
+          onClick={() => go('apron', { id: p.id, hub: v.hub, network: ![p.a, p.b].includes(v.hub ?? 'SFO') })}
+        >
+          Back to airport <ArrowRight />
+        </button>
+      )}
+      <button
+        className={firstExpansion ? 'soft' : 'btn'}
+        onClick={() => (p.a ? home(p) : go('plan', { id: p.id }))}
+      >
         {p.a ? 'Watch flight' : 'Assign route'}
         <ArrowRight />
       </button>
@@ -295,10 +308,14 @@ export function Planner({
     setBatch(1)
   }
   function submit() {
+    const follow = (plane: Plane) => {
+      if (v.hub) go('apron', { hub: v.hub, id: plane.id, network: ![plane.a, plane.b].includes(v.hub) })
+      else home(plane)
+    }
     if (group) {
       if (batch(s, m, a, batchSize)) {
         change(`${batchSize} services launched`, true)
-        home(s.planes.at(-1))
+        follow(s.planes.at(-1)!)
       } else notify('Dispatch unavailable')
       return
     }
@@ -310,7 +327,7 @@ export function Planner({
     }
     change(`${a} → ${b} opened`, true)
     if (!p) go('delivery', { id: plane.id })
-    else home(plane)
+    else follow(plane)
   }
   const shortfall = s.cash < cost * batchSize,
     g = goal(s)
@@ -828,7 +845,11 @@ function PlaneDetail({ p }: { p: Plane }) {
               {p.start === p.flights && q.net > 0 ? 'First leg…' : 'Reroute'}
             </button>
           </div>
-          <Menu icon={<Warehouse />} title="Ground operations" click={() => go('gates', { id: p.id })} />
+          <Menu
+            icon={<Warehouse />}
+            title="Ground operations"
+            click={() => go('apron', { id: p.id, network: true })}
+          />
           {!!q.pax && q.net > 0 && <WindowSeat p={p} />}
           {extra.pax > 0 && (
             <button className="link-jump" onClick={() => go('links', { code: s.hubs[p.a] ? p.a : p.b })}>
@@ -907,6 +928,11 @@ function Airport({ code }: { code: string }) {
         </p>
       </div>
       {code === 'SFO' && <Headquarters small />}
+      {!!hub && code !== 'SFO' && (
+        <button className="soft" onClick={() => go('terminal', { hub: code })}>
+          <Warehouse /> Visit {code} airport <ChevronRight />
+        </button>
+      )}
       {journey(s)?.path.includes(code) && <StoryRow />}
       <EventRow code={code} />
       <div className="metrics">
@@ -954,7 +980,8 @@ function Airport({ code }: { code: string }) {
           {hub < 5 && (
             <>
               <p>
-                Add 4 gates, 18% of base passenger demand and 6 t of freight demand
+                {!hub && 'Build a hub to open your own terminal here. '}Add 4 gates, 18% of base passenger
+                demand and 6 t of freight demand
                 {size(s, code) < 4 ? ', plus one runway class' : ''}.
               </p>
               <Spend
@@ -1016,7 +1043,7 @@ function Hubs() {
   )
 }
 export function Operations() {
-  const { v, s, change, home } = useUI(),
+  const { v, s, change, dismiss } = useUI(),
     p = s.planes.find((x) => x.id === v.id)
   switch (v.page) {
     case 'manager':
@@ -1049,7 +1076,7 @@ export function Operations() {
               onClick={() => {
                 if (retire(s, p)) {
                   change('Aircraft retired')
-                  home()
+                  dismiss()
                 }
               }}
             >

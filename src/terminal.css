@@ -74,6 +74,30 @@
   font-weight: 1000;
   color: #125edf;
 }
+.termTitle span {
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.termWorld .termTitle {
+  overflow: hidden;
+}
+@media (max-width: 520px), (max-height: 520px) and (max-width: 880px) {
+  .termWorld .termBar button {
+    padding-inline: 9px;
+    gap: 4px;
+  }
+  .termTitle span {
+    display: none;
+  }
+}
+@media (max-width: 355px), (max-height: 520px) and (max-width: 670px) {
+  .termWorld .termBar button svg {
+    display: none;
+  }
+}
 .termWorld .termBuild {
   background: #115ee5;
   color: white;

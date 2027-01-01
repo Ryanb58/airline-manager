@@ -46,6 +46,7 @@ export function parseSave(text: string): Game {
   if (s.edition > 1) throw new FutureSave('Update Airline Manager to open this newer save.')
   check(s.edition === 1)
   check(s.guide === undefined || s.guide === 'welcome' || s.guide === 'first-route')
+  check(s.startView === undefined || s.startView === 'apron' || s.startView === 'map')
   if (s.album !== undefined)
     check(Array.isArray(s.album) && s.album.length === 6 && s.album.every((n) => count(n) && n <= 3))
   check(label(s.name) && typeof s.color === 'string' && /^#[0-9a-f]{6}$/i.test(s.color))

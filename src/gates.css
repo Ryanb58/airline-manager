@@ -36,21 +36,233 @@
 .gate-entry span svg {
   width: 14px;
 }
-.page-gates.sheet {
-  height: min(calc(100dvh - var(--top) - 24px), 890px);
-  max-height: 96dvh;
+.airport-home {
+  position: fixed;
+  inset: 0;
+  background: #def0fb;
+  display: flex;
+  justify-content: center;
+  --dock: calc(91px + var(--safe));
+}
+.airport-home nav {
+  bottom: calc(7px + var(--safe));
+}
+.apron-panel {
+  width: 100%;
+  max-width: 540px;
   background: #f4f8fd;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: env(safe-area-inset-top) 0 18px;
+  margin-bottom: var(--dock);
 }
-.page-gates header {
+.apron-head {
+  display: flex;
+  align-items: center;
+  margin: 0 -14px -11px;
   background: white;
-  padding-block: 15px 12px;
+  padding: 10px 12px 4px;
+  gap: 6px;
 }
-.page-gates.sheet header h2 {
-  font-size: clamp(16px, 4.6vw, 21px);
+.apron-brand {
+  display: flex;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  text-align: left;
 }
-.page-gates .scroll {
-  padding: 0 0 calc(14px + var(--safe));
-  scroll-padding-top: 52px;
+.apron-brand span {
+  min-width: 0;
+}
+.apron-brand b {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  letter-spacing: -0.3px;
+}
+.apron-brand small {
+  font-size: 13px;
+  font-weight: 850;
+  color: var(--green);
+}
+.apron-link {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  color: #164e94;
+  background: #ebf4ff;
+  border-radius: 12px;
+  min-height: 45px;
+  min-width: 47px;
+  padding-inline: 7px;
+  font-size: 11px;
+  font-weight: 850;
+}
+.apron-link svg {
+  height: 18px;
+  width: 18px;
+}
+.apron-link.build {
+  color: white;
+  background: var(--blue);
+}
+.airport-home .termWorld {
+  display: none;
+}
+nav button:has(.fuel-dot),
+.gate-tabs button {
+  position: relative;
+}
+.fuel-dot,
+.hire-dot {
+  position: absolute;
+  top: 3px;
+  right: 12%;
+  width: 11px;
+  height: 11px;
+  background: #e13b26;
+  border-radius: 50%;
+  border: 2px solid white;
+}
+.hire-dot {
+  background: var(--green);
+  right: 3%;
+}
+.airport-home.terminal-home .termWorld {
+  display: block;
+  right: 0;
+  bottom: var(--dock);
+}
+.airport-home.terminal-home nav {
+  left: 50%;
+}
+.airport-home.terminal-home .termBottom {
+  bottom: 9px;
+}
+@media (min-height: 521px) {
+  .airport-home.terminal-home .termWorld canvas {
+    height: 100%;
+  }
+}
+@media (min-width: 940px) and (min-height: 540px) {
+  .airport-home {
+    justify-content: flex-end;
+    --panel: clamp(415px, 36vw, 510px);
+  }
+  .airport-home .termWorld {
+    display: block;
+    right: var(--panel);
+  }
+  .airport-home .apron-panel {
+    width: var(--panel);
+    margin: 0;
+    box-shadow: -4px 0 18px #18456330;
+    z-index: 1;
+  }
+  .airport-home nav {
+    left: calc((100% - var(--panel)) / 2);
+    bottom: var(--bot);
+  }
+  .airport-home nav button {
+    width: clamp(63px, 6vw, 86px);
+  }
+  .airport-home .termBottom {
+    bottom: calc(var(--bot) + 87px);
+  }
+  .airport-home .termWorld canvas {
+    height: calc(100% - 92px - var(--safe));
+  }
+  .airport-home .apron-link {
+    display: none;
+  }
+  .airport-home .apron-head {
+    padding: 15px 18px 8px;
+  }
+  .apron-brand span {
+    flex: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 18px;
+    gap: 6px;
+  }
+  .apron-brand small {
+    font-size: 17px;
+  }
+}
+@media (max-width: 720px) {
+  .airport-home {
+    --dock: calc(77px + var(--safe));
+  }
+  .airport-home .apron-panel {
+    max-width: none;
+  }
+  .airport-home .gate-desk {
+    max-width: 520px;
+    margin: auto;
+  }
+}
+@media (max-width: 365px) {
+  .apron-brand img {
+    display: none;
+  }
+  .apron-brand b,
+  .apron-brand small {
+    font-size: 12px;
+  }
+  .apron-link {
+    min-width: 42px;
+    font-size: 10px;
+  }
+}
+@media (max-height: 710px) {
+  .apron-head {
+    padding-block: 5px;
+  }
+  .airport-home .gate-desk {
+    gap: 6px;
+  }
+  .airport-home .gate-tabs {
+    padding-block: 2px;
+  }
+  .airport-home .gate-picture canvas {
+    max-height: 20dvh;
+  }
+  .airport-home .gate-strip {
+    margin-bottom: -6px;
+  }
+}
+@media (max-height: 600px) {
+  .airport-home {
+    --dock: calc(68px + var(--safe));
+  }
+  .airport-home .gate-steps div {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 11px;
+  }
+  .airport-home .gate-steps i {
+    margin: 0;
+    width: 20px;
+    height: 20px;
+  }
+  .airport-home .gate-steps:before {
+    display: none;
+  }
+  .airport-home .gate-work {
+    padding: 7px;
+  }
+  .airport-home .gate-bonus {
+    margin-top: 4px;
+  }
+  .airport-home .gate-picture canvas {
+    max-height: 18dvh;
+  }
 }
 .gate-desk {
   display: grid;
@@ -155,10 +367,12 @@
   color: var(--blue);
 }
 .gate-info small {
+  display: block;
   font-size: 12px;
   font-weight: 700;
 }
 .gate-info div:last-child {
+  flex: none;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -440,15 +654,7 @@
     font-size: 21px;
   }
 }
-@media (max-width: 720px) {
-  .page-gates.sheet {
-    height: calc(100dvh - var(--top));
-  }
-}
 @media (max-height: 710px) {
-  .page-gates header {
-    padding-block: 9px 6px;
-  }
   .gate-picture canvas {
     max-height: 22dvh;
   }
@@ -491,5 +697,78 @@
   }
   .termBottom button {
     padding-inline: 8px;
+  }
+}
+@media (max-height: 520px) and (min-width: 620px) {
+  .airport-home {
+    --dock: calc(61px + var(--safe));
+  }
+  .airport-home .apron-panel {
+    max-width: 930px;
+  }
+  .airport-home nav {
+    padding: 3px;
+    bottom: calc(3px + var(--safe));
+  }
+  .airport-home nav button {
+    min-height: 44px;
+    font-size: 11px;
+    gap: 2px;
+  }
+  .airport-home nav svg {
+    width: 19px;
+    height: 19px;
+  }
+  .airport-home .gate-desk {
+    max-width: none;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 14px;
+  }
+  .apron-head {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0 -7px 0 -14px;
+    padding: 2px 6px;
+  }
+  .apron-brand img {
+    display: none;
+  }
+  .airport-home .gate-tabs {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0 -14px 0 -7px;
+  }
+  .airport-home :is(.gate-crew, .gate-list, .gate-grant, .gate-desk > .soft) {
+    grid-column: 1/-1;
+  }
+  .airport-home :is(.gate-picture, .gate-strip, .gate-info) {
+    grid-column: 1;
+  }
+  .airport-home .gate-picture canvas {
+    max-height: 43dvh;
+  }
+  .airport-home .gate-steps {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .airport-home .gate-work {
+    grid-column: 2;
+    grid-row: 3/5;
+    align-self: start;
+  }
+  .airport-home .gate-desk:has(.gate-grant) .gate-steps {
+    grid-row: 3;
+  }
+  .airport-home .gate-desk:has(.gate-grant) .gate-work {
+    grid-row: 4/6;
+  }
+  .airport-home .gate-help {
+    display: none;
+  }
+  .airport-home .gate-tabs button {
+    font-size: 12px;
+  }
+  .airport-home .gate-tabs svg {
+    display: none;
   }
 }

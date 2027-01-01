@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 const browser = await chromium.launch({ args: ['--no-sandbox'] }),
-  url = 'http://localhost:8000/',
+  url = process.env.BASE || 'http://localhost:8000/',
   ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }),
   p = await ctx.newPage()
 let start = Date.now(),
@@ -30,7 +30,8 @@ p.setDefaultTimeout(4000)
 try {
   await p.goto(url)
   await btn('Set up my airline')
-  await btn('Go to map')
+  await btn('Start at the gate')
+  await btn('World')
   await p.locator('canvas[data-ready]').waitFor()
   await p.waitForTimeout(360)
   record('Fresh flight on map')
@@ -50,6 +51,7 @@ try {
   assert.equal((await save()).planes.length, 2)
   record('Opened SFO–LAS')
   await p.reload()
+  await btn('World')
   assert((await save()).visited.includes('LAS'))
   await btn('Briefing')
   await btn('Accept contract')
@@ -65,15 +67,15 @@ try {
     const wall = Date.now.bind(Date)
     Object.defineProperty(document, 'hidden', { value: true, configurable: true })
     document.dispatchEvent(new Event('visibilitychange'))
-    Date.now=()=>wall()+62000
+    Date.now=()=>wall()+82000
     delete document.hidden
     document.dispatchEvent(new Event('visibilitychange'))
   })
   await p.getByText('Welcome back').waitFor()
   assert((await save()).flights>preHidden.flights)
-  record('Synthetic hidden → visible transition settled 62 seconds')
+  record('Synthetic hidden → visible transition settled 82 seconds')
   await p.goto('about:blank')
-  for (const sec of [132, 3732, 33972, 120372, 725172]) {
+  for (const sec of [152, 3732, 33972, 120372, 725172]) {
     const q = await ctx.newPage()
     await q.addInitScript((sec) => {
       const d = Date.now.bind(Date)

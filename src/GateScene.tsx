@@ -269,14 +269,22 @@ function paint(ctx: CanvasRenderingContext2D, f: GateProps, t: number, reduced: 
     const dx = reduced
       ? 0
       : arriving
-        ? -Math.min(72, tail + 10) * (1 - p) ** 2
+        ? -Math.min(72, tail + 10) * (1 - p)
         : leaving
           ? (330 - tail) * taxiProgress * taxiProgress - (pushback ? 24 * clamp(p / 0.35) : 0)
           : 0
     ctx.save()
     ctx.translate(Math.round(dx), 0)
-    r(tail + 8, 101, width - 10, 4, '#6986a4')
-    r(tail + 28, 105, width - 58, 2, '#93acc2')
+    if (arriving) {
+      // Descend onto the ramp as the real arrival clock counts down.
+      const approach = reduced ? 0.5 : clamp((1 - p) * 2)
+      ctx.translate(157, 107 - Math.round(approach * 54))
+      ctx.scale(1 - approach * 0.44, 1 - approach * 0.44)
+      ctx.translate(-157, -107)
+    } else {
+      r(tail + 8, 101, width - 10, 4, '#6986a4')
+      r(tail + 28, 105, width - 58, 2, '#93acc2')
+    }
     for (const x of [137, nose - 27]) {
       r(x - 2, 89, 4, 12, ink)
       r(x, 90, 1, 9, white)
@@ -401,6 +409,13 @@ function paint(ctx: CanvasRenderingContext2D, f: GateProps, t: number, reduced: 
   function stairs() {
     r(door - 5, floor, 12, 3, ink)
     r(door - 5, floor, 12, 1, white)
+    if (single) {
+      for (let i = 1; i <= 3; i++) {
+        r(door + i * 6, floor + i * 5, 9, 3, ink)
+        r(door + i * 6, floor + i * 5, 9, 1, white)
+      }
+      return
+    }
     if (cargo) {
       line(door + 4, floor, door + 37, ground, ink, 5)
       line(door + 4, floor, door + 37, ground, metal, 2)
@@ -553,7 +568,8 @@ function paint(ctx: CanvasRenderingContext2D, f: GateProps, t: number, reduced: 
       const d = unload ? k : 1 - k
       const a = clamp(d / 0.45),
         b = clamp((d - 0.45) / 0.55)
-      const x = door + 37 * a + ((unload ? 328 : 247) - door - 37) * b
+      const step = single ? 24 : 37
+      const x = door + step * a + ((unload ? 328 : 247) - door - step) * b
       const y = floor + (ground - floor) * a + 45 * b
       if (cargo) crate(x, y, i)
       else person(x, y, i + boarded + f.gate, true, false, !unload)

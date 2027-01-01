@@ -37,7 +37,7 @@ describe('the first session', () => {
     advance(s, remaining - 0.125)
     expect(s).toMatchObject({ flights: 0, cash: initial, gross: 0, cost: 0 })
     advance(s, 0.125)
-    expect(p).toMatchObject({ sec: 0, back: true, flights: 1, earned: q.net })
+    expect(p).toMatchObject({ sec: 0, back: false, flights: 1, earned: q.net })
     expect(s).toMatchObject({
       flights: 1, cash: initial + q.net, pax: q.pax, tons: q.tons, gross: q.gross, cost: q.cost,
     })
@@ -45,14 +45,14 @@ describe('the first session', () => {
     expect(claim(s)).toBe(true)
     expect(s.cash).toBe(initial + q.net + award)
     denied(s, () => claim(s))
-    const cost = price(s, 0), balance = s.cash
-    expect(openRoute(s, 0, 'SFO', 'LAS', 1)).toBeDefined()
+    const cost = price(s, 8), balance = s.cash
+    expect(openRoute(s, 8, 'SFO', 'LAS', 1)).toBeDefined()
     expect(s.cash).toBe(balance - cost)
     expect(claim(s)).toBe(true)
     denied(s, () => claim(s))
     advance(s, q.duration)
-    expect(p).toMatchObject({ sec: 0, back: false, flights: 2, earned: 2 * q.net })
-    advance(s, 540)
+    expect(p).toMatchObject({ sec: 0, back: true, flights: 2, earned: 2 * q.net })
+    advance(s, 600)
     expect(tier(s)).toBeGreaterThan(0)
     expect(goal(s).ready).toBe(true)
   })
@@ -351,7 +351,7 @@ describe('simulation clock and offline accounting', () => {
     resume(s, s.wall + elapsed * 1000)
     expect(s).toMatchObject({ ...ledger, cash: opening + ledger.gross - ledger.cost })
     expect(p.sec).toBe(elapsed + duration - next)
-    expect(p.back).toBe(Boolean(ledger.flights % 2))
+    expect(p.back).toBe(ledger.flights % 2 === 0)
   })
 
   it.each([60, 8 * 3600, day, 7 * day])('matches staggered ticks across %i seconds, including auto fares, idle planes and jobs', seconds => {

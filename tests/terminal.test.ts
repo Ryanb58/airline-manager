@@ -36,8 +36,10 @@ it('departure board uses actual airborne and turn seconds, even with a connectin
   const s = fresh(),
     p = s.planes[0]
   const { turn, air, duration } = stats(s, p)
-  expect(movements(s)[0].dep).toBe(2 * duration - p.sec)
+  expect(movements(s)[0]).toMatchObject({ inbound: true, eta: 5, dep: 29 })
   advance(s, duration - p.sec)
+  expect(movements(s)[0]).toMatchObject({ inbound: false, dep: 2 * duration })
+  advance(s, duration)
   expect(movements(s)[0]).toMatchObject({ inbound: true, dest: 'LAX', eta: air, dep: duration })
   advance(s, air + 1)
   expect(movements(s)[0]).toMatchObject({ eta: -1, dep: turn - 1 })
@@ -49,14 +51,14 @@ it('only schedules actual SFO assignments; supports reverse, idle and cargo airc
   const s = fresh(),
     p = s.planes[0]
   s.planes.push(
-    { ...p, id: 2, a: 'LAX', b: 'SFO', m: 4, sec: 2 },
+    { ...p, id: 2, a: 'LAX', b: 'SFO', back: false, m: 4, sec: 2 },
     { ...p, id: 3, a: 'LAX', b: 'LAS' },
     { ...p, id: 4, a: '', b: '' },
   )
   const f = movements(s)
   expect(f).toHaveLength(2)
-  expect(f[0]).toMatchObject({ inbound: true, dest: 'LAX', pax: 0, p: { id: 2 } })
-  expect(f[1].p).toBe(p)
+  expect(f[1]).toMatchObject({ inbound: true, dest: 'LAX', pax: 0, p: { id: 2 } })
+  expect(f[0].p).toBe(p)
 })
 
 it('other airports get only their own flights and the opposite direction on a shared route', () => {
@@ -64,19 +66,19 @@ it('other airports get only their own flights and the opposite direction on a sh
     p = s.planes[0],
     { duration, air } = stats(s, p)
   s.planes.push({ ...p, id: 2, sec: 0, a: 'SFO', b: 'LAS' }, { ...p, id: 3, sec: 0, a: 'LAX', b: 'SAN' })
-  expect(movements(s, 'LAX').map((f) => f.p.id)).toEqual([1, 3])
-  expect(movements(s, 'LAX')[0]).toMatchObject({
-    inbound: true,
+  expect(movements(s, 'LAX').map((f) => f.p.id)).toEqual([3, 1])
+  expect(movements(s, 'LAX')[1]).toMatchObject({
+    inbound: false,
     dest: 'SFO',
-    dep: duration - p.sec,
-    eta: air - p.sec,
+    dep: 2 * duration - p.sec,
+    eta: duration + air - p.sec,
   })
   const elapsed = duration - p.sec
   advance(s, elapsed)
   expect(movements(s, 'LAX').find((f) => f.p === p)).toMatchObject({
-    inbound: false,
+    inbound: true,
     dest: 'SFO',
-    dep: duration * 2,
+    dep: duration,
   })
   expect(movements(s, 'JFK')).toEqual([])
 })

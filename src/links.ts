@@ -171,7 +171,7 @@ function build(s: Game, legs: Leg[], key: string): Plan {
       if (!s.hubs[h]) continue
       let hub = byCode[h]
       if (!hub) {
-        const delay = Math.max(3, 13 - s.hubs[h] - (h === 'SFO' ? level(s, 'intl') * 2 : 0))
+        const delay = Math.max(3, 13 - s.hubs[h] - level(s, 'intl', h) * 2)
         hub = byCode[h] = { h, delay, mode: policy(s, h), spokes: [], pairs: [] }
         hubs.push(hub)
       }
@@ -203,7 +203,7 @@ function build(s: Game, legs: Leg[], key: string): Plan {
         const eff = distance(x.code, y.code) / (a.km + b.km)
         if (eff < 0.22) continue
         const od = x.code < y.code ? x.code + y.code : y.code + x.code
-        const duration = a.duration + b.duration + 13 - s.hubs[h]
+        const duration = a.duration + b.duration + hub.delay
         if ((best.get(od)?.duration ?? Infinity) <= duration) continue
         const cycle = Math.max(a.duration, b.duration) * 2
         const groups = Math.min(3, Math.floor(cycle / (2 * Math.min(a.duration, b.duration))))
@@ -252,7 +252,11 @@ function timetable(s: Game, dt: number, quotes?: Leg['q'][]): Plan {
   const legs: Leg[] = []
   const fills = new Map<Plane, AddedSeats>()
   let key = String(level(s, 'intl')) + ';'
-  for (const h in s.hubs) key += h + s.hubs[h] + policy(s, h) + ';'
+  for (const h in s.hubs) {
+    key += h + s.hubs[h] + policy(s, h) + ';'
+    const intl = level(s, 'intl', h)
+    if (h !== 'SFO' && intl) key += `i${intl};`
+  }
   for (let i = 0; i < s.planes.length; i++) {
     const p = s.planes[i]
     if (!p.a || !models[p.m].seats) continue
@@ -274,9 +278,7 @@ function timetable(s: Game, dt: number, quotes?: Leg['q'][]): Plan {
         away = (p.back ? p.b : p.a) === hub.h
       const seats = Math.round(models[p.m].seats * (q.fare === 2 ? 0.84 : 1))
       x.spare = Math.floor((seats - q.pax) / (s.hubs[x.code] ? 2 : 1))
-      x.uplift = Math.round(
-        q.ticket * ((isProp(p.m) ? 0.38 : 0.24) + (hub.h === 'SFO' ? 0.09 * level(s, 'intl') : 0)),
-      )
+      x.uplift = Math.round(q.ticket * ((isProp(p.m) ? 0.38 : 0.24) + 0.09 * level(s, 'intl', hub.h)))
       x.incoming = (away ? 2 * d : d) - p.sec
       x.depart = (away ? 0 : d) - p.sec
       x.serial = p.flights + (away ? 1 : 2)
@@ -381,14 +383,14 @@ export function settleLinks(s: Game, until: number, quotes: Leg['q'][] = []) {
     for (const list of Object.values(l.pending)) for (const r of list) r.closed = true
     l.plan = key
   }
-  let hotel = 0
   for (const hub of plan.hubs) {
+    let hotel = 0
     for (const pair of hub.pairs)
       for (let g = 0; g < pair.groups; g++) {
         const completed =
           settleDirection(s, l, hub, pair, pair.x, pair.y, g) +
           settleDirection(s, l, hub, pair, pair.y, pair.x, g)
-        if (hub.h === 'SFO') hotel += completed
+        hotel += completed
       }
     for (const x of hub.spokes) {
       const { p, landings } = x.leg
@@ -399,14 +401,14 @@ export function settleLinks(s: Game, until: number, quotes: Leg['q'][] = []) {
         if (r.flight > p.flights + landings || outbound(p, r.flight) !== hub.h) continue
         const extra = r.closed ? Math.min(r.n, x.spare) : r.extra
         book(s, l, x, r.n, extra, true)
-        if (hub.h === 'SFO') hotel += r.n
+        hotel += r.n
         list.splice(i, 1)
       }
       if (!list.length) delete l.pending[p.id]
       else if (list.length > 1) list.sort((a, b) => a.flight - b.flight)
     }
+    if (hotel) serveHotel(s, hotel, hub.h)
   }
-  if (hotel) serveHotel(s, hotel)
   return plan.legs[0]?.fills
 }
 

@@ -3,17 +3,35 @@ import { city } from './cities'
 
 type Counter = { level: number; units: number; earned: number }
 type Employee = { id: number; xp: number; stars: number; post: string }
-export type PortState = {
+type Terminal = {
   wing: number
   lots: Record<string, Counter>
+}
+// Keep the original SFO lots in place for existing saves. Other hubs only
+// need local facilities; training, research and the museum belong to HQ.
+export type PortState = Terminal & {
+  branches?: Record<string, Terminal>
   archive: Record<number, { legs: number; km: number }>
   team: Employee[]
   research: number
 }
 const blank = (): PortState => ({ wing: 0, lots: {}, archive: {}, team: [], research: 0 })
-export const level = (s: Game, key: string) => s.port?.lots[key]?.level ?? 0
-export const sales = (s: Game) => (s.port ? Object.values(s.port.lots).reduce((x, r) => x + r.earned, 0) : 0)
-export const cups = (s: Game) => s.port?.lots.cafe?.units ?? 0
+export const terminal = (s: Game, code: string): Terminal | undefined =>
+  code === 'SFO' ? s.port : s.port?.branches?.[code]
+export const level = (s: Game, key: string, code = 'SFO') => terminal(s, code)?.lots[key]?.level ?? 0
+export function sales(s: Game, code?: string) {
+  if (!s.port) return 0
+  const total = (t?: Terminal) => (t ? Object.values(t.lots).reduce((x, r) => x + r.earned, 0) : 0)
+  if (code) return total(terminal(s, code))
+  let earned = total(s.port)
+  for (const hub in s.port.branches) earned += total(s.port.branches[hub])
+  return earned
+}
+export function cups(s: Game) {
+  let count = s.port?.lots.cafe?.units ?? 0
+  for (const code in s.port?.branches) count += s.port.branches[code].lots.cafe?.units ?? 0
+  return count
+}
 export const headcount = (s: Game) => s.port?.team.length ?? 0
 // Terminal projects use one lot, regardless of upgrades. Campus buildings are across the bay.
 export const projects = [
@@ -151,43 +169,51 @@ export const projects = [
 ]
 export const wings = [2, 4, 6, 8, 9]
 export const land = [75000, 750000, 12e6, 145e6]
-export const room = (s: Game) =>
-  wings[s.port?.wing ?? 0] - projects.filter((p) => p.group !== 2 && level(s, p.key) > 0).length
+export const room = (s: Game, code = 'SFO') =>
+  wings[terminal(s, code)?.wing ?? 0] -
+  projects.filter((p) => p.group !== 2 && level(s, p.key, code) > 0).length
 export const exhibited = (s: Game) => Object.keys(s.port?.archive ?? {}).length
-export function site(s: Game, item: (typeof projects)[number]) {
-  const l = level(s, item.key),
+export function site(s: Game, item: (typeof projects)[number], code = 'SFO') {
+  const l = level(s, item.key, code),
     next = item.prices[l],
     requisite = item.key === 'tower' && l > 0 ? 7 : item.rank
   const need = item.key === 'tower' ? [0, 5, 8][l] : 0
-  const expand = !l && item.group !== 2 && !room(s)
-  const locked = !next
-    ? 'Fully upgraded'
-    : tier(s) < requisite
-      ? `${ranks[requisite]} license`
-      : !l && s.planes.filter((p) => p.a).length < 2
-        ? 'Open two routes'
-        : need > exhibited(s)
-          ? `Museum exhibits · ${exhibited(s)}/${need}`
-          : ''
+  const expand = !l && item.group !== 2 && !room(s, code)
+  const locked = !Object.hasOwn(s.hubs, code)
+    ? 'Build a hub first'
+    : item.group === 2 && code !== 'SFO'
+      ? 'SFO headquarters only'
+      : !next
+        ? 'Fully upgraded'
+        : tier(s) < requisite
+          ? `${ranks[requisite]} license`
+          : !l && s.planes.filter((p) => p.a).length < 2
+            ? 'Open two routes'
+            : need > exhibited(s)
+              ? `Museum exhibits · ${exhibited(s)}/${need}`
+              : ''
   return { l, next, expand, locked }
 }
-export function expandPort(s: Game) {
-  const c = land[s.port?.wing ?? 0]
-  if (!c || room(s) || s.cash < c) return false
+export function expandPort(s: Game, code = 'SFO') {
+  const t = terminal(s, code)
+  if (!t || !Object.hasOwn(s.hubs, code)) return false
+  const c = land[t.wing]
+  if (!c || room(s, code) || s.cash < c) return false
   s.cash -= c
-  s.port!.wing++
+  t.wing++
   return true
 }
-export function develop(s: Game, key: string) {
+export function develop(s: Game, key: string, code = 'SFO') {
   const item = projects.find((p) => p.key === key)
   if (!item) return false
-  const { l, next, locked, expand } = site(s, item)
+  const { l, next, locked, expand } = site(s, item, code)
   if (expand || locked || s.cash < next) return false
   return retime(s, () => {
     const port = (s.port ??= blank())
+    const t = code === 'SFO' ? port : ((port.branches ??= {})[code] ??= { wing: 0, lots: {} })
     s.cash -= next
-    if (l) port.lots[key].level++
-    else port.lots[key] = { level: 1, earned: 0, units: 0 }
+    if (l) t.lots[key].level++
+    else t.lots[key] = { level: 1, earned: 0, units: 0 }
   })
 }
 // Preserve % through turnaround when shortening *or* extending a cycle. Repeated switches cannot mint legs.
@@ -233,7 +259,7 @@ export const specialists = [
     price: 95000,
     mod: 'ticket',
     base: 2,
-    dream: 'VIP lounge at SFO',
+    dream: 'VIP lounge on route',
     line: 'I remember the tea first, the name second.',
     win: 'We’ve started a tea club by the lounge windows.',
   },
@@ -331,7 +357,7 @@ export function match(s: Game, i: number, m: number, a: string, b: string) {
     case 0:
       return isProp(m)
     case 1:
-      return (a === 'SFO' || b === 'SFO') && !!level(s, 'vip')
+      return !!(level(s, 'vip', a) || level(s, 'vip', b))
     case 2:
       return models[m].rank >= 5
     case 3:
@@ -398,11 +424,15 @@ export function strength(m: Employee, dream: boolean) {
 export function portMods(s: Game, m: number, a: string, b: string) {
   const mods = { fuel: 1, turn: 1, service: 1, cargo: 1, demand: 1, ticket: 1 }
   if (!s.port) return mods
-  if (a === 'SFO' || b === 'SFO') {
-    mods.turn -= level(s, 'bags') * 0.09
-    mods.service -= level(s, 'hangar') * 0.2
-    mods.cargo += level(s, 'cargo') * 0.15
-    mods.demand += level(s, 'deck') * 0.05
+  // A route has one quote for both directions. Apply both hubs' reductions
+  // multiplicatively so a pair of maxed hangars never gives free maintenance.
+  for (const code of [a, b]) {
+    const lots = terminal(s, code)?.lots
+    if (!lots) continue
+    if (lots.bags) mods.turn *= 1 - lots.bags.level * 0.09
+    if (lots.hangar) mods.service *= 1 - lots.hangar.level * 0.2
+    if (lots.cargo) mods.cargo += lots.cargo.level * 0.15
+    if (lots.deck) mods.demand += lots.deck.level * 0.05
   }
   const lab = level(s, 'lab')
   if (lab)
@@ -438,9 +468,9 @@ function book(s: Game, c: Counter, units: number, earned = 0) {
   s.cash += earned
 }
 const tills = projects.filter((x) => x.rates && x.key !== 'hotel')
-export function customers(key: string, p: Plane, q: ReturnType<typeof stats>) {
-  if (p.a !== 'SFO' && p.b !== 'SFO') return 0
-  const tourists = city[p.a === 'SFO' ? p.b : p.a].tour
+export function customers(key: string, p: Plane, q: ReturnType<typeof stats>, code = 'SFO') {
+  if (p.a !== code && p.b !== code) return 0
+  const tourists = city[p.a === code ? p.b : p.a].tour
   switch (key) {
     case 'cafe':
       return Math.round(q.pax / 3)
@@ -454,8 +484,8 @@ export function customers(key: string, p: Plane, q: ReturnType<typeof stats>) {
       return 0
   }
 }
-export function serveHotel(s: Game, transfers: number) {
-  const lots = s.port?.lots
+export function serveHotel(s: Game, transfers: number, code = 'SFO') {
+  const lots = terminal(s, code)?.lots
   if (lots?.intl) book(s, lots.intl, transfers)
   if (lots?.hotel)
     book(
@@ -482,15 +512,18 @@ export function settlePort(s: Game, p: Plane, q: ReturnType<typeof stats>, n: nu
   if (lots.ops) book(s, lots.ops, n)
   if (lots.lab) book(s, lots.lab, n)
   if (lots.tower) book(s, lots.tower, n)
-  if (p.a !== 'SFO' && p.b !== 'SFO') return
-  if (lots.bags) book(s, lots.bags, n)
-  if (lots.hangar) book(s, lots.hangar, n)
-  if (lots.cargo) book(s, lots.cargo, q.tons * n)
-  for (const item of tills) {
-    const till = lots[item.key]
-    if (!till) continue
-    const volume = n * customers(item.key, p, q)
-    book(s, till, volume, volume * item.rates![till.level - 1])
+  for (const code of [p.a, p.b]) {
+    const local = terminal(s, code)?.lots
+    if (!local) continue
+    if (local.bags) book(s, local.bags, n)
+    if (local.hangar) book(s, local.hangar, n)
+    if (local.cargo) book(s, local.cargo, q.tons * n)
+    for (const item of tills) {
+      const till = local[item.key]
+      if (!till) continue
+      const volume = n * customers(item.key, p, q, code)
+      book(s, till, volume, volume * item.rates![till.level - 1])
+    }
   }
 }
 const uint = (n: number) => Number.isSafeInteger(n) && n >= 0
@@ -500,30 +533,34 @@ export function validatePort(s: Game): boolean {
   if (c === undefined) return true
   if (
     !c ||
-    !record(c.lots) ||
     !record(c.archive) ||
-    !uint(c.wing) ||
-    !wings[c.wing] ||
+    (c.branches !== undefined && (!record(c.branches) || Object.hasOwn(c.branches, 'SFO'))) ||
     !uint(c.research) ||
     !programs[c.research] ||
     !Array.isArray(c.team) ||
     c.team.length > specialists.length
   )
     return false
-  for (const [key, r] of Object.entries(c.lots)) {
-    const item = projects.find((p) => p.key === key)
-    if (
-      !item ||
-      !r ||
-      !uint(r.level) ||
-      !r.level ||
-      r.level > item.prices.length ||
-      !uint(r.units) ||
-      !uint(r.earned)
-    )
+  for (const [code, t] of Object.entries({ SFO: c, ...c.branches })) {
+    if (!Object.hasOwn(s.hubs, code) || !record(t) || !record(t.lots) || !uint(t.wing) || !wings[t.wing])
       return false
+    for (const [key, r] of Object.entries(t.lots)) {
+      const item = projects.find((p) => p.key === key)
+      if (
+        !item ||
+        (code !== 'SFO' && item.group === 2) ||
+        !r ||
+        !uint(r.level) ||
+        !r.level ||
+        r.level > item.prices.length ||
+        !uint(r.units) ||
+        !uint(r.earned)
+      )
+        return false
+    }
+    if (room(s, code) < 0) return false
   }
-  if (room(s) < 0 || sales(s) > s.gross || (!level(s, 'lab') && c.research)) return false
+  if (sales(s) > s.gross || (!level(s, 'lab') && c.research)) return false
   let legs = 0
   for (const [id, a] of Object.entries(c.archive)) {
     if (!Object.hasOwn(models, id) || id === 'length' || !a || !uint(a.legs) || !a.legs || !uint(a.km))

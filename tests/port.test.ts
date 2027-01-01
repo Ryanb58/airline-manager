@@ -1,5 +1,17 @@
 import { test, expect } from 'vitest'
-import { advance, claim, commuterStart, openRoute, preset, stats, type Game } from '../src/engine'
+import {
+  advance,
+  claim,
+  commuterStart,
+  fresh,
+  openRoute,
+  preset,
+  startScreen,
+  stats,
+  type Game,
+} from '../src/engine'
+import { hireGround } from '../src/ground'
+import { linkBoard } from '../src/links'
 import { parseSave } from '../src/store'
 import {
   automate,
@@ -21,8 +33,100 @@ import {
   serveHotel,
   settlePort,
   specialize,
+  terminal,
   validatePort,
 } from '../src/port'
+test('development, lot expansion and operational savings are local to each route endpoint', () => {
+  const s = preset(18)
+  s.unlock = true
+  s.cash = 1e10
+  expect(develop(s, 'cafe', 'SAN')).toBe(false)
+  expect(develop(s, 'lab', 'LAX')).toBe(false)
+  expect(develop(s, 'hangar')).toBe(true)
+  const legacy = parseSave(JSON.stringify(s))
+  expect(legacy.port?.branches).toBeUndefined()
+  expect(level(legacy, 'hangar')).toBe(1)
+  expect(develop(s, 'hangar', 'LAX')).toBe(true)
+  expect(develop(s, 'bags', 'LAX')).toBe(true)
+  expect(portMods(s, 0, 'SFO', 'LAX').service).toBeCloseTo(0.64)
+  expect(portMods(s, 0, 'LAS', 'LAX').service).toBeCloseTo(0.8)
+  expect(portMods(s, 0, 'LAS', 'DEN').service).toBe(1)
+  expect(portMods(s, 0, 'SFO', 'LAS').turn).toBe(1)
+  expect(portMods(s, 0, 'LAX', 'LAS').turn).toBeCloseTo(0.91)
+  expect(develop(s, 'cafe', 'LAX')).toBe(false)
+  expect(expandPort(s, 'LAX')).toBe(true)
+  expect(develop(s, 'cafe', 'LAX')).toBe(true)
+  expect(develop(s, 'cafe', 'LAX')).toBe(true)
+  expect([room(s), room(s, 'LAX'), room(s, 'LAS')]).toEqual([1, 1, 2])
+  expect([level(s, 'cafe'), level(s, 'cafe', 'LAX')]).toEqual([0, 2])
+  const p = s.planes[0]
+  settlePort(s, p, stats(s, p), 1)
+  expect(sales(s, 'LAX')).toBeGreaterThan(0)
+  expect(sales(s)).toBe(sales(s, 'LAX'))
+  expect(sales(s, 'SFO')).toBe(0)
+  expect(parseSave(JSON.stringify(s)).port).toEqual(s.port)
+})
+test('each hub pays for its own transfers and café sales once, online or offline', () => {
+  const s = preset(18)
+  s.cash = 1e10
+  s.unlock = true
+  const before = linkBoard(s).find((h) => h.h === 'LAX')!.rate
+  for (const code of ['LAX', 'LAS', 'SFO']) {
+    expect(develop(s, 'hotel', code)).toBe(true)
+    expect(develop(s, 'intl', code)).toBe(true)
+    expect(expandPort(s, code)).toBe(true)
+    expect(develop(s, 'cafe', code)).toBe(true)
+  }
+  expect(linkBoard(s).find((h) => h.h === 'LAX')!.rate).toBeGreaterThan(before)
+  const live = parseSave(JSON.stringify(s))
+  const completed = s.links!.completed
+  advance(s, 3600)
+  for (let i = 0; i < 360; i++) advance(live, 10)
+  expect(live.cash).toBe(s.cash)
+  expect(live.port).toEqual(s.port)
+  let guests = 0
+  for (const code of ['LAX', 'LAS', 'SFO']) {
+    const { hotel, intl, cafe } = terminal(s, code)!.lots
+    expect(hotel.units).toBeGreaterThan(0)
+    expect(hotel.units).toBe(intl.units)
+    expect(hotel.earned).toBe(hotel.units * 60)
+    expect(cafe.earned).toBeGreaterThan(0)
+    guests += hotel.units
+  }
+  expect(guests).toBe(s.links!.completed - completed)
+})
+test('rejects shadow headquarters, station lots, local campus buildings and invalid preferences', () => {
+  const s = preset(18)
+  develop(s, 'cafe', 'LAX')
+  const branch = terminal(s, 'LAX')!
+  for (const branches of [
+    { SFO: branch },
+    { SAN: branch },
+    { LAX: { ...branch, wing: -1 } },
+    { LAX: { ...branch, lots: { lab: branch.lots.cafe } } },
+  ]) {
+    expect(() => parseSave(JSON.stringify({ ...s, port: { ...s.port, branches } }))).toThrow()
+  }
+  expect(() => parseSave(JSON.stringify({ ...s, startView: 'terminal' }))).toThrow()
+})
+test('time alone never graduates a new airline; experience or network scale does, unless overridden', () => {
+  const s = fresh()
+  advance(s, 2 * 86400)
+  expect(startScreen(s)).toBe('apron')
+  expect(openRoute(s, 8, 'SFO', 'SAN', 1)).toBeDefined()
+  for (let i = 0; i < 3; i++) expect(hireGround(s, i)).toBe(true)
+  expect(startScreen(s)).toBe('apron')
+  expect(develop(s, 'cafe')).toBe(true)
+  expect(startScreen(s)).toBe('map')
+  s.startView = 'apron'
+  expect(startScreen(parseSave(JSON.stringify(s)))).toBe('apron')
+  const network = preset(18)
+  delete network.startView
+  expect(startScreen(network)).toBe('apron')
+  advance(network, 2 * 86400)
+  expect(startScreen(network)).toBe('map')
+  expect(startScreen({ ...fresh(), startView: 'map' })).toBe('map')
+})
 function full(s: Game) {
   s.cash = 1e13
   s.unlock = true

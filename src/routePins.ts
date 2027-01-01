@@ -125,6 +125,12 @@ export function drawStops(
         [x - dir * mx, y],
         [x, y - my],
         [x, y + my],
+        // A small offset can clear the next city's label on compact maps
+        // while keeping this pin directly below or above its caption.
+        [x + 12, y - my],
+        [x - 12, y - my],
+        [x + 12, y + my],
+        [x - 12, y + my],
       ]) {
         if (
           xx < ww + 5 ||

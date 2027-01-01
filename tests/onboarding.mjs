@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 const browser = await chromium.launch({ args: ['--no-sandbox'] })
-const url = 'http://localhost:8000/'
+const url = process.env.BASE || 'http://localhost:8000/'
 try {
   for (const width of [390, 320, 1440, 440]) {
     const page = await browser.newPage({
@@ -38,7 +38,7 @@ try {
     await page.locator('#welcome-title').waitFor()
     assert.equal(await page.locator('.install-offer').count(), 0)
     await dialog.waitFor()
-    await page.locator('canvas[data-ready]').waitFor()
+    await page.locator('.termWorld canvas').waitFor()
     await capture('intro')
     await btn('Set up my airline')
     const field = page.getByLabel('Airline name')
@@ -51,20 +51,20 @@ try {
     await btn('Set up my airline')
     assert.equal(await field.inputValue(), rerolled)
     await page.getByLabel('Airline name').fill('   ')
-    assert(await page.getByText('Go to map').isDisabled())
+    assert(await page.getByText('Start at the gate').isDisabled())
     await page.getByLabel('Airline name').fill('Sunset Air')
     await btn('Coral')
     await capture('paint')
     await btn('Back')
     await btn('Set up my airline')
-    await btn('Go to map')
+    await btn('Start at the gate')
     await dialog.waitFor({ state: 'hidden' })
     assert.equal((await save()).name, 'Sunset Air')
     assert.equal((await save()).color, '#e14338')
     await page.reload()
-    await page.locator('.first-tip').waitFor()
+    await page.locator('.airport-home .gate-action').waitFor()
     assert.equal(await dialog.count(), 0)
-    await page.locator('canvas[data-ready]').waitFor()
+    assert.equal(await page.locator('nav [aria-current]').innerText(), 'Airport')
     await page.screenshot({ path: `/tmp/airline-manager-${width}-tip.png` })
     await btn('Airline')
     await btn(/How to play/)
@@ -99,7 +99,7 @@ try {
     await dialog.waitFor()
     const reset = await save()
     assert.equal(reset.guide, 'welcome')
-    assert.equal(reset.cash, 32500)
+    assert.equal(reset.cash, 2000)
     assert.equal(reset.color, '#1762ee')
     assert.equal(reset.flights, 0)
     assert.deepEqual(
@@ -117,6 +117,7 @@ try {
     console.log(width, 'setup, back, skip, reopen, escape, reset, persistence and restore passed')
   }
   const p = await browser.newPage()
+  p.setDefaultTimeout(6000)
   await p.goto(url)
   await p.getByText('Skip', { exact: true }).click()
   await p.reload()
@@ -125,7 +126,7 @@ try {
   console.log('Skip on arrival persists')
   await p.goto(url + '#welcome')
   await p.getByRole('button', { name: 'Set up my airline' }).click()
-  await p.getByRole('button', { name: 'Go to map' }).click()
+  await p.getByRole('button', { name: 'Start at the gate' }).click()
   await p.evaluate(() => {
     const now = Date.now.bind(Date)
     Object.defineProperty(document, 'hidden', { value: true, configurable: true })
@@ -134,15 +135,19 @@ try {
     delete document.hidden
     document.dispatchEvent(new Event('visibilitychange'))
   })
-  await p.locator('.first-tip.ready').click()
+  await p.locator('.gate-grant').click()
   await p.getByRole('button', { name: /Open a second route/ }).click()
   await p.getByRole('button', { name: /Best return ·/ }).click()
   await p.getByRole('button', { name: /Review/ }).click()
   await p.getByRole('button', { name: /Buy & launch/ }).click()
-  await p.getByRole('button', { name: 'Watch flight' }).click()
+  await p.getByRole('button', { name: 'Back to airport' }).click()
   assert.equal(await p.locator('.first-tip').count(), 0)
   await p.reload()
-  await p.getByText('Claim $12,000', { exact: true }).waitFor()
+  await p.getByRole('button', { name: 'Claim $12,000' }).click()
+  await p.getByRole('button', { name: /Open SFO café/ }).click()
+  await p.getByRole('button', { name: /Build Fog Bell/ }).click()
+  await p.getByRole('button', { name: 'Close' }).click()
+  await p.getByRole('button', { name: 'Gates', exact: true }).click()
   assert.equal(await p.locator('dialog[open],.first-tip').count(), 0)
   console.log('Guided grant, second route and graduation passed')
   const airline = p.getByRole('button', { name: 'Airline', exact: true })

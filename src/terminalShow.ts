@@ -1,8 +1,8 @@
-import { stats, type Game } from './engine'
+import { stats, tier, type Game } from './engine'
 import { turnaround } from './ground'
 import { city } from './cities'
 import type { Go } from './ui'
-import { level } from './port'
+import { level, terminal } from './port'
 import { cast, journey, complexion } from './stories'
 import { travelerLook } from './traveler'
 import { festival } from './festivals'
@@ -38,13 +38,14 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
   const people = Array.from({ length: 16 }, (_, i) => travelerLook(i))
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const targets: Target[] = []
-  const interactive = active && code === 'SFO'
+  const hub = !!s.hubs[code]
+  const interactive = active && hub
   function hit(x: number, y: number, w: number, h: number, open: () => void, priority = 1) {
     if (interactive) targets.push({ x, y, w, h, open, priority })
   }
-  const build = (key: string) => () => go('build', { code: key }),
-    links = () => go('links', { code: 'SFO' }),
-    crew = () => go('crew'),
+  const build = (key: string) => () => go('build', { code: key, hub: code }),
+    links = () => go('links', { code }),
+    crew = () => (tier(s) >= 2 ? go('crew') : go('apron', { hub: code, teams: true })),
     stories = () => go('stories')
   let scale = 1,
     left = 0,
@@ -54,18 +55,20 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
     layout = terminalLayout(390),
     cache = '',
     last = -Infinity
+  let visible = false
   function resize() {
     const width = canvas.clientWidth,
       height = canvas.clientHeight
-    if (!width || !height) return
+    visible = !!(width && height)
+    if (!visible) return
     // The CSS reserves a strip for the sheet. Frame the subject in the
     // exposed space while the same canvas continues painting beneath it.
     const style = getComputedStyle(canvas.parentElement!),
       openWidth = width - parseFloat(style.paddingRight),
       openHeight = height - parseFloat(style.paddingBottom),
-      sceneHeight = code === 'SFO' ? 740 : 515
+      sceneHeight = hub ? 740 : 515
     scale = Math.min(openWidth / 390, height / sceneHeight)
-    if (code !== 'SFO') scale = Math.min(scale, openHeight / 280)
+    if (!hub) scale = Math.min(scale, openHeight / 280)
     // Keep the dollhouse readable on wide screens and in landscape. Extend
     // its halls and the runway beyond the feature gates on both sides.
     w = width / scale
@@ -76,7 +79,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
     if (openHeight < height) {
       // Let the phone sheet meet the roof, not a cut-off row of heads.
       // The smaller outstation can also fit its departure board.
-      top = (code === 'SFO' ? 294 : 370) - openHeight / scale
+      top = (hub ? 294 : 370) - openHeight / scale
     }
     const ratio = Math.min(devicePixelRatio || 1, 2.5, 1750 / width, 2150 / height)
     canvas.width = bg.width = Math.ceil(width * ratio)
@@ -160,22 +163,22 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
     })
   }
   function paint() {
-    if (code !== 'SFO') return outstation()
-    const l: Campus = { wing: s.port?.wing ?? 0 },
-      roster = movements(s),
+    if (!hub) return outstation()
+    const l: Campus = { wing: terminal(s, code)?.wing ?? 0 },
+      roster = movements(s, code),
       flights = roster.filter((f) => f.net > 0),
       story = journey(s),
-      cross = connecting(s, 'SFO'),
+      cross = connecting(s, code),
       event = festival(s)
     const t = reduced.matches ? 1 : s.t,
       active = flights.filter((f) => f.pax),
       pax = active.reduce((a, f) => a + f.pax, 0),
       crowd = Math.min(9, Math.ceil(Math.sqrt(pax / 10))),
       { spread, gate: doorX, board, tower, claim, transfers } = layout
-    for (const key of keys) l[key] = level(s, key)
+    for (const key of keys) l[key] = level(s, key, code)
     const version = Object.values(l).join(',')
     if (cache !== version) {
-      brushes(ground).scenery(l, layout, left, w, top, h)
+      brushes(ground).scenery(l, layout, left, w, top, h, code)
       cache = version
     }
     restoreBackdrop()
@@ -196,7 +199,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
         y - 24 * Math.abs(k),
         30 * Math.abs(k),
         51 * Math.abs(k),
-        () => go('traveler', { id: who, m: id, code: 'SFO' }),
+        () => go('traveler', { id: who, m: id, code }),
         3,
       )
     }
@@ -219,7 +222,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
     // Ambient motion stays in the sky, above the campus signs.
     cloud(left + cycle(t * 3 + 43, w + 150) - 75, 55 + top * 0.6, 0.9)
     if (spread > 50) cloud(left + cycle(t * 2 + 0.7 * w, w + 150) - 75, 34 + top * 0.6, 0.62)
-    if (spread > 96 || !campusKeys.some((key) => l[key])) {
+    if (code === 'SFO' && (spread > 96 || !campusKeys.some((key) => l[key]))) {
       place((spread > 96 ? left + 30 : 115) + cycle(t * 4, 95), 152)
       path('M-13-4H14L8 0H-10Z', '#416888')
       path('M-10-6H0V-24Z', white)
@@ -242,7 +245,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
       hit(x, y, 35, 44, stories)
     }
     dot(tower, 68.5, 2, cycle(t, 1) > 0.45 ? coral : white)
-    hit(tower, 118, 45, 100, () => go('airport', { code: 'SFO' }), 0)
+    hit(tower, 118, 45, 100, () => go('airport', { code }), 0)
     if (!l.tower) {
       const wind = 371 + spread * 1.8
       line(wind, 163, wind, 122, '#507c91', 2)
@@ -294,7 +297,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
     }
     // Reserve one row for flight information. No passing vehicles, flags
     // or second row of badges between the aircraft and the departures hall.
-    const localEvent = event && (event.code === 'SFO' || flights.some((q) => q.dest === event.code))
+    const localEvent = event && (event.code === code || flights.some((q) => q.dest === event.code))
     const statusX = localEvent ? Math.min(195, (l.deck ? 152 : 110) + spread) : 195
     function status(label: string, open: () => void) {
       const width = Math.min(147, 40 + label.length * 6.4)
@@ -347,10 +350,10 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
         hit(x, 231, 74, 28, crew)
         const q = away ?? flights[0],
           label = away
-            ? `${q.inbound ? q.dest : 'SFO'} → ${q.inbound ? 'SFO' : q.dest} · ${Math.ceil(q.air - q.p.sec)}s`
+            ? `${q.inbound ? q.dest : code} → ${q.inbound ? code : q.dest} · ${Math.ceil(q.air - q.p.sec)}s`
             : `At ${q.dest} · ${Math.ceil(q.air + q.turn - q.p.sec)}s`
         status(label, openPlane(q.p.id))
-      } else status('Plan a flight  →', () => go('plan', { code: 'SFO' }))
+      } else status('Plan a flight  →', () => go('plan', { code }))
     }
     if (focus) {
       const { eta, p } = focus,
@@ -370,11 +373,11 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
         worker(110, 255, 0.48, 1)
         const fuelX = 58 - 165 * (1 - clamp(5 * Math.min(fuel.progress, 1 - fuel.progress)))
         truck(fuelX, 251, -0.86, 1, t)
-        hit(fuelX, 238, 66, 27, () => go('gates', { id: p.id }), 3)
+        hit(fuelX, 238, 66, 27, () => go('apron', { id: p.id, hub: code }), 3)
       }
       status(
         `${focus.dest} · ${fueling ? 'Refueling' : turn.phase === 'board' ? 'Boarding' : push ? 'Taxiing' : eta > 0 ? 'Landing' : 'At gate'}`,
-        () => go('gates', { id: p.id }),
+        () => go('apron', { id: p.id, hub: code }),
       )
       if (story?.planeId === p.id && story.aboard) storyMark(x + 32, y - 67)
     } else if (departure) {
@@ -421,7 +424,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
     })
     end()
     hit(board, 308 + height / 2, 164, height, () => go(roster.length ? 'routes' : 'market'), 2)
-    const waiting = story && !story.aboard && story.path[story.leg] === 'SFO'
+    const waiting = story && !story.aboard && story.path[story.leg] === code
     if (waiting) {
       // Swap the clock for the passenger sign. Even on a narrow screen the
       // entire case and name fit between the board and the gate agent.
@@ -445,7 +448,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
       rect(a, 333, door, 70, '#81bdd1')
       line(a, 398, a + door, 358, '#ffffec55', 3)
     }
-    const gateName = l.intl ? 'B' + l.intl : 'A' + (s.hubs.SFO || 1)
+    const gateName = l.intl ? 'B' + l.intl : 'A' + s.hubs[code]
     rect(-48, 309, 96, 27, midnight, 6)
     rect(-48, 309, 37, 27, gold, [6, 0, 0, 6])
     text(gateName, -30, l.intl ? 323 : 327, 15, ink)
@@ -458,7 +461,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
     rect(desk - 24, 379, 48, 23, '#3673a6', 3)
     rect(desk - 26, 377, 52, 5, white, 2)
     if (s.port?.team.length) text(`★ ${s.port.team.length}`, desk, 396, 11, gold)
-    else if (s.desks?.SFO?.gate) text('VIP', desk, 396, 11, gold)
+    else if (s.desks?.[code]?.gate) text('VIP', desk, 396, 11, gold)
     hit(desk, 391, 48, 24, crew, 3)
     // Keep a whole lane for the named traveler and their case at handoff.
     // In a normal boarding queue everyone moves together, one case apart.
@@ -471,9 +474,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
     } else if (gate?.pax && gate.eta < 13) {
       const count = Math.min(3 + Math.floor(spread / 65), 1 + Math.ceil(Math.sqrt(gate.pax / 36))),
         join = clamp(1 - gate.eta / 13),
-        leave = atGate
-          ? (atGate.boarded + (boarding ? atGate.group * atGate.progress : 0)) / gate.pax
-          : 0,
+        leave = atGate ? (atGate.boarded + (boarding ? atGate.group * atGate.progress : 0)) / gate.pax : 0,
         head = left - 30 + (doorX - 80 - left) * join + (110 + (count - 1) * 54) * leave
       for (let i = 0; i < count; i++) {
         const x = head - i * 54
@@ -542,7 +543,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
     const belt = l.bags
     plaque(claim, 602, 119, belt ? `Baggage · ${belt}` : 'Baggage claim', midnight, white, 12)
     hit(claim, 602, 119, 32, build('bags'))
-    if (cross || l.ops) {
+    if (cross || level(s, 'ops')) {
       plaque(transfers, 602, 141, cross ? `${cross} connecting  →` : 'Transfers  →', '#087d7f', white, 12)
       hit(transfers, 602, 141, 32, links, 4)
     }
@@ -583,7 +584,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
         const x = 362 + spread - i * 12
         path(`M${x} 432h10v12l-5-3-5 3`, i % 2 ? gold : '#287fd4')
       }
-      hit(doorX + 13, 438, 57, 20, () => go('build'))
+      hit(doorX + 13, 438, 57, 20, () => go('build', { hub: code }))
     }
     // Keep the curb clear around the story and crew controls. On short
     // screens there is only room for traffic at the edges of the scene.
@@ -602,7 +603,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
         712,
         78,
         36,
-        pax ? () => go('traveler', { id: (i + 12) % 16, code: 'SFO' }) : () => go('airport', { code: 'SFO' }),
+        pax ? () => go('traveler', { id: (i + 12) % 16, code }) : () => go('airport', { code }),
       )
     }
   }
@@ -611,7 +612,12 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
   function frame(now: number) {
     // Follow the engine rather than rerasterizing an unchanged frame at
     // display refresh speed, especially on high-refresh phones.
-    if (!document.hidden && (s.t !== renderedTime || !cache) && now - last >= (reduced.matches ? 900 : 32)) {
+    if (
+      visible &&
+      !document.hidden &&
+      (s.t !== renderedTime || !cache) &&
+      now - last >= (reduced.matches ? 900 : 32)
+    ) {
       last = now
       renderedTime = s.t
       paint()

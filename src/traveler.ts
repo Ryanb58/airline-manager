@@ -147,7 +147,8 @@ export function travelerLook(index: number) {
   }
 }
 export const regularIndex = (p: Plane) => (p.flights + p.id - 1) % 16
-export function traveler(s: Game, index: number, planeId?: number, concourse = false) {
+export function traveler(s: Game, index: number, planeId?: number, concourse: boolean | string = false) {
+  const airport = typeof concourse === 'string' ? concourse : 'SFO'
   const [name, role, trait, preference, why, aside] = regulars[index]
   const person = {
     ...travelerLook(index),
@@ -160,26 +161,26 @@ export function traveler(s: Game, index: number, planeId?: number, concourse = f
   }
   const p =
     s.planes.find((x) => x.id === planeId && x.a && stats(s, x).pax > 0) ??
-    s.planes.find((x) => (x.a === 'SFO' || x.b === 'SFO') && stats(s, x).pax > 0)
-  const ref = { ...person, from: 'SFO', code: '', planeId: p?.id }
+    s.planes.find((x) => (x.a === airport || x.b === airport) && stats(s, x).pax > 0)
+  const ref = { ...person, from: airport, code: '', planeId: p?.id }
   if (!p)
     return {
       ...ref,
-      thought: 'I’m waiting for passenger flights to come back to San Francisco.',
+      thought: `I’m waiting for passenger flights to come back to ${city[airport].name}.`,
       action: 'Plan a flight',
       page: 'plan' as const,
-      opts: { code: 'SFO' },
+      opts: { code: airport },
     }
   const q = stats(s, p)
   // On the concourse look at the next outbound service, in the cabin at the current leg.
-  const from = !concourse && planeId === p.id ? (p.back ? p.b : p.a) : 'SFO',
+  const from = !concourse && planeId === p.id ? (p.back ? p.b : p.a) : airport,
     code = from === p.a ? p.b : p.a
   const ticket = { ...ref, from, code }
   const ideas: {
     thought: string
     action: string
     page: 'airport' | 'build' | 'plane' | 'plan' | 'links' | 'festivals'
-    opts: { id?: number; code?: string; b?: string; m?: number }
+    opts: { id?: number; code?: string; b?: string; m?: number; hub?: string }
   }[] = []
   const event = festival(s)
   if (event?.code === code)
@@ -189,7 +190,8 @@ export function traveler(s: Game, index: number, planeId?: number, concourse = f
       page: 'festivals',
       opts: {},
     })
-  if (from === 'SFO' || code === 'SFO') {
+  const hub = s.hubs[from] ? from : code
+  if (s.hubs[hub]) {
     const shops = [
       ['coffee', 'cafe', 'I could really go for an espresso at SFO. Even a tiny one.', 'Open a café', 0],
       [
@@ -222,8 +224,8 @@ export function traveler(s: Game, index: number, planeId?: number, concourse = f
       ],
     ] as const
     for (const [like, key, thought, action, rank] of shops)
-      if (preference === like && !level(s, key) && tier(s) >= rank && s.visited.length >= 3)
-        ideas.push({ thought, action, page: 'build', opts: { code: key } })
+      if (preference === like && !level(s, key, hub) && tier(s) >= rank && s.visited.length >= 3)
+        ideas.push({ thought: thought.replace('SFO', hub), action, page: 'build', opts: { code: key, hub } })
   }
   const waiting = connecting(s, from)
   if (waiting && preference === 'short connections')

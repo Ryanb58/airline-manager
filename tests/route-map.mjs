@@ -86,6 +86,7 @@ try {
     try {
       await p.goto(url)
       await tap('Skip')
+      await tap('World')
       await p.locator('canvas[data-ready]').waitFor()
       await p.evaluate(() => document.fonts.ready)
       await tap('New route')
@@ -156,8 +157,9 @@ try {
         after.planes.map((p) => p.a + p.b),
         ['SFOLAX', 'LAXLAS'],
       )
-      assert.equal(after.planes[1].paid, 36000)
+      assert.equal(after.planes[1].paid, 8000)
       await p.reload()
+      await tap('World')
       await p.locator('canvas[data-ready]').waitFor()
       assert.equal((await save()).planes.length, 2)
       if (width === 390) {

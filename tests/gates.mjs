@@ -25,7 +25,7 @@ async function open(width, height, lab = false) {
           .sort((a, b) => b.rev - a.rev)[0].game,
     )
   await tap(lab ? 'Late game' : 'Skip')
-  await tap('Ground operations')
+  if (lab) await tap('Ground operations')
   await p.locator('.gate-picture canvas').waitFor()
   assert(
     await p
@@ -40,16 +40,16 @@ async function open(width, height, lab = false) {
 
 try {
   const { p, tap, saved } = await open(375, 667)
-  await tap('Meet flight at LAX')
+  await tap('Meet flight at SFO')
   await tap('Stage fuel truck')
   // Use the saved simulation time so startup and rendering time don't count twice.
-  await p.clock.fastForward(Math.round(18200 - (await saved()).t * 1000))
+  await p.clock.fastForward(Math.round(7300 - (await saved()).t * 1000))
   await tap(/^Clean/)
-  await p.clock.fastForward(1600)
+  await p.clock.fastForward(3200)
   await tap('Escort guests')
-  await p.clock.fastForward(1600)
+  await p.clock.fastForward(3200)
   await tap('Request taxi clearance')
-  await p.clock.fastForward(1100)
+  await p.clock.fastForward(2100)
   const grant = p.locator('.gate-grant')
   await grant.waitFor()
   assert((await grant.boundingBox()).y < 600)
@@ -62,7 +62,7 @@ try {
   assert.equal(first.ground.assisted, 1)
   assert.equal(first.ground.hires[0], 1)
   await p.reload()
-  await tap('Ground operations')
+  await p.locator('.airport-home').waitFor()
   await p.getByText('Stage fuel truck').waitFor()
   assert.equal((await saved()).ground.earned, 120)
   await p.close()

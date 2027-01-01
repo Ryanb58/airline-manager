@@ -311,8 +311,8 @@ export function LinkPanel() {
           Forecasts assume steady service at today’s fares. Change priorities freely: outstanding reservations
           keep their seats. Retiring or rerouting the onward plane cancels that leg.
         </p>
-        <button className="plain" onClick={() => go('build', { code: 'intl' })}>
-          <Timer size={16} /> SFO: −2s and +9% per Intl. terminal level
+        <button className="plain" onClick={() => go('build', { code: 'intl', hub: h })}>
+          <Timer size={16} /> {h}: −2s and +9% per Intl. terminal level
         </button>
       </details>
     </div>

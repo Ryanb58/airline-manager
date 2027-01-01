@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 const browser = await chromium.launch({ args: ['--no-sandbox'] })
-const url = 'http://localhost:8000/'
+const url = process.env.BASE || 'http://localhost:8000/'
 try {
   for (const [width, height] of [
     [390, 844],
@@ -32,6 +32,7 @@ try {
     }
     await p.goto(url)
     await btn('Skip')
+    await btn('World')
     await p.locator('canvas[data-ready]').waitFor()
     await shot('map')
     await btn(/World levels/)
@@ -71,6 +72,7 @@ try {
     await shot('badges')
     await btn('Close')
     await p.reload()
+    await btn('World')
     await btn('Control tower')
     await p.getByLabel('Inspect chart').waitFor()
     assert.deepEqual(errors, [])

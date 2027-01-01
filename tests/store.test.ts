@@ -35,7 +35,7 @@ describe('portable airline saves', () => {
       { planes: [{ ...p, fare: '1' }] }, { planes: [{ ...p, b: 'SFO' }] },
     ]) expect(() => parseSave(JSON.stringify({ ...s, ...patch }))).toThrow()
     expect(() => parseSave('{')).toThrow()
-    expect(() => parseSave(JSON.stringify(s).replace('"cash":32500', '"cash":1e999'))).toThrow()
+    expect(() => parseSave(JSON.stringify(s).replace(`"cash":${s.cash}`, '"cash":1e999'))).toThrow()
   })
 })
 

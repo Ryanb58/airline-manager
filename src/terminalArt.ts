@@ -1,4 +1,5 @@
 import { campusHeight, campusKeys, shops, type terminalLayout } from './terminalLayout'
+import { city } from './cities'
 
 // Coordinates in the cross section, in points. The airport extends past both
 // edges of the drawing. Daylight, furniture and buildings are a cached layer.
@@ -248,7 +249,7 @@ export function brushes(c: CanvasRenderingContext2D) {
     rect(-49, 507, 98, 6, '#fff6df', 3)
     for (let j = 0; j < v; j++) dot((j - (v - 1) / 2) * 9, 523, 2.6, gold)
   }
-  function shop(center: number, i: number, v: number) {
+  function shop(center: number, i: number, v: number, code: string) {
     place(center, 0)
     if (!v) {
       // An undeveloped bay is still part of the waiting lounge.
@@ -304,7 +305,13 @@ export function brushes(c: CanvasRenderingContext2D) {
         }
       }
       rect(-46, 451, 92, 23, tone, 7)
-      text(['FOG BELL', 'GIFTS', 'VIP CLUB'][i], 0, 467, 13, i === 2 ? '#ffe194' : white)
+      text(
+        [code === 'SFO' ? 'FOG BELL' : `${code} CAFÉ`, 'GIFTS', 'VIP CLUB'][i],
+        0,
+        467,
+        13,
+        i === 2 ? '#ffe194' : white,
+      )
     }
     end()
   }
@@ -325,6 +332,7 @@ export function brushes(c: CanvasRenderingContext2D) {
     w: number,
     top: number,
     h: number,
+    code: string,
   ) {
     const { spread, gate } = layout
     // The bay recedes behind the runway. Leave open sky around the aircraft.
@@ -337,14 +345,30 @@ export function brushes(c: CanvasRenderingContext2D) {
       path('M0 123Q100 76 206 133Q336 79 480 119Q590 76 780 123V140H0', '#82beba')
       end()
     }
-    rect(left, 130, w, 34, grad(130, 34, '#50b6cb', '#8fe3dc'))
-    for (let i = 0; i < w / 18; i++)
-      rect(left + cycle(i * 151, w), 134 + ((7 * i) % 21), (i % 16) + 5, 1, '#fff6')
-    c.globalAlpha = 0.78
-    skyline()
-    place(39, 0)
-    bridge()
-    end()
+    if (code === 'SFO') {
+      rect(left, 130, w, 34, grad(130, 34, '#50b6cb', '#8fe3dc'))
+      for (let i = 0; i < w / 18; i++)
+        rect(left + cycle(i * 151, w), 134 + ((7 * i) % 21), (i % 16) + 5, 1, '#fff6')
+      c.globalAlpha = 0.78
+      skyline()
+      place(39, 0)
+      bridge()
+      end()
+    } else {
+      // A stable local skyline, with taller buildings in business markets.
+      const { lat, biz } = city[code]
+      const warm = Math.abs(lat) < 36
+      rect(left, 130, w, 34, warm ? '#f1d29f' : '#8fc6a9')
+      for (let i = Math.floor(left / 21); i * 21 < left + w; i++) {
+        const height = 14 + Math.floor(cycle(i * 27 + lat, 20 + biz * 4))
+        const x = i * 21
+        rect(x, 148 - height, 18, height, warm ? '#cb9981' : '#759fb2', 2)
+        for (let y = 153 - height; y < 145; y += 6) rect(x + 3, y, 12, 2, '#ffffff66')
+        dot(x + 5, 151, 6, warm ? '#909d67' : '#559c90')
+      }
+      rect(164, 132, 62, 24, midnight, 6)
+      text(code, 195, 149, 15, white)
+    }
     c.globalAlpha = 1
     rect(left, 158, w, 14, '#77b88b')
     rect(left, 161, w, 11, '#9bcb93')
@@ -413,7 +437,7 @@ export function brushes(c: CanvasRenderingContext2D) {
         plant(edge + dir * 57, 539, 1.27)
       }
     }
-    layout.shops.forEach((center, i) => shop(center, i, l[shops[i]]))
+    layout.shops.forEach((center, i) => shop(center, i, l[shops[i]], code))
     rect(left, 571, w, 108, grad(578, 89, '#a1c3d4', '#c7dfe4', '#e3eef1'))
     floor(633, left, w)
     slab(571, left, w)

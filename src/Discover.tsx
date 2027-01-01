@@ -73,7 +73,7 @@ export function TailShop({ p }: { p: Plane }) {
 export function Traveler() {
   const { s, go, v } = useUI(),
     i = v.id ?? 0
-  const [r] = useState(() => traveler(s, i, v.m, v.code === 'SFO'))
+  const [r] = useState(() => traveler(s, i, v.m, v.code))
   return (
     <div className="stack traveler">
       <div className="flyer-paper">
@@ -202,7 +202,7 @@ export function Headquarters({ small = false }: { small?: boolean }) {
           My airport
           <small>
             {departures} {departures === 1 ? 'route' : 'routes'} ·{' '}
-            {level(s, 'cafe') ? `${money(sales(s))} sales` : 'San Francisco'}
+            {level(s, 'cafe') ? `${money(sales(s, 'SFO'))} sales` : 'San Francisco'}
           </small>
         </span>
         <ChevronRight size={20} />
