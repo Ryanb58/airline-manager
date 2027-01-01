@@ -901,6 +901,11 @@ nav svg {
 .listing:last-child {
   border-bottom: 0;
 }
+a.menu {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
 .menu small,
 .listing small {
   font-size: 12px;

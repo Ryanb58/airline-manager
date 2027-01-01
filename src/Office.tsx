@@ -18,6 +18,7 @@ import {
   Check,
   ChevronRight,
   Download,
+  ExternalLink,
   FileUp,
   HelpCircle,
   MapPinned,
@@ -230,6 +231,17 @@ function SettingsPage() {
           }}
         />
       </div>
+      <section aria-labelledby="about-title">
+        <h3 id="about-title">About</h3>
+        <a className="menu" href="https://taylorbrazelton.com" target="_blank" rel="noopener noreferrer">
+          <img className="tile" src="/favicon.svg" alt="" />
+          <span className="grow">
+            Made by Taylor Brazelton
+            <small>taylorbrazelton.com</small>
+          </span>
+          <ExternalLink size={18} aria-hidden="true" />
+        </a>
+      </section>
       <button
         className="fine"
         onClick={() => {
