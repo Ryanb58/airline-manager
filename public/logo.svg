@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <title>Bluejay</title>
+  <rect width="100" height="100" rx="23" fill="#1762ee"/>
+  <g>
+    <path fill="#93dfff" d="M46 54 70 42 62 81Z M15 17 49 35 47 46 35 43Z"/>
+    <path fill="#fff" d="M10 70 35 52 25 39 47 45 15 17 49 30 59 38 72 28Q78 23 84 27L92 25 80 35Q74 50 58 60L23 84 35 65Z"/>
+    <circle cx="78" cy="30.2" r="1.85" fill="#1762ee"/>
+  </g>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <title>Bluejay</title>
+  <rect width="32" height="32" rx="7" fill="#145fea"/>
+  <path fill="#91e8ff" d="m14 17 9-4-3 14z"/>
+  <path fill="white" d="m2 23 9-7-4-4 8 2L4 5l12 4 3 3 4-3q2-2 4-1l3-1-4 4q-2 5-8 9L6 28l5-7z"/>
+</svg>

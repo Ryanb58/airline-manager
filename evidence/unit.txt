@@ -1,0 +1,20 @@
+
+> bluejay@1.0.0 test
+> vitest run
+
+
+ RUN  v4.1.12 .
+
+stdout | tests/engine.test.ts > scales to 260 working aircraft: measure setup, live ticks and offline settlement
+260 planes: setup 130.8 ms; mean tick 0.328 ms; 8h 1.77 ms; 90d 238.1 ms
+
+ ✓ tests/engine.test.ts (35 tests) 579ms
+   ✓ scales to 260 working aircraft: measure setup, live ticks and offline settlement  423ms
+ ✓ tests/store.test.ts (7 tests) 41ms
+ ✓ tests/tours.test.ts (8 tests) 63ms
+
+ Test Files  3 passed (3)
+      Tests  50 passed (50)
+   Start at  22:36:36
+   Duration  1.59s (transform 233ms, setup 0ms, import 302ms, tests 683ms, environment 0ms)
+

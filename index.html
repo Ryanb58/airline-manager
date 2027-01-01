@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1762ee" />
+    <meta name="description" content="Build an airline from one plane. Chart routes, grow your fleet and watch your network take flight, even offline." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Airline Manager" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png" />
+    <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="/favicon.ico" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <title>Airline Manager</title>
+  </head>
+  <body>
+    <div id="root">
+      <div style="display:grid;justify-items:center;align-content:center;gap:16px;height:100dvh;color:#1762ee;font:700 22px system-ui">
+        <img src="/logo.svg" width="80" height="80" alt="" />
+        Airline Manager
+        <noscript>Enable JavaScript to play.</noscript>
+      </div>
+    </div>
+    <script type="module" src="/src/install.ts"></script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

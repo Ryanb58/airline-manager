@@ -1,0 +1,20 @@
+# Bluejay — a pocket-sized living atlas
+
+The promise: look down from a window seat and know that every moving thing is yours. Start on a running San Francisco–Los Angeles service; inspect the yield, collect the inaugural grant and choose a second spoke or a better airplane. No prompts before the map. No streaks, fuel meters to refill, ads or compulsory resets.
+
+The durable game is building a route drawing you like, a fleet you can recognize by silhouette and a passport full of cities. Business, tourism and cargo are different markets. Airport infrastructure can turn a stop into a new hub. A player who returns less often should find a healthier business, not broken equipment. Fleet dispatch should eventually replace manual leg-by-leg optimization.
+
+## Playing it
+
+A map tap inspects the world, a bottom sheet commits a decision. Use New route for an atomic aircraft + service order, or shop for a specific plane first. Airport rights persist after a service is replaced. Flights depart automatically, turn around and post net income after the turn. Rerouting resets the current leg. A first service must complete a trip before rerouting unless the market has suspended it. The player can always reassign a grounded service. A sale requires another aircraft in service.
+
+**First session.** Choose between saving for the next model, installing an eco kit, optimizing seat yield or adding a second spoke. The first $6,000 grant makes expansion possible after one turn. A service contract gives a reason to choose one transfer point. Form the SFO–LAS–LAX circuit for the first travel print. Tap Airline's paintbrush to make it yours.
+
+**Later sessions.** License thresholds require flights and, later, traffic. The new constraints are gates, runway standards and the value of a hangar slot. Smart pricing and group orders gradually replace per-flight decisions. Find small airports a big jet cannot reach. Upgrade a gateway or rebuild a regional feeder. Collect six hand-illustrated trips and six inks; each print has a silver and a gold objective. At gold, sustain each leg for 5,000 flights, with at least three models, all eco kits and two hubs, before claiming. The keepsake survives later fleet changes. No expiry or streak.
+
+**Why come back?** The visual reward is a personal map. Progress isn't just money: circuits are persistent puzzles that can conflict with maximizing income per slot, and high-margin long-haul routes do not replace the need for short-field routes or mixed fleets.
+
+New airlines get a skippable boarding pass and live livery preview. The first aircraft flies during setup. The mission badge then teaches the grant and opens the second route planner; normal navigation is never locked. Saves without the optional guide state skip onboarding. Replay via Airline → How to play → Replay welcome or `#welcome`.
+
+### Flight operations
+Piper, a headset-wearing jay, lives on the map and under Routes. Select a base for three free, profit-ranked suggestions; tap one to review in the ordinary planner. The Fleet overview filters in-service, idle and held aircraft. A paid-in-game manager contract unlocks multi-plane idle assignment plus a cancellable list of approved aircraft purchases. Manual play, recommendations and existing flights never require the contract. No ads or real-money purchases.

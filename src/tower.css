@@ -1,0 +1,262 @@
+.tower-sky,
+.honors {
+  background: #142654 url('/tower.svg') center right/100% 100% no-repeat;
+  color: white;
+  border-radius: 19px;
+  padding: 18px;
+  text-align: left;
+  overflow: hidden;
+}
+.tower-sky > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  color: #d3e9ff;
+}
+.tower-sky b {
+  display: block;
+  max-width: 64%;
+  overflow-wrap: anywhere;
+  font-size: 23px;
+  letter-spacing: -0.8px;
+  line-height: 1.08;
+  margin: 16px 0 3px;
+}
+.sheet .tower-sky small {
+  color: #d3e9ff;
+  margin-bottom: 19px;
+}
+.tower-sky strong {
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.tower-stars {
+  display: inline-flex;
+  gap: 2px;
+  position: relative;
+  --star: 16px;
+  vertical-align: middle;
+}
+.tower-stars > span {
+  position: relative;
+  height: var(--star);
+  width: var(--star);
+  display: inline-block;
+}
+.tower-stars svg {
+  width: var(--star);
+  height: var(--star);
+  fill: #ffffff18;
+  color: #ffffffa8;
+  stroke-width: 1.5;
+}
+.tower-stars i {
+  overflow: hidden;
+  position: absolute;
+  inset: 0;
+}
+.tower-stars i svg {
+  color: #ffca55;
+  fill: #ffca55;
+}
+.tower-summary,
+.tower-metrics,
+.tower-period {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.tower-summary button {
+  display: block;
+  flex: 1;
+  color: #506680;
+  font-size: 12px;
+  font-weight: 570;
+  padding: 3px 0;
+}
+.tower-summary b {
+  display: block;
+  font-size: 21px;
+  color: var(--ink);
+  letter-spacing: -0.85px;
+}
+.tower-summary button + button {
+  border-left: 1px solid var(--line);
+}
+.tower-note {
+  padding: 11px 14px;
+  text-align: left;
+  color: #087150;
+  background: #e4f7f0;
+  border-radius: 14px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.tower-note.check {
+  background: #fff1d9;
+  color: #8d5306;
+}
+.sheet .tower-note small {
+  color: inherit;
+  font-size: 12px;
+  margin-top: 2px;
+}
+.tower-period button,
+.tower-metrics button {
+  font-size: 13px;
+  min-height: 40px;
+  min-width: 42px;
+  color: #526982;
+  border-radius: 11px;
+}
+.tower-period button[aria-pressed='true'] {
+  background: #e5efff;
+  color: #1154cf;
+}
+.tower-metrics {
+  margin: 6px 0 11px;
+  border-bottom: 1px solid var(--line);
+}
+.tower-metrics button {
+  border-radius: 0;
+  padding: 0 5px;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+.tower-metrics button[aria-pressed='true'] {
+  border-bottom-color: var(--blue);
+  color: var(--blue);
+}
+.tower-values b {
+  font-size: 22px;
+  letter-spacing: -0.8px;
+  font-variant-numeric: tabular-nums;
+}
+.graph {
+  position: relative;
+  height: 100px;
+  margin: 4px 0;
+}
+.graph svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.graph input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.graph:focus-within {
+  outline: 2px solid #c7e0ff;
+  border-radius: 10px;
+}
+.graph-empty {
+  position: absolute;
+  top: 35%;
+  left: 10%;
+  width: 80%;
+  text-align: center;
+  text-wrap: balance;
+  background: white;
+  padding: 4px;
+}
+.sheet .chart-caption small {
+  font-size: 12px;
+}
+.tower-hubs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tower-hubs button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #174f9c;
+  background: #edf5ff;
+  padding: 0 12px;
+  min-height: 42px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.tower-hubs span {
+  font-weight: 570;
+  color: #4a6487;
+  font-size: 12px;
+}
+.honors {
+  background-size: cover;
+  background-image: linear-gradient(100deg, #102454, #20599e);
+  text-align: center;
+}
+.honors .tower-stars {
+  --star: 26px;
+  gap: 5px;
+  margin: 1px 0 10px;
+}
+.sheet .honors p {
+  color: #d6eaff;
+  text-wrap: balance;
+}
+.award-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 740;
+}
+.award-row .bar {
+  margin-top: 8px;
+  height: 4px;
+}
+.award-row small {
+  margin-top: 2px;
+}
+.award-row > span {
+  width: 45px;
+  height: 49px;
+  display: grid;
+  place-items: center;
+  clip-path: polygon(50% 0, 98% 24%, 98% 75%, 50% 100%, 2% 75%, 2% 24%);
+  background: #e8eef5;
+  color: #637b99;
+}
+.award-row.won > span {
+  background: linear-gradient(140deg, #f5b33e 0%, #ffe8a2 50%, #ffce62 51%, #eb9522);
+  color: #814c0e;
+}
+.award-row.won > svg {
+  color: #099065;
+}
+@media (max-width: 355px) {
+  .tower-sky {
+    padding: 14px;
+  }
+  .tower-sky b {
+    font-size: 20px;
+  }
+  .tower-metrics button {
+    font-size: 12px;
+    padding-inline: 1px;
+  }
+  .tower-summary button {
+    font-size: 11px;
+  }
+  .tower-summary b {
+    font-size: 19px;
+  }
+  .tower-period button {
+    min-width: 38px;
+  }
+}

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none">
+  <title>Piper, Bluejay flight dispatcher</title>
+  <defs>
+    <linearGradient id="crest" x2=".4" y2="1"><stop stop-color="#62ddff"/><stop offset=".58" stop-color="#368efa"/><stop offset="1" stop-color="#164bcb"/></linearGradient>
+    <linearGradient id="jacket" x2="0" y2="1"><stop stop-color="#33518d"/><stop offset="1" stop-color="#112448"/></linearGradient>
+    <linearGradient id="beak" x2="0" y2="1"><stop stop-color="#ffe787"/><stop offset="1" stop-color="#ff9b21"/></linearGradient>
+    <clipPath id="crop"><circle cx="80" cy="80" r="80"/></clipPath>
+  </defs>
+  <g clip-path="url(#crop)">
+    <circle cx="80" cy="80" r="80" fill="#9bdfff"/>
+    <path d="M-8 103Q8 84 28 99T73 104Q84 84 105 92Q127 57 147 81Q166 79 172 97V170H-8Z" fill="#e3f6ff"/>
+    <path d="M111 106 96 133 78 169H5Q13 129 45 124L58 103Z" fill="#174eb7"/>
+    <path d="M12 169Q15 127 55 120L112 119Q146 129 150 169Z" fill="url(#jacket)"/>
+    <path d="M66 124 94 164 113 122Z" fill="#f7fcff"/>
+    <path d="m81 132 15 1-4 7 9 25H85l2-25Z" fill="#2474d7"/>
+    <path d="M40 129 57 105 94 162 53 142 61 132ZM113 110l14 17-12 5 9 7-30 23Z" fill="#4f73b1"/>
+    <path d="m28 136 16-7m-13 12 16-7m77 0 13 6" stroke="#ffda69" stroke-width="3"/>
+    <path d="M29 71Q24 15 77 15Q126 15 131 75" stroke="#112340" stroke-width="11"/>
+    <rect x="117" y="61" width="21" height="37" rx="10" fill="#101f40"/>
+    <path d="M43 105 21 110 32 90 18 88 32 72Q33 53 45 41L29 19Q55 20 67 28L58 9Q82 12 96 29Q124 39 128 67L130 91Q130 126 91 131Q54 130 43 105Z" fill="url(#crest)"/>
+    <path d="M46 42 30 19Q63 20 76 40Q58 32 46 42ZM60 11Q82 12 96 29L84 27Z" fill="#a1edff"/>
+    <path d="M48 81Q57 88 67 70Q80 47 99 67Q115 47 125 71L131 87Q139 102 119 116Q102 131 84 127Q60 124 50 102L41 98Z" fill="#fff"/>
+    <path d="M47 82Q61 101 78 99L71 103Q95 124 121 111Q104 133 80 126Q56 120 49 103L39 98Z" fill="#cbebfa"/>
+    <path d="M56 83Q64 113 91 117Q72 117 59 108L51 113 44 90Z" fill="#152c54"/>
+    <path d="M68 60Q79 50 90 57M109 56Q118 51 124 59" stroke="#133363" stroke-width="5" stroke-linecap="round"/>
+    <g fill="#10254b"><ellipse cx="85" cy="80" rx="8.7" ry="12.8"/><ellipse cx="117" cy="78" rx="6.3" ry="10.9"/></g>
+    <g fill="white"><circle cx="87" cy="75" r="3.2"/><circle cx="118" cy="74" r="2.7"/></g>
+    <path d="M94 95Q104 117 126 96Z" fill="#ee7417"/>
+    <path d="M91 92Q100 81 111 85L140 94Q109 104 91 92Z" fill="url(#beak)"/>
+    <path d="M97 91Q107 84 116 89" stroke="#fff1b4" stroke-width="3" stroke-linecap="round"/>
+    <path d="M34 77Q29 45 51 32" stroke="#132b53" stroke-width="10"/>
+    <path d="M34 77Q29 45 51 32" stroke="#456994" stroke-width="4"/>
+    <rect x="22" y="65" width="36" height="44" rx="16" fill="#132746"/>
+    <rect x="20" y="69" width="29" height="37" rx="14" fill="#44689e"/>
+    <rect x="22" y="71" width="24" height="33" rx="12" fill="#1c3b67"/>
+    <path d="M29 81v9m5-12v16m5-12v8" stroke="#78e5ff" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M38 98Q47 122 81 115" stroke="#15223f" stroke-width="5"/>
+    <rect x="73" y="109" width="19" height="11" rx="5" fill="#142844" transform="rotate(-10 83 115)"/>
+    <circle cx="87" cy="114" r="2" fill="#6bf1b4"/>
+  </g>
+</svg>

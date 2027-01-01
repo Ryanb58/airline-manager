@@ -1,0 +1,926 @@
+import { useMemo, useState } from 'react'
+import {
+  ArrowRight,
+  ChevronRight,
+  Search,
+  LockKeyhole,
+  MapPin,
+  Plane as Jet,
+  Route,
+  Plus,
+  Warehouse,
+  LocateFixed,
+  Star,
+} from 'lucide-react'
+import { city, cities } from './cities'
+import { accessible, zone, reach, legMiles } from './reach'
+import {
+  models,
+  stats,
+  batch,
+  tier,
+  limits,
+  hangar,
+  openRoute,
+  network,
+  capacity,
+  size,
+  expand,
+  hubPrice,
+  kitPrice,
+  fit,
+  buy,
+  retire,
+  quote,
+  best,
+  opportunities,
+  Fare,
+  fares,
+  Plane,
+  price,
+  period,
+  blocked,
+  goal,
+  claim,
+  distance,
+} from './engine'
+import {
+  useUI,
+  Segment,
+  Menu,
+  Toggle,
+  Breakdown,
+  Line,
+  Flight,
+  Spend,
+  tag,
+  money,
+  num,
+  short,
+  income,
+  time,
+  Bar,
+} from './ui'
+import { Aircraft } from './Aircraft'
+import { Exchange, Manager, Suggestions } from './Dispatch'
+function Art({ m, hero = false }: { m: number; hero?: boolean }) {
+  const { s } = useUI()
+  return (
+    <div className={hero ? 'illustration' : 'art'}>
+      <Aircraft color={s.color} model={m} />
+    </div>
+  )
+}
+function SearchBox({ search, set, hint }: { search: string; set: (s: string) => void; hint: string }) {
+  return (
+    <label className="search">
+      <Search size={18} />
+      <input type="search" value={search} onChange={(e) => set(e.target.value)} placeholder={hint} />
+    </label>
+  )
+}
+function Market() {
+  const { s, go } = useUI()
+  return (
+    <div className="stack">
+      <Line label="Hangar space">
+        {s.planes.length} / {limits[tier(s)]} aircraft
+      </Line>
+      <Exchange />
+      {models.map((M, i) => {
+        const locked = i > tier(s)
+        return (
+          <button key={i} className="product" onClick={() => go('model', { m: i })}>
+            <Art m={i} />
+            <div>
+              <small>{M.kind}</small>
+              <h3>{M.name}</h3>
+              <p>
+                {M.seats ? M.seats + ' seats' : M.cargo + ' t cargo'} · {num(M.range)} km
+              </p>
+              <span className={locked ? 'badge' : 'badge blue'}>
+                {locked ? (
+                  <>
+                    <LockKeyhole size={13} />
+                    License {i + 1}
+                  </>
+                ) : (
+                  money(price(s, i))
+                )}
+              </span>
+            </div>
+            <ChevronRight size={17} />
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+function Model({ m }: { m: number }) {
+  const { s, go, change } = useUI(),
+    M = models[m],
+    locked = tier(s) < m
+  return (
+    <div className="stack">
+      <Art hero m={m} />
+      <div>
+        <small>{M.kind}</small>
+        <h2>{M.name}</h2>
+        <p>{M.desc}</p>
+      </div>
+      <div className="metrics">
+        <span>
+          <b>{M.seats}</b>Seats
+        </span>
+        <span>
+          <b>{M.cargo} t</b>Cargo
+        </span>
+        <span>
+          <b>{num(M.range)}</b>Range · km
+        </span>
+      </div>
+      <div className="ledger">
+        <Line label="Cruise speed">{num(M.speed)} km/h</Line>
+        <Line label="Required runway">Class {M.runway}+</Line>
+        <Line label="Fuel / km">${M.fuel.toFixed(2)}</Line>
+        <Line label="Base maintenance">{money(M.service)}</Line>
+        <Line label={`Turnaround · ${M.reliability}% reliability`}>{time(M.turn + 100 - M.reliability)}</Line>
+      </div>
+      {locked ? (
+        <button className="soft" onClick={() => go('goal')}>
+          <LockKeyhole />
+          License {m + 1} · {money(price(s, m))}
+        </button>
+      ) : (
+        <>
+          <Spend
+            cost={price(s, m)}
+            title="Buy aircraft"
+            blocked={!hangar(s) ? 'Hangar full' : ''}
+            doIt={() => {
+              const p = buy(s, m)
+              if (p) {
+                change('Aircraft delivered!', true)
+                go('delivery', { id: p.id })
+              }
+            }}
+          />
+          <button className="soft" onClick={() => go('plan', { m })}>
+            Preview routes
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
+function Delivery({ p }: { p: Plane }) {
+  const { go, home } = useUI()
+  return (
+    <div className="stack center delivery">
+      <div className="rays">
+        <Art hero m={p.m} />
+      </div>
+      <span className="badge blue">{tag(p)} · Cleared for service</span>
+      <h2>Welcome, {models[p.m].name}!</h2>
+      <p>
+        {p.a ? `Now connecting ${city[p.a].name} and ${city[p.b].name}.` : 'Choose a route to start earning.'}
+      </p>
+      <button className="btn" onClick={() => (p.a ? home(p) : go('plan', { id: p.id }))}>
+        {p.a ? 'Watch flight' : 'Assign route'}
+        <ArrowRight />
+      </button>
+      <button className="plain" onClick={() => go('plane', { id: p.id })}>
+        Name aircraft
+      </button>
+    </div>
+  )
+}
+function Planner() {
+  const { s, v, go, home, change, notify } = useUI(),
+    parked = s.planes.filter((p) => !p.a),
+    fixed = s.planes.find((p) => v.id === p.id),
+    net = network(s)
+  const [pick, setPick] = useState(
+      fixed?.id ??
+        (v.m !== undefined
+          ? -v.m
+          : (parked[0]?.id ??
+            -Math.max(
+              0,
+              models.findLastIndex((_, i) => i <= tier(s) && price(s, i) <= s.cash),
+            ))),
+    ),
+    [a, setA] = useState(
+      v.code || fixed?.a || s.visited.find((c) => (net.use[c] || 0) < capacity(s, c)) || 'SFO',
+    ),
+    [chosen, setChosen] = useState(v.b || ''),
+    [fare, setFare] = useState<Fare | undefined>(),
+    [batchSize, setBatch] = useState(1),
+    [filter, setFilter] = useState(0)
+  const p = pick > 0 ? s.planes.find((x) => x.id === pick) : undefined,
+    m = p?.m ?? -pick,
+    M = models[m],
+    cost = p ? 0 : price(s, m),
+    r = tier(s),
+    atCap = !hangar(s) && !p
+  const opts = useMemo(
+    () => opportunities(s, m, a, p),
+    [s, m, a, p, period(s), s.planes.length, s.hubs[a], reach(s)],
+  )
+  const locked = useMemo(
+    () =>
+      cities
+        .filter((c) => !accessible(s, c.code) && blocked(s, m, a, c.code, net, p).startsWith('World level'))
+        .sort((x, y) => zone[x.code].index - zone[y.code].index),
+    [s, m, a, p, s.planes.length, reach(s)],
+  )
+  const list = opts.filter((x) => filter === 0 || !s.visited.includes(x.b)),
+    b = chosen || list[0]?.b || '',
+    error = b ? blocked(s, m, a, b, net, p) : '',
+    q = b
+      ? s.auto || fare === undefined
+        ? best(s, m, a, b, p?.kit)
+        : quote(s, m, a, b, fare, p?.kit)
+      : undefined
+  const max = Math.min(
+      10,
+      opts.filter((x) => x.net > 0).length,
+      capacity(s, a) - (net.use[a] || 0),
+      limits[r] - s.planes.length,
+    ),
+    group = batchSize > 1,
+    plans = opts.slice(0, batchSize),
+    sum = plans.reduce((n, x) => n + x.rate, 0)
+  const reset = () => {
+    setFare(undefined)
+    setChosen('')
+    setBatch(1)
+  }
+  function submit() {
+    if (group) {
+      if (batch(s, m, a, batchSize)) {
+        change(`${batchSize} services launched`, true)
+        home(s.planes.at(-1))
+      } else notify('Dispatch unavailable')
+      return
+    }
+    if (!q) return
+    const plane = openRoute(s, m, a, b, q.fare, p)
+    if (!plane) {
+      notify('Check route availability')
+      return
+    }
+    change(`${a} → ${b} opened`, true)
+    if (!p) go('delivery', { id: plane.id })
+    else home(plane)
+  }
+  const shortfall = s.cash < cost * batchSize,
+    g = goal(s)
+  return (
+    <div className="stack">
+      <div className="row">
+        <div className="art small">
+          <Aircraft model={m} color={s.color} />
+        </div>
+        <label className="grow">
+          Aircraft
+          <select
+            aria-label="Aircraft"
+            value={pick}
+            disabled={!!fixed}
+            onChange={(e) => {
+              setPick(+e.target.value)
+              reset()
+            }}
+          >
+            {(fixed ? [fixed] : parked).map((x) => (
+              <option value={x.id} key={x.id}>
+                {tag(x)} · {models[x.m].name}
+              </option>
+            ))}
+            {!fixed &&
+              models.slice(0, r + 1).map((x, i) => (
+                <option value={-i} key={i}>
+                  Buy {x.name} · {money(price(s, i))}
+                </option>
+              ))}
+          </select>
+        </label>
+      </div>
+      <div className="row">
+        <label className="grow city-select">
+          From<span>{a}</span>
+          <select
+            aria-label="Origin"
+            value={a}
+            onChange={(e) => {
+              setA(e.target.value)
+              reset()
+            }}
+          >
+            {s.visited.map((c) => (
+              <option key={c} value={c}>
+                {c} · {city[c].name}
+                {net.use[c] >= capacity(s, c) ? ' (full)' : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+        {!group && (
+          <label className="grow city-select">
+            To<span>{b || 'None'}</span>
+            <select
+              aria-label="Destination"
+              value={b}
+              onChange={(e) => {
+                setChosen(e.target.value)
+                setFare(undefined)
+              }}
+            >
+              {error && (
+                <option value={b}>
+                  {b} · {city[b].name}
+                </option>
+              )}
+              {list.map((x) => (
+                <option key={x.b} value={x.b}>
+                  {x.b} · {city[x.b].name} · {money(x.rate)}/min
+                </option>
+              ))}
+              {locked.length > 0 && (
+                <optgroup label="Upcoming markets">
+                  {locked
+                    .filter((c) => c.code !== b)
+                    .map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.code} · {c.name} · {short(zone[c.code].miles)} mi required
+                      </option>
+                    ))}
+                </optgroup>
+              )}
+            </select>
+          </label>
+        )}
+      </div>
+      {r >= 3 && !fixed && !p && max > 1 && (
+        <label>
+          Dispatch · fastest cash return
+          <select value={batchSize} onChange={(e) => setBatch(+e.target.value)}>
+            {Array.from({ length: max }, (_, i) => (
+              <option key={i} value={i + 1}>
+                {i === 0 ? 'One route' : `Top ${i + 1} routes · ${money((i + 1) * cost)}`}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {group ? (
+        <>
+          <div className="ledger">
+            {plans.map((x) => (
+              <Line key={x.b} label={`${x.b} · ${city[x.b].name}`}>
+                {income(x.rate)}/min
+              </Line>
+            ))}
+          </div>
+          <Line label="Projected net / min">{income(sum)}</Line>
+        </>
+      ) : (
+        <>
+          {s.visited.length > 2 && (
+            <Segment
+              items={['Best returns', 'New cities']}
+              active={filter}
+              choose={(i) => {
+                setFilter(i)
+                reset()
+              }}
+            />
+          )}
+          {q && !error ? (
+            <>
+              <div className="ticket">
+                <div className="row between">
+                  <div>
+                    <small>{city[a].name}</small>
+                    <h2>{a}</h2>
+                  </div>
+                  <div className="connection">
+                    <Jet />
+                    <b>{num(legMiles(q.km))} mi</b>
+                  </div>
+                  <div>
+                    <small>{city[b].name}</small>
+                    <h2>{b}</h2>
+                  </div>
+                </div>
+                <div className="row between">
+                  <span>
+                    {time(q.air)} flight + {q.turn}s turn
+                  </span>
+                  <strong>{income(q.rate)}/min</strong>
+                </div>
+              </div>
+              {!!M.seats && !s.auto && (
+                <Segment items={fares} active={q.fare} choose={(i) => setFare(i as Fare)} />
+              )}
+              <div className="ledger">
+                <Line label={M.seats ? `${q.demand} interested · ${q.pax} flying` : `${q.tons} t freight`}>
+                  {money(q.gross)} sales
+                </Line>
+                <Line label={`${money(q.cost)} operating cost`}>{income(q.net)} net</Line>
+                {cost > 0 && q.rate > 0 && (
+                  <Line label="Estimated payback">{time((cost / q.rate) * 60)}</Line>
+                )}
+              </div>
+            </>
+          ) : b && !accessible(s, b) ? (
+            <button className="soft" onClick={() => go('reach')}>
+              {zone[b].name} · {num(zone[b].miles - s.miles)} more mi <ChevronRight />
+            </button>
+          ) : (
+            <div className="hint">
+              {error || 'No matching destinations'}. Try another origin or a different aircraft. {M.name}{' '}
+              flies {num(M.range)} km from class {M.runway}+ runways.
+              {chosen && (
+                <button className="plain" onClick={reset}>
+                  Find a match
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+      {p?.a && (
+        <p>
+          Replaces {p.a}–{p.b}. Current leg progress will reset.
+        </p>
+      )}
+      {atCap ? (
+        <button className="soft" onClick={() => go('fleet')}>
+          Hangar full · Manage fleet
+        </button>
+      ) : shortfall && g.ready ? (
+        <button
+          className="btn"
+          onClick={() => {
+            if (claim(s)) change('Grant deposited', true)
+          }}
+        >
+          Claim {money(g.reward)} grant
+        </button>
+      ) : (
+        <Spend
+          title={group ? 'Dispatch fleet' : p ? 'Open route' : 'Buy & launch'}
+          cost={cost * batchSize}
+          blocked={!group && (!q || error || q.net <= 0) ? error || 'No profitable route' : ''}
+          doIt={submit}
+        />
+      )}
+      {shortfall && !g.ready && s.goal === 0 && (
+        <p className="center">Your first flight unlocks a $6,000 grant.</p>
+      )}
+      {!group && q && !error && (
+        <details>
+          <summary>Cost breakdown · per flight</summary>
+          <Breakdown q={q} />
+        </details>
+      )}
+    </div>
+  )
+}
+function Fleet({ routes }: { routes: boolean }) {
+  const { s, go, change } = useUI(),
+    [status, setStatus] = useState(0),
+    [filter, setFilter] = useState(0),
+    [search, setSearch] = useState(''),
+    [count, setCount] = useState(14)
+  const all = s.planes.filter((p) => !routes || p.a).map((p) => ({ p, q: p.a ? stats(s, p) : null })),
+    inService = all.filter((x) => x.q && x.q.net > 0).length,
+    idleCount = all.filter((x) => !x.q).length,
+    list = all
+      .filter(
+        ({ q }) => status === 0 || (status === 1 ? q && q.net > 0 : status === 2 ? !q : q && q.net <= 0),
+      )
+      .filter(({ p }) =>
+        [p.name, tag(p), models[p.m].name, p.a, p.b, city[p.a]?.name, city[p.b]?.name]
+          .join(' ')
+          .toLowerCase()
+          .includes(search.toLowerCase()),
+      )
+      .sort((x, y) =>
+        filter === 0
+          ? Number(!!x.q) - Number(!!y.q) || y.p.id - x.p.id
+          : ((x.q?.rate || 0) - (y.q?.rate || 0)) * (filter === 1 ? -1 : 1),
+      )
+  const kits = all.filter((x) => !x.p.kit),
+    cost = kits.reduce((n, x) => n + kitPrice(x.p.m), 0),
+    savings = kits.reduce(
+      (n, { p, q }) => (q ? n + ((quote(s, p.m, p.a, p.b, q.fare, true).net - q.net) * 60) / q.duration : n),
+      0,
+    )
+  return (
+    <div className="stack">
+      <div className="row between">
+        <div>
+          <h2>{routes ? `${all.length} active` : `${s.planes.length} / ${limits[tier(s)]} aircraft`}</h2>
+          <p>
+            {routes
+              ? `${s.visited.length} cities discovered`
+              : `${limits[tier(s)] - all.length} hangar spaces left`}
+          </p>
+        </div>
+        <button className="btn compact" onClick={() => go(routes ? 'plan' : 'market')}>
+          <Plus />
+          {routes ? 'New route' : 'Buy'}
+        </button>
+      </div>
+      {!routes && (
+        <div className="fleet-status">
+          {['All', 'In service', 'Idle', 'On hold'].map((t, i) => (
+            <button
+              key={t}
+              aria-pressed={status === i}
+              onClick={() => {
+                setStatus(i)
+                setSearch('')
+              }}
+            >
+              <b>{[all.length, inService, idleCount, all.length - inService - idleCount][i]}</b>
+              {t}
+            </button>
+          ))}
+        </div>
+      )}
+      {!routes && idleCount > 0 && (
+        <button className="soft" onClick={() => go('manager')}>
+          Assign idle planes with Piper
+        </button>
+      )}
+      {routes && <Suggestions />}
+      {routes && <Menu icon={<Warehouse />} title="Airports & hubs" click={() => go('hubs')} />}
+      {tier(s) >= 2 && routes && (
+        <Toggle
+          label={
+            <>
+              Smart pricing<small>Pick the best fare for each market.</small>
+            </>
+          }
+          on={s.auto}
+          set={() => {
+            s.auto = !s.auto
+            change(s.auto ? 'Smart pricing on' : 'Manual fares on')
+          }}
+        />
+      )}
+      {tier(s) >= 3 && !routes && kits.length > 0 && (
+        <details>
+          <summary>
+            Refit {kits.length} aircraft · {income(savings)}/min
+          </summary>
+          <Spend
+            title="Fit eco kits"
+            cost={cost}
+            doIt={() => {
+              if (s.cash >= cost) {
+                kits.forEach((x) => fit(s, x.p))
+                change('Fleet refitted')
+              }
+            }}
+          />
+        </details>
+      )}
+      {routes && <h3>Your routes</h3>}
+      {all.length > 4 && (
+        <>
+          <SearchBox search={search} set={setSearch} hint="Flight, aircraft or city" />
+          <Segment active={filter} choose={setFilter} items={['Recent', 'Top earners', 'Low yield']} />
+        </>
+      )}
+      <div>
+        {list.slice(0, count).map(({ p, q }) => (
+          <button className="listing" key={p.id} onClick={() => go('plane', { id: p.id })}>
+            {routes ? (
+              <i className="tile">
+                <Route />
+              </i>
+            ) : (
+              <Art m={p.m} />
+            )}
+            <span className="grow">
+              {routes ? p.a + ' – ' + p.b : p.name}
+              <small>{routes ? `${tag(p)} · ${models[p.m].name}` : models[p.m].name}</small>
+            </span>
+            <span className="right">
+              {q ? (
+                <>
+                  <b className={q.net > 0 ? 'green' : 'red'}>
+                    {q.net > 0 ? `${money(q.rate)}/m` : 'On hold'}
+                  </b>
+                  <small>{routes ? num(q.km) + ' km' : p.a + ' – ' + p.b}</small>
+                </>
+              ) : (
+                <span className="badge blue">Assign</span>
+              )}
+            </span>
+            <ChevronRight size={16} />
+          </button>
+        ))}
+        {!list.length && (
+          <p>
+            {search
+              ? 'No match. Try an airport code.'
+              : status === 2
+                ? 'No idle aircraft. Every plane has a route.'
+                : status === 3
+                  ? 'No routes on hold.'
+                  : 'No aircraft in service.'}
+          </p>
+        )}
+      </div>
+      {list.length > count && (
+        <button className="soft" onClick={() => setCount(count + 20)}>
+          Show more · {list.length - count} left
+        </button>
+      )}
+    </div>
+  )
+}
+function PlaneDetail({ p }: { p: Plane }) {
+  const { s, go, home, change } = useUI(),
+    [editing, edit] = useState(false),
+    q = p.a ? stats(s, p) : null
+  return (
+    <div className="stack">
+      <Art hero m={p.m} />
+      <div className="row between">
+        <div className="grow">
+          <small>
+            {tag(p)} · {models[p.m].name}
+          </small>
+          <h2>{p.name}</h2>
+        </div>
+        <button className="plain" onClick={() => edit(!editing)}>
+          Rename
+        </button>
+      </div>
+      {editing && (
+        <form
+          className="row"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const name = String(new FormData(e.currentTarget).get('name')).trim()
+            if (name) {
+              p.name = name
+              change('Aircraft renamed')
+              edit(false)
+            }
+          }}
+        >
+          <input aria-label="Aircraft name" name="name" maxLength={22} defaultValue={p.name} />
+          <button className="soft">Save</button>
+        </form>
+      )}
+      {q ? (
+        <>
+          {q.net > 0 ? (
+            <div className="ticket flight">
+              <Flight p={p} />
+            </div>
+          ) : (
+            <p className="red">On hold until profitable. Pick another route to resume now.</p>
+          )}
+          <div className="row equal">
+            <button className="soft" onClick={() => home(p)}>
+              <LocateFixed />
+              Locate
+            </button>
+            <button
+              className="btn"
+              disabled={p.start === p.flights && q.net > 0}
+              onClick={() => go('plan', { id: p.id })}
+            >
+              {p.start === p.flights && q.net > 0 ? 'First leg…' : 'Reroute'}
+            </button>
+          </div>
+          <Line label={`${num(q.km)} km · ${q.duration}s cycle`}>
+            <span className="green">{income(Math.max(0, q.rate))}/min</span>
+          </Line>
+          {!!models[p.m].seats &&
+            (s.auto ? (
+              <button className="soft" onClick={() => go('routes')}>
+                Smart pricing · {fares[q.fare]}
+              </button>
+            ) : (
+              <Segment
+                active={p.fare}
+                items={fares}
+                choose={(i) => {
+                  p.fare = i as Fare
+                  change(`${fares[i]} fares set`)
+                }}
+              />
+            ))}
+          <Breakdown q={q} />
+        </>
+      ) : (
+        <button className="btn" onClick={() => go('plan', { id: p.id })}>
+          Assign route
+        </button>
+      )}
+      <div className="hint">
+        {p.kit ? 'Eco kit installed' : `Eco kit · −28% fuel, −20% maintenance`}
+        {q && !p.kit && <p>Save {money(q.cost - quote(s, p.m, p.a, p.b, q.fare, true).cost)} each flight.</p>}
+      </div>
+      {!p.kit && (
+        <Spend
+          cost={kitPrice(p.m)}
+          title="Install eco kit"
+          doIt={() => {
+            if (fit(s, p)) change('Eco kit fitted')
+          }}
+        />
+      )}
+      <Line label={`${short(p.flights)} flights`}>{money(p.earned)} earned</Line>
+      {s.planes.some((x) => x !== p && x.a) && (
+        <button className="plain red" onClick={() => go('confirm', { id: p.id })}>
+          Retire · recover {money(Math.floor(p.paid * 0.65))}
+        </button>
+      )}
+    </div>
+  )
+}
+function Airport({ code }: { code: string }) {
+  const { s, go, change } = useUI(),
+    c = city[code],
+    has = s.visited.includes(code),
+    hub = s.hubs[code] || 0,
+    links = s.planes.filter((p) => [p.a, p.b].includes(code)),
+    near = s.visited.slice().sort((a, b) => distance(a, code) - distance(b, code))[0],
+    km = distance(near, code),
+    model = models.findIndex((_, i) => i <= tier(s) && !blocked(s, i, near, code))
+  return (
+    <div className="stack">
+      <div className="ticket">
+        <small>
+          {c.country} · {c.region}
+        </small>
+        <h2>
+          {c.name} · {code}
+        </h2>
+        <p>
+          {hub ? 'Level ' + hub + ' hub' : has ? 'Connected' : 'Not served'} · Class {size(s, code)} runway
+        </p>
+      </div>
+      <div className="metrics">
+        {[
+          ['Business', c.biz],
+          ['Tourism', c.tour],
+          ['Freight', c.cargo],
+        ].map(([t, n]) => (
+          <span key={t}>
+            <b>{n}/10</b>
+            {t}
+          </span>
+        ))}
+      </div>
+      {!accessible(s, code) ? (
+        <button className="soft" onClick={() => go('reach')}>
+          <LockKeyhole />
+          World level {zone[code].index + 1} · {num(zone[code].miles - s.miles)} more mi
+        </button>
+      ) : (
+        <>
+          {!has && (
+            <p>
+              Nearest stop: {near} · {num(km)} km
+              {model < 0 ? '. Extend your network or upgrade aircraft.' : ''}
+            </p>
+          )}
+          <button
+            className="btn"
+            onClick={() => go('plan', has ? { code } : { code: near, b: code, m: Math.max(0, model) })}
+          >
+            <Plus />
+            Plan route {has ? 'from' : 'to'} {code}
+          </button>
+        </>
+      )}
+      {has && (
+        <>
+          <Line label="Gates in use">
+            {links.length} / {capacity(s, code)}
+          </Line>
+          <Bar n={links.length} max={capacity(s, code)} />
+          {hub < 5 && (
+            <>
+              <p>
+                Add 4 gates, 18% of base passenger demand and 6 t of freight demand
+                {size(s, code) < 4 ? ', plus one runway class' : ''}.
+              </p>
+              <Spend
+                title={hub ? 'Expand hub' : 'Build hub'}
+                cost={hubPrice(s, code)}
+                doIt={() => {
+                  if (expand(s, code)) change(`${code} hub expanded`, true)
+                }}
+              />
+            </>
+          )}
+          {links.map((p) => (
+            <Menu
+              key={p.id}
+              icon={<Jet />}
+              title={`${p.a} – ${p.b}`}
+              sub={tag(p)}
+              click={() => go('plane', { id: p.id })}
+            />
+          ))}
+        </>
+      )}
+    </div>
+  )
+}
+function Hubs() {
+  const { s, go } = useUI(),
+    [text, set] = useState(''),
+    [tab, setTab] = useState(0),
+    n = network(s),
+    list = cities.filter(
+      (c) =>
+        (tab === 0 ? s.visited.includes(c.code) : !s.visited.includes(c.code)) &&
+        `${c.name} ${c.country} ${c.code}`.toLowerCase().includes(text.toLowerCase()),
+    )
+  return (
+    <div className="stack">
+      <SearchBox search={text} set={set} hint="City, code or country" />
+      <Segment active={tab} choose={setTab} items={['My network', 'Discover']} />
+      <div>
+        {list.map((c) => (
+          <Menu
+            key={c.code}
+            icon={s.hubs[c.code] ? <Star /> : <MapPin />}
+            title={`${c.code} · ${c.name}`}
+            sub={
+              tab
+                ? accessible(s, c.code)
+                  ? c.country
+                  : `${c.country} · ${short(zone[c.code].miles)} mi required`
+                : `${n.use[c.code] || 0} / ${capacity(s, c.code)} gates · Class ${size(s, c.code)}`
+            }
+            click={() => go('airport', { code: c.code })}
+          />
+        ))}
+        {!list.length && <p>No matches in this group.</p>}
+      </div>
+    </div>
+  )
+}
+export function Operations() {
+  const { v, s, change, home } = useUI(),
+    p = s.planes.find((x) => x.id === v.id)
+  switch (v.page) {
+    case 'manager':
+      return <Manager />
+    case 'plan':
+      return <Planner />
+    case 'market':
+      return <Market />
+    case 'model':
+      return <Model m={v.m!} />
+    case 'fleet':
+    case 'routes':
+      return <Fleet routes={v.page === 'routes'} />
+    case 'plane':
+      return p && <PlaneDetail p={p} />
+    case 'delivery':
+      return p && <Delivery p={p} />
+    case 'hubs':
+      return <Hubs />
+    case 'airport':
+      return <Airport code={v.code!} />
+    case 'confirm':
+      return (
+        p && (
+          <div className="stack">
+            <p>
+              Sell {p.name} for 65% of its purchase price. Its service ends immediately. Airport rights stay
+              with you.
+            </p>
+            <button
+              className="btn"
+              onClick={() => {
+                if (retire(s, p)) {
+                  change('Aircraft retired')
+                  home()
+                }
+              }}
+            >
+              Sell for {money(Math.floor(p.paid * 0.65))}
+            </button>
+          </div>
+        )
+      )
+  }
+  return null
+}

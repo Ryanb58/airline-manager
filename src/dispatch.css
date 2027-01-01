@@ -1,0 +1,308 @@
+.compass .piper-map {
+  border-radius: 50%;
+  background: #fff;
+  padding: 2px;
+}
+.piper-map img {
+  width: 100%;
+  height: 100%;
+}
+.piper-map i {
+  background: #0dab78;
+  top: 0;
+  right: 0;
+}
+.piper-header,
+.piper-link {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  background: #143761;
+  color: white;
+  text-align: left;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+}
+.piper-header {
+  padding: 16px 19px;
+  border-radius: 19px;
+  background: linear-gradient(110deg, #0e2144, #1b518f);
+}
+.piper-header:before,
+.piper-link:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(
+      circle at 85% 130%,
+      transparent 60px,
+      #95e7ff44 61px,
+      transparent 62px,
+      transparent 101px,
+      #95e7ff33 102px,
+      transparent 103px,
+      transparent 142px,
+      #95e7ff22 143px,
+      transparent 144px
+    ),
+    radial-gradient(circle at 92% 52%, #71efff 2px, transparent 3px),
+    radial-gradient(circle at 85% 15%, #fff9 1px, transparent 2px);
+}
+.piper {
+  border-radius: 50%;
+  border: 2px solid #ffffffce;
+  box-shadow: 0 4px 9px #09235130;
+}
+.sheet .piper-header small {
+  font-size: 10px;
+  letter-spacing: 1.4px;
+  font-weight: 800;
+  color: #a3e0ff;
+}
+.sheet .piper-header h2 {
+  font-size: 28px;
+  margin: 4px 0;
+}
+.piper-header span {
+  font-size: 14px;
+  font-weight: 600;
+}
+.benefits {
+  display: grid;
+  gap: 18px;
+  padding: 5px 2px;
+}
+.benefits > div {
+  display: flex;
+  gap: 13px;
+  align-items: flex-start;
+  font-weight: 750;
+}
+.benefits svg {
+  padding: 9px;
+  border-radius: 13px;
+  background: #ebf4ff;
+  color: var(--blue);
+  height: 42px;
+  width: 42px;
+}
+.benefits small {
+  margin-top: 3px;
+  line-height: 1.4;
+}
+.salary {
+  padding: 12px 15px;
+  border-radius: 15px;
+  background: #f0f6ff;
+}
+.salary .line {
+  border: 0;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 750;
+}
+.salary p {
+  font-size: 13px;
+  color: #435e80;
+}
+.dispatch-list {
+  background: #f0f6ff;
+  padding: 5px 13px;
+  border-radius: 14px;
+}
+.dispatch-list .line {
+  padding: 7px 0;
+}
+.dispatch-list .line + .line {
+  border-top: 1px solid #dbe7f5;
+}
+.dispatch-list .line > span {
+  color: var(--ink);
+  font-weight: 700;
+}
+.dispatch-list .line small {
+  font-size: 12px;
+  margin-top: 2px;
+}
+.dispatch-list .line b {
+  color: var(--green);
+}
+.piper-link {
+  padding: 11px 14px;
+  gap: 13px;
+  border-radius: 15px;
+  width: 100%;
+  font-size: 16px;
+  letter-spacing: -0.3px;
+}
+.piper-link span {
+  flex: 1;
+}
+.sheet .piper-link small {
+  color: #c6e8ff;
+  margin-top: 2px;
+  letter-spacing: 0;
+  font-size: 12px;
+}
+.picks > .row {
+  margin: 16px 0 6px;
+}
+.picks select {
+  width: 88px;
+  padding: 8px 9px;
+  margin: 0;
+  font-size: 14px;
+  height: 42px;
+}
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 0;
+  text-align: left;
+  width: 100%;
+  font-size: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.pick svg {
+  vertical-align: -2px;
+  color: var(--blue);
+}
+.pick b {
+  font-size: 14px;
+}
+.pick small {
+  margin-top: 2px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.pick .right {
+  flex: none;
+}
+.fleet-status {
+  border-radius: 18px;
+  display: flex;
+  background: #142f56;
+  padding: 6px;
+  gap: 3px;
+}
+.fleet-status button {
+  color: #c6e8ff;
+  flex: 1;
+  border-radius: 13px;
+  padding: 10px 0;
+  font-size: 12px;
+  font-weight: 650;
+}
+.fleet-status button b {
+  display: block;
+  font-size: 24px;
+  color: #fff;
+  letter-spacing: -1px;
+}
+.fleet-status button[aria-pressed='true'] {
+  background: #2a68d5;
+  color: white;
+}
+.exchange {
+  background: linear-gradient(120deg, #fff0c7, #fff9ee);
+  padding: 15px;
+  border-radius: 18px;
+  border: 1px solid #f1ddae;
+}
+.exchange .art {
+  width: 45%;
+}
+.exchange strong {
+  font-size: 16px;
+  letter-spacing: -0.4px;
+}
+.exchange .row > b {
+  color: #805006;
+  background: #ffdf84;
+  padding: 5px 8px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+.exchange .row + .row {
+  margin: 9px 0 0;
+}
+.exchange h3 {
+  font-size: 19px;
+}
+.exchange span {
+  display: block;
+  margin-top: 5px;
+  font-weight: 800;
+  color: #087958;
+}
+.exchange s {
+  margin-right: 6px;
+  color: #816648;
+  font-size: 13px;
+  font-weight: 550;
+}
+.sheet .exchange p {
+  font-size: 12px;
+  color: #765321;
+}
+.exchange .btn {
+  width: 100%;
+  margin-top: 11px;
+  min-height: 45px;
+}
+.exchange-note {
+  display: flex !important;
+  align-items: center;
+  gap: 7px;
+}
+@media (max-width: 365px) {
+  .piper-header {
+    padding: 13px;
+    gap: 12px;
+  }
+  .piper-header img {
+    width: 72px;
+    height: 72px;
+  }
+  .piper-link {
+    padding: 9px;
+    gap: 8px;
+  }
+  .fleet-status button {
+    font-size: 11px;
+  }
+  .exchange {
+    padding: 11px;
+  }
+  .exchange small {
+    font-size: 11px;
+  }
+  .exchange .row {
+    gap: 6px;
+  }
+  .exchange h3 {
+    font-size: 16px;
+  }
+  .exchange strong {
+    font-size: 15px;
+  }
+}
+@media (max-height: 780px) and (max-width: 720px) {
+  .compass {
+    top: 44%;
+  }
+}
+@media (max-height: 710px) and (max-width: 720px) {
+  .compass {
+    top: 42%;
+  }
+}
+@media (max-height: 555px) {
+  .compass .piper-map {
+    display: none;
+  }
+}

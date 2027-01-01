@@ -1,0 +1,74 @@
+[
+  {
+    "width": 390,
+    "height": 844,
+    "dpr": 2,
+    "stage": "early",
+    "aircraft": 1,
+    "browserFps": 60.6,
+    "mapFps": 30,
+    "p95FrameMs": 16.7,
+    "fleetMs": 121,
+    "firstMapMs": 874
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "dpr": 2,
+    "stage": "middle",
+    "aircraft": 18,
+    "browserFps": 60.4,
+    "mapFps": 29.9,
+    "p95FrameMs": 16.7,
+    "fleetMs": 141,
+    "firstMapMs": 874
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "dpr": 2,
+    "stage": "late",
+    "aircraft": 260,
+    "browserFps": 60.3,
+    "mapFps": 30.4,
+    "p95FrameMs": 16.8,
+    "fleetMs": 112,
+    "firstMapMs": 874
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "dpr": 1,
+    "stage": "early",
+    "aircraft": 1,
+    "browserFps": 56.7,
+    "mapFps": 28.7,
+    "p95FrameMs": 16.7,
+    "fleetMs": 198,
+    "firstMapMs": 799
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "dpr": 1,
+    "stage": "middle",
+    "aircraft": 18,
+    "browserFps": 60.3,
+    "mapFps": 29.8,
+    "p95FrameMs": 16.8,
+    "fleetMs": 144,
+    "firstMapMs": 799
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "dpr": 1,
+    "stage": "late",
+    "aircraft": 260,
+    "browserFps": 60.6,
+    "mapFps": 30,
+    "p95FrameMs": 16.8,
+    "fleetMs": 157,
+    "firstMapMs": 799
+  }
+]

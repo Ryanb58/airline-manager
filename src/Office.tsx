@@ -1,0 +1,717 @@
+import { ToursPanel } from './ToursPanel'
+import { Tower, Honors } from './Tower'
+import { WorldLevels } from './WorldLevels'
+import { reach, zones } from './reach'
+import { tours, progress } from './tours'
+import { Postcard } from './Postcard'
+import { useRef, useState } from 'react'
+import {
+  ArrowRight,
+  ChartNoAxesCombined,
+  Check,
+  ChevronRight,
+  Download,
+  FileUp,
+  HelpCircle,
+  MapPinned,
+  Paintbrush,
+  RadioTower,
+  PlaneTakeoff,
+  Settings,
+  Trophy,
+  Warehouse,
+  Globe2,
+  HardDrive,
+  RotateCcw,
+  Ticket,
+} from 'lucide-react'
+import {
+  Game,
+  models,
+  tier,
+  ranks,
+  thresholds,
+  trafficGoals,
+  traffic,
+  goal,
+  claim,
+  offer,
+  redeem,
+  period,
+  events,
+  windowSec,
+  limits,
+  network,
+  stats,
+  snapshot,
+} from './engine'
+import { useUI, Menu, Toggle, Line, money, income, time, num, short, Bar, liveries } from './ui'
+import { cities, city } from './cities'
+import { Dev } from './Dev'
+import { parseSave, recover, backup, storageStatus } from './store'
+import { standalone } from './install'
+import { InstallOffer } from './InstallOffer'
+import { enable } from './audio'
+import { Aircraft } from './Aircraft'
+import { salary } from './engine'
+const colors = liveries.map(([, color]) => color)
+function Identity() {
+  const { s, home, change } = useUI(),
+    [name, setName] = useState(s.name),
+    [color, setColor] = useState(s.color)
+  return (
+    <div className="stack">
+      <div className="illustration">
+        <Aircraft model={s.planes.at(-1)!.m} color={color} />
+      </div>
+      <label>
+        Airline name
+        <input maxLength={21} value={name} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <b>Livery & routes</b>
+      <div className="row colors">
+        {colors.concat(tours.filter((_, i) => s.album?.[i]).map((t) => t.ink)).map((c) => (
+          <button key={c} style={{ background: c }} aria-label={`Paint ${c}`} onClick={() => setColor(c)}>
+            {c === color && <Check />}
+          </button>
+        ))}
+      </div>
+      <button
+        className="btn"
+        disabled={!name.trim()}
+        onClick={() => {
+          s.name = name.trim()
+          s.color = color
+          change('Fleet repainted', true)
+          home()
+        }}
+      >
+        Save identity
+      </button>
+    </div>
+  )
+}
+function SettingsPage() {
+  const { s, change, notify, replace, go } = useUI(),
+    input = useRef<HTMLInputElement>(null),
+    [pending, ask] = useState<Game>(),
+    [guide, setGuide] = useState(false),
+    taps = useRef(0)
+  async function read(file: File) {
+    try {
+      if (file.size > 1000000) throw new Error()
+      ask(parseSave(await file.text()))
+    } catch {
+      notify('Invalid or incompatible save. Nothing changed.')
+    }
+  }
+  function download() {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(s)], { type: 'application/json' }))
+    a.download = `Airline Manager-${Date.now()}.json`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+  }
+  if (pending)
+    return (
+      <div className="stack">
+        <h3>Load {pending.name}?</h3>
+        <p>
+          {pending.planes.length} aircraft · {num(pending.flights)} flights · {money(pending.cash)}
+        </p>
+        <p>
+          Your current airline will replace the manual backup. The selected save will resume at its saved
+          time.
+        </p>
+        <button className="btn" onClick={() => replace(pending)}>
+          Load save
+        </button>
+        <button className="soft" onClick={() => ask(undefined)}>
+          Cancel
+        </button>
+      </div>
+    )
+  return (
+    <div className="stack">
+      <div>
+        {(
+          [
+            ['sound', 'Sound effects'],
+            ['music', 'Ambient music'],
+            ['haptic', 'Vibration'],
+          ] as const
+        ).map(([k, t]) => (
+          <Toggle
+            key={k}
+            label={t}
+            on={s[k]}
+            set={() => {
+              s[k] = !s[k]
+              enable(s)
+              change(t + (s[k] ? ' on' : ' off'))
+            }}
+          />
+        ))}
+      </div>
+      <div>
+        {standalone() ? (
+          <p className="hint">
+            Airline Manager is running as an app.{' '}
+            {navigator.serviceWorker?.controller
+              ? 'Offline files ready.'
+              : 'Connect to download offline files.'}
+          </p>
+        ) : (
+          <Menu
+            icon={<Download />}
+            title="Install Airline Manager"
+            sub={
+              navigator.serviceWorker?.controller
+                ? 'Offline files ready'
+                : 'Play in a separate window, even offline'
+            }
+            click={() => setGuide(true)}
+          />
+        )}
+        {guide && <InstallOffer close={() => setGuide(false)} />}
+        <Menu icon={<HelpCircle />} title="How to play" click={() => go('help')} />
+      </div>
+      <div>
+        <h3>Local saves</h3>
+        <p>
+          {storageStatus() || 'Saved on this device. Export before clearing browser data or changing phones.'}
+        </p>
+        <Menu title="Export save" icon={<Download />} click={download} />
+        <input
+          ref={input}
+          hidden
+          type="file"
+          accept=".json,application/json"
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            if (f) read(f)
+            e.target.value = ''
+          }}
+        />
+        <Menu title="Import save" icon={<FileUp />} click={() => input.current?.click()} />
+        <Menu
+          title="Create backup"
+          icon={<HardDrive />}
+          sub="Replace your manual restore point"
+          click={async () => {
+            try {
+              await backup(s)
+              notify('Backup created')
+            } catch {
+              notify('Backup unavailable')
+            }
+          }}
+        />
+        <Menu
+          title="Restore backup"
+          icon={<RotateCcw />}
+          click={async () => {
+            const x = await recover()
+            if (x) ask(x)
+            else notify('No valid restore point found')
+          }}
+        />
+      </div>
+      <button
+        className="fine"
+        onClick={() => {
+          if (++taps.current >= 7) go('dev')
+        }}
+      >
+        Airline Manager · 1.0.0
+      </button>
+    </div>
+  )
+}
+function Briefing() {
+  const { s, change, go } = useUI(),
+    codes = Object.keys(network(s).use),
+    [a, choose] = useState(codes[0]),
+    c = s.contract || offer(s, a),
+    [name, desc] = events[period(s)]
+  return (
+    <div className="stack">
+      <div className="ticket">
+        <small>Market bulletin · {time(windowSec - (s.t % windowSec))} left</small>
+        <h2>{name}</h2>
+        <p>{desc} · Applied automatically</p>
+      </div>
+      <h3>Service contract</h3>
+      <p>Run scheduled flights in either direction at one airport. No deadline, no penalties.</p>
+      {!s.contract && (
+        <select aria-label="Contract airport" value={a} onChange={(e) => choose(e.target.value)}>
+          {codes.map((code) => (
+            <option key={code} value={code}>
+              {city[code].name} · {code}
+            </option>
+          ))}
+        </select>
+      )}
+      <Line label={`${c.code} · ${short(c.done)} / ${short(c.target)} flights`}>{money(c.reward)}</Line>
+      <Bar n={c.done} max={c.target} />
+      {!s.contract ? (
+        <button
+          className="btn"
+          onClick={() => {
+            s.contract = c
+            change('Contract signed')
+          }}
+        >
+          Accept contract
+        </button>
+      ) : c.done >= c.target ? (
+        <button
+          className="btn"
+          onClick={() => {
+            if (redeem(s)) change('Contract paid', true)
+          }}
+        >
+          Collect {money(c.reward)}
+        </button>
+      ) : (
+        <>
+          <button className="soft" onClick={() => go('airport', { code: c.code })}>
+            View {c.code} services
+          </button>
+          <button
+            className="plain"
+            onClick={() => {
+              s.contract = null
+              change('Contract released')
+            }}
+          >
+            Release contract & progress
+          </button>
+        </>
+      )}
+      <Menu
+        icon={<MapPinned />}
+        title="Postcard tours"
+        sub={
+          tours.some((_, i) => progress(s, i).ready)
+            ? 'A new keepsake is ready to collect!'
+            : 'Build a circuit to unlock special paint'
+        }
+        click={() => go('tours')}
+      />
+      <Menu icon={<Trophy />} title="Milestones" sub={goal(s).title} click={() => go('goal')} />
+    </div>
+  )
+}
+function Goals() {
+  const { s, go, change } = useUI(),
+    g = goal(s),
+    r = tier(s),
+    next = r + 1
+  return (
+    <div className="stack">
+      <div className="ticket stack">
+        <small>
+          {g.reward ? `Milestone ${s.goal + 1} · ${money(g.reward)} grant` : 'All milestones collected'}
+        </small>
+        <h2>{g.title}</h2>
+        <Bar n={g.current} max={g.target} />
+        <Line label={`${short(Math.min(g.current, g.target))} of ${short(g.target)}`}>
+          {g.ready || !g.reward ? 'Complete' : 'In progress'}
+        </Line>
+      </div>
+      {g.ready ? (
+        <button
+          className="btn"
+          onClick={() => {
+            if (claim(s)) change(`${money(g.reward)} deposited`, true)
+          }}
+        >
+          Collect {money(g.reward)}
+        </button>
+      ) : !g.reward ? (
+        <button className="btn" onClick={() => go('tours')}>
+          Pursue gold seals
+        </button>
+      ) : g.link === 'flight' ? (
+        <p>
+          Your first flight is already airborne. Revenue posts after landing and turnaround. Claim your grant
+          here, then use New route to buy your second plane.
+        </p>
+      ) : (
+        <button className="btn" onClick={() => go(g.link as 'plan' | 'fleet' | 'hubs')}>
+          {g.link === 'plan' ? 'Plan a route' : g.link === 'fleet' ? 'View fleet' : 'Develop a hub'}
+          <ArrowRight />
+        </button>
+      )}
+      {next < 8 && (
+        <>
+          <h3>Next license · {ranks[next]}</h3>
+          <Line label="Flights">
+            {short(s.flights)} / {short(thresholds[next])}
+          </Line>
+          <Bar n={s.flights} max={thresholds[next]} />
+          {!!trafficGoals[next] && (
+            <>
+              <Line label="Traffic units">
+                {short(traffic(s))} / {short(trafficGoals[next])}
+              </Line>
+              <Bar n={traffic(s)} max={trafficGoals[next]} />
+              <p>One passenger or ⅙ tonne = 1 traffic unit.</p>
+            </>
+          )}
+          <Menu
+            icon={<PlaneTakeoff />}
+            title={models[next].name}
+            sub={`${limits[next]} hangar spaces${next === 2 ? ' · Smart pricing' : next === 3 ? ' · Batch dispatch' : ''}`}
+            click={() => go('model', { m: next })}
+          />
+        </>
+      )}
+      <Menu
+        title="World passport"
+        sub={`${s.visited.length} of ${cities.length} stops`}
+        icon={<Globe2 />}
+        click={() => go('passport')}
+      />
+    </div>
+  )
+}
+function Passport() {
+  const { s, go } = useUI(),
+    regions = Array.from(new Set(cities.map((x) => x.region)))
+  return (
+    <div className="stack">
+      <div className="passport">
+        <Globe2 size={42} />
+        <small>{s.name}</small>
+        <h2>
+          {s.visited.length} / {cities.length} stamps
+        </h2>
+        <p>
+          {new Set(s.visited.map((x) => city[x].country)).size}{' '}
+          {new Set(s.visited.map((x) => city[x].country)).size === 1 ? 'country' : 'countries / territories'}
+        </p>
+      </div>
+      <button className="menu promo" onClick={() => go('tours')}>
+        <Postcard index={0} />
+        <span className="grow">
+          Postcard tours<small>{s.album?.filter(Boolean).length || 0} / 6 collected</small>
+        </span>
+        <ChevronRight />
+      </button>
+      <p>Open a service to stamp a city. Explore a region below to find missing routes.</p>
+      {regions.map((r) => {
+        const all = cities.filter((x) => x.region === r),
+          done = all.filter((x) => s.visited.includes(x.code))
+        return (
+          <details key={r}>
+            <summary>
+              {r} · {done.length}/{all.length}
+            </summary>
+            <div className="stamps">
+              {all.map((c) => (
+                <button
+                  key={c.code}
+                  className={s.visited.includes(c.code) ? 'stamped' : ''}
+                  onClick={() => go('airport', { code: c.code })}
+                >
+                  {c.code}
+                </button>
+              ))}
+            </div>
+          </details>
+        )
+      })}
+    </div>
+  )
+}
+function Books() {
+  const { s, go } = useUI(),
+    qs = s.planes
+      .filter((p) => p.a)
+      .map((p) => ({ p, q: stats(s, p) }))
+      .sort((x, y) => x.q.rate - y.q.rate),
+    rate = qs.reduce((n, x) => n + Math.max(0, x.q.rate), 0),
+    worst = qs[0]
+  return (
+    <div className="stack">
+      <div className="ticket">
+        <small>Available cash</small>
+        <h2>${num(s.cash)}</h2>
+        <b className="green">{income(rate)} / min</b>
+      </div>
+      <h3>Flight operations · all time</h3>
+      <div className="ledger">
+        <Line label="Ticket & freight sales">{money(s.gross)}</Line>
+        <Line label="Operating expenses">−{money(s.cost)}</Line>
+        <Line label="Net profit">{money(s.gross - s.cost)}</Line>
+      </div>
+      <p>
+        Profit pays out at the end of each turnaround. Estimates include automatic maintenance, crew, fuel and
+        landing fees. Grants, purchases and manager salaries are outside operating profit.
+      </p>
+      {s.manager && <Line label="Manager salaries · all time">−{money(s.manager.years * salary)}</Line>}
+      {!!s.dispatch?.spent && <Line label="Aircraft bought by Piper">−{money(s.dispatch.spent)}</Line>}
+      <div className="metrics">
+        <span>
+          <b>{short(s.flights)}</b>Flights
+        </span>
+        <span>
+          <b>{short(s.pax)}</b>Passengers
+        </span>
+        <span>
+          <b>{short(s.tons)} t</b>Freight
+        </span>
+      </div>
+      <Menu
+        title={worst.p.a + ' – ' + worst.p.b}
+        sub={worst.q.net <= 0 ? 'Paused due to costs' : 'Lowest yield · review fares and costs'}
+        icon={<ChartNoAxesCombined />}
+        click={() => go('plane', { id: worst.p.id })}
+      />
+    </div>
+  )
+}
+function Report() {
+  const { s, before, go, home } = useUI(),
+    [now] = useState(() => snapshot(s)),
+    rev = now.gross - before.gross,
+    cost = now.cost - before.cost,
+    spent = now.spent - before.spent,
+    opened = now.opened - before.opened,
+    g = goal(s)
+  return (
+    <div className="stack">
+      <div className="ticket">
+        <small>While you were away · {time(now.t - before.t)}</small>
+        <h2 className={rev - cost - spent >= 0 ? 'green' : 'red'}>{income(rev - cost - spent)}</h2>
+        <p>{spent ? 'Cash change after purchases' : 'Net profit deposited'}</p>
+      </div>
+      <div className="metrics">
+        <span>
+          <b>{short(now.flights - before.flights)}</b>Flights
+        </span>
+        <span>
+          <b>{short(now.pax - before.pax)}</b>Passengers
+        </span>
+        <span>
+          <b>{short(now.tons - before.tons)} t</b>Freight
+        </span>
+      </div>
+      <div className="ledger">
+        <Line label="Revenue">{money(rev)}</Line>
+        <Line label="Expenses">{money(cost)}</Line>
+        <Line label="Fleet miles flown">{num(now.miles - before.miles)} mi</Line>
+        {spent > 0 && (
+          <Line label={`Piper · ${opened} new ${opened === 1 ? 'route' : 'routes'}`}>−{money(spent)}</Line>
+        )}
+      </div>
+      {before.manager && !now.manager ? (
+        <Menu
+          icon={<Ticket />}
+          title="Piper’s contract ended"
+          sub="No renewal charge. Existing routes keep flying."
+          click={() => go('manager')}
+        />
+      ) : !before.stopped && now.stopped ? (
+        <Menu
+          icon={<Ticket />}
+          title="Dispatch order stopped"
+          sub="Review gate and hangar availability."
+          click={() => go('manager')}
+        />
+      ) : null}
+      {now.level > before.level && (
+        <div className="hint">
+          New license · {ranks[now.level]}! You can now fly the {models[now.level].name}.
+        </div>
+      )}
+      {zones.some((z) => before.miles < z.miles && now.miles >= z.miles) && (
+        <Menu
+          icon={<Globe2 />}
+          title="New markets unlocked"
+          sub={zones
+            .filter((z) => before.miles < z.miles && now.miles >= z.miles)
+            .map((z) => z.name)
+            .join(' · ')}
+          click={() => go('reach')}
+        />
+      )}
+      {s.contract && (
+        <Line label={`${s.contract.code} contract`}>
+          {s.contract.done}/{s.contract.target} flights
+        </Line>
+      )}
+      <button className="btn" onClick={() => go(g.ready ? 'goal' : 'plan')}>
+        {g.ready ? `Collect rewards · ${money(g.reward)}` : 'Expand network'}
+      </button>
+      <button className="plain" onClick={() => home()}>
+        Back to the skies
+      </button>
+    </div>
+  )
+}
+export function Office() {
+  const { s, v, go, home, layer, setLayer, speed, setSpeed, replace, change } = useUI(),
+    r = tier(s),
+    g = goal(s)
+  switch (v.page) {
+    case 'reach':
+      return <WorldLevels />
+    case 'tower':
+      return <Tower />
+    case 'honors':
+      return <Honors />
+    case 'dev':
+      return <Dev s={s} speed={speed} setSpeed={setSpeed} replace={replace} changed={change} />
+    case 'airline':
+      return (
+        <div className="stack">
+          <button className="row airline" onClick={() => go('identity')}>
+            <img src="/logo.svg" width={55} />
+            <span className="grow">
+              <h2>{s.name}</h2>
+              <small>
+                License {r + 1} · {ranks[r]} airline
+              </small>
+            </span>
+            <Paintbrush />
+          </button>
+          <div>
+            <Menu
+              icon={<RadioTower />}
+              title="Control tower"
+              sub="Live operations, trends & badges"
+              click={() => go('tower')}
+            />
+            <Menu
+              icon={<Globe2 />}
+              title="World levels"
+              sub={`Level ${reach(s) + 1} · ${num(s.miles)} mi flown`}
+              click={() => go('reach')}
+            />
+            <Menu
+              icon={<Trophy />}
+              title="Milestones"
+              sub={g.ready ? `Collect ${money(g.reward)}` : g.title}
+              click={() => go('goal')}
+            />
+            <Menu
+              icon={<Ticket />}
+              title="Briefing & contracts"
+              sub={events[period(s)][1]}
+              click={() => go('news')}
+            />
+            <Menu
+              icon={<Globe2 />}
+              title="World passport"
+              sub={`${s.visited.length} / ${cities.length} cities · Postcard tours`}
+              click={() => go('passport')}
+            />
+            <Menu icon={<Warehouse />} title="Airports & hubs" click={() => go('hubs')} />
+            <Menu
+              icon={<img src="/piper.svg" width="36" alt="" />}
+              title="Manager"
+              sub={s.order ? `${s.order.stops.length} purchases queued` : 'Piper · Fleet & route automation'}
+              click={() => go('manager')}
+            />
+            <Menu icon={<ChartNoAxesCombined />} title="Financials" click={() => go('books')} />
+            <Menu icon={<Settings />} title="Settings & saves" click={() => go('settings')} />
+            <Menu icon={<HelpCircle />} title="How to play" click={() => go('help')} />
+          </div>
+        </div>
+      )
+    case 'tours':
+      return <ToursPanel />
+    case 'settings':
+      return <SettingsPage />
+    case 'identity':
+      return <Identity />
+    case 'goal':
+      return <Goals />
+    case 'news':
+      return <Briefing />
+    case 'passport':
+      return <Passport />
+    case 'report':
+      return <Report />
+    case 'books':
+      return <Books />
+    case 'layers':
+      return (
+        <div>
+          {['Terrain', 'Market demand', 'Route profits', 'Night view'].map((name, i) => (
+            <Menu
+              title={name}
+              key={name}
+              sub={
+                [
+                  'Live aircraft & airport network',
+                  'Larger orange circles mean busier markets',
+                  'Green > $6k/min · gold lower · red on hold',
+                  'A dimmer atlas for evening flights',
+                ][i]
+              }
+              click={() => {
+                setLayer(i)
+                home()
+              }}
+              end={i === layer ? <Check /> : undefined}
+            />
+          ))}
+        </div>
+      )
+    case 'help':
+      return (
+        <div className="stack">
+          <button className="soft" onClick={() => go('welcome')}>
+            <PlaneTakeoff /> Replay welcome
+          </button>
+          {[
+            [
+              'Your first minute',
+              'Your Pipit is flying automatically. Tap the trophy after turnaround to collect a grant. Choose New route, pick a destination and launch a second plane.',
+            ],
+            [
+              'Watch a flight',
+              'Pinch or scroll to zoom. Drag to pan. Tap a plane, city or route for details. Swipe the flight card to follow another plane. Tap World to frame your network.',
+            ],
+            [
+              'Unlock the world',
+              'Tap the miles on the map to see your next world level. Every completed flight earns permanent miles for your whole fleet. Your airline license is separate: flights and traffic unlock aircraft and automation.',
+            ],
+            [
+              'Build outwards',
+              'Each stop can become your next origin. Range, runway class, gates and hangar space limit expansion. Upgrade hubs to add gates and demand.',
+            ],
+            [
+              'Fill the cabin',
+              'Value fares fill more seats. Premium trades seats for higher ticket prices. Cargo adds revenue too. Loss-making routes pause at no charge.',
+            ],
+            [
+              'Grow on your schedule',
+              'Markets shift every four hours. Your fleet flies offline for up to a year per absence. Check Briefing for contracts without deadlines.',
+            ],
+            [
+              'Run the network',
+              'License 3 unlocks smart fares in Routes. License 4 adds group dispatch in New route and fleet retrofits. Milestones show the next license.',
+            ],
+            [
+              'Hire a manager',
+              'Tap Piper on the map to hire a manager with airline cash. Orders buy only the displayed planes and routes. Keep in cash protects your reserve. Contracts last seven days and never renew automatically.',
+            ],
+          ].map(([a, b]) => (
+            <div key={a}>
+              <h3>{a}</h3>
+              <p>{b}</p>
+            </div>
+          ))}
+          <button className="btn" onClick={() => home()}>
+            Return to the map
+          </button>
+        </div>
+      )
+  }
+  return null
+}

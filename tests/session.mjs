@@ -1,0 +1,105 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+import { writeFileSync } from 'node:fs'
+const browser = await chromium.launch({ args: ['--no-sandbox'] }),
+  url = 'http://localhost:8000/',
+  ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }),
+  p = await ctx.newPage()
+let start = Date.now(),
+  log = []
+function record(e) {
+  console.log(e)
+  log.push([Math.round((Date.now() - start) / 100) / 10, e])
+}
+const btn = (name) =>
+    p
+      .getByRole('button', { name, exact: typeof name === 'string' })
+      .first()
+      .click({ timeout: 3500 }),
+  close = () => btn('Close')
+const save = () =>
+  p.evaluate(
+    () =>
+      ['bluejay.a', 'bluejay.b']
+        .map((x) => JSON.parse(localStorage.getItem(x)))
+        .filter(Boolean)
+        .sort((x, y) => y.rev - x.rev)[0].game,
+  )
+p.on('pageerror', (e) => record('ERROR ' + e.message))
+p.setDefaultTimeout(4000)
+try {
+  await p.goto(url)
+  await btn('Not now')
+  await btn('Set up my airline')
+  await btn('Go to map')
+  await p.locator('canvas[data-ready]').waitFor()
+  await p.waitForTimeout(360)
+  record('Fresh flight on map')
+  await p.screenshot({ path: 'evidence/first-flight.png' })
+  await btn('New route')
+  await p.getByText(/Need .* more/).waitFor()
+  await p.locator('[aria-label=Destination]').selectOption('LAS')
+  record('Previewed LAS; insufficient funds blocked')
+  await p.getByRole('button', { name: /Claim .* grant/ }).waitFor({ timeout: 37000 })
+  record('First flight paid, grant offered')
+  await btn(/Claim .*grant/)
+  await btn(/Buy & launch/)
+  await btn('Watch flight')
+  assert.equal((await save()).planes.length, 2)
+  record('Opened SFO–LAS')
+  await p.reload()
+  assert((await save()).visited.includes('LAS'))
+  await btn('Briefing')
+  await btn('Accept contract')
+  await close()
+  record('Reload preserved service; contract signed')
+  const other = await ctx.newPage()
+  await other.goto(url)
+  await other.getByText('Airline already open').waitFor()
+  await other.close()
+  record('Simultaneous second writer blocked')
+  const preHidden=await save()
+  await p.evaluate(()=>{
+    const wall = Date.now.bind(Date)
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+    Date.now=()=>wall()+62000
+    delete document.hidden
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await p.getByText('Welcome back').waitFor()
+  assert((await save()).flights>preHidden.flights)
+  record('Synthetic hidden → visible transition settled 62 seconds')
+  await p.goto('about:blank')
+  for (const sec of [132, 3732, 33972, 120372, 725172]) {
+    const q = await ctx.newPage()
+    await q.addInitScript((sec) => {
+      const d = Date.now.bind(Date)
+      Date.now = () => d() + sec * 1000
+    }, sec)
+    await q.goto(url)
+    await q.getByText('Welcome back').waitFor()
+    const state = await q.evaluate(
+      () =>
+        ['bluejay.a', 'bluejay.b']
+          .map((x) => JSON.parse(localStorage.getItem(x)))
+          .sort((x, y) => y.rev - x.rev)[0].game,
+    )
+    assert(state.cash > 0)
+    record(
+      `Clock offset +${sec}s: ${state.flights} cumulative flights, $${state.cash}, contract ${state.contract.done}/${state.contract.target}`,
+    )
+    if (sec === 33972) await q.waitForTimeout(550)
+    if (sec === 33972) await q.screenshot({ path: 'evidence/return.png' })
+    await q.reload()
+    await q.locator('nav').waitFor()
+    assert.equal(await q.getByText('Welcome back').count(), 0)
+    await q.close()
+  }
+} catch (e) {
+  await p.screenshot({ path: '/tmp/session-fail.png' })
+  throw e
+} finally {
+  writeFileSync('evidence/session.json', JSON.stringify(log, null, 2))
+  await browser.close()
+}

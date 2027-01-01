@@ -1,0 +1,36 @@
+{
+  "name": "bluejay",
+  "version": "1.0.0",
+  "description": "Bluejay · Offline airline management game",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc --noEmit && vite build && node scripts/sw.mjs",
+    "start": "node scripts/server.mjs",
+    "sim": "tsx scripts/sim.ts",
+    "qa": "node tests/qa.mjs",
+    "session": "node tests/session.mjs",
+    "perf": "node tests/performance.mjs"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^6.0.2",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "lucide-react": "^1.98.0",
+    "playwright": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "^4.23.18",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6"
+  },
+  "devDependencies": {
+    "node": "^22.24.0",
+    "prettier": "^3.10.3",
+    "sharp": "^0.35.6",
+    "vitest": "^4.1.12"
+  },
+  "type": "module"
+}

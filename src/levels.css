@@ -1,0 +1,187 @@
+.mile-chip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  position: absolute;
+  left: var(--edge);
+  top: calc(var(--top) + 146px);
+  min-height: 45px;
+  padding: 4px 10px 4px 12px;
+  border-radius: 15px;
+  font-size: 14px;
+  letter-spacing: -0.35px;
+}
+.mile-chip > svg:first-child {
+  color: var(--blue);
+}
+.mile-chip > svg:last-child {
+  color: #6f89aa;
+}
+.mile-chip > span {
+  min-width: 58px;
+  text-align: left;
+}
+.mile-chip .bar {
+  margin-top: 3px;
+  height: 4px;
+}
+@media (max-width: 720px) {
+  .mile-chip {
+    top: auto;
+    bottom: calc(var(--bot) + 178px);
+  }
+}
+@media (max-width: 720px) and (max-height: 710px) {
+  .mile-chip {
+    bottom: calc(var(--bot) + 158px);
+  }
+}
+@media (max-width: 350px) {
+  .mile-chip {
+    font-size: 12px;
+    gap: 6px;
+    padding-inline: 9px;
+  }
+}
+.mileage-sky {
+  color: white;
+  background: linear-gradient(115deg, #102957, #15469c);
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  padding: 20px;
+  border-radius: 20px;
+}
+.mile-earth {
+  position: absolute;
+  right: -10px;
+  top: -12px;
+  width: 43%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  z-index: -1;
+  background: #285f9a url('/atlas/world.webp') 15% 47%/240% auto no-repeat;
+  box-shadow:
+    inset 12px -14px 24px #06215c9e,
+    0 0 0 1px #afedff,
+    0 0 0 12px #78deff19;
+  transform: rotate(-13deg);
+  overflow: hidden;
+}
+.mileage-sky > span {
+  color: #a4e7ff;
+  letter-spacing: 1.1px;
+  font-weight: 800;
+  font-size: 11px;
+}
+.sheet .mileage-sky h2 {
+  font-size: clamp(22px, 6.3vw, 31px);
+  margin-top: 9px;
+  font-variant-numeric: tabular-nums;
+  max-width: 74%;
+  width: fit-content;
+  background: #122d5b77;
+  border-radius: 8px;
+}
+.mileage-sky em {
+  font-size: 17px;
+  opacity: 0.85;
+}
+.sheet .mileage-sky p,
+.sheet .mileage-sky small {
+  color: #dbedff;
+  font-size: 13px;
+}
+.mileage-sky > div:last-child {
+  margin-top: 28px;
+  background: #0e2857cc;
+  padding: 11px 14px;
+  border-radius: 13px;
+  backdrop-filter: blur(6px);
+}
+.mileage-sky .bar {
+  margin: 7px 0;
+  background: #385581;
+}
+.mileage-sky .bar i {
+  background: #64e4d4;
+}
+.new-zone,
+.zone button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  width: 100%;
+  min-height: 60px;
+  font-size: 15px;
+}
+.new-zone {
+  padding: 10px 14px;
+  color: #0d5d50;
+  background: #e3f7ef;
+  border-radius: 14px;
+}
+.levels .new-zone small {
+  color: inherit;
+  font-size: 12px;
+}
+.zone {
+  border-bottom: 1px solid var(--line);
+}
+.zone-level {
+  background: #eef3f9;
+  color: #526a89;
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  font-weight: 800;
+  border-radius: 12px;
+  flex: none;
+}
+.zone-level.open {
+  background: #e8f2ff;
+  color: #155ecc;
+}
+.zone small {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+.zone button[aria-expanded='true'] > svg:last-child {
+  transform: rotate(180deg);
+}
+.zone-cities {
+  padding: 6px 14px;
+  background: #f4f8fc;
+  border-radius: 14px;
+  margin-bottom: 10px;
+}
+.zone-cities button {
+  min-height: 52px;
+  font-size: 14px;
+  font-weight: 630;
+}
+.zone-cities b {
+  color: #155ecc;
+  min-width: 40px;
+}
+@media (max-width: 365px) {
+  .zone button {
+    gap: 7px;
+    font-size: 14px;
+  }
+  .mileage-sky {
+    padding: 15px;
+  }
+  .zone-level {
+    width: 30px;
+    height: 30px;
+  }
+  .mileage-sky > div:last-child {
+    margin-top: 20px;
+  }
+}
