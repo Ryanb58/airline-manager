@@ -12,7 +12,7 @@
     "session": "node tests/session.mjs",
     "perf": "node tests/performance.mjs"
   },
-  "license": "UNLICENSED",
+  "license": "SEE LICENSE IN LICENSE.md",
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.2",
     "@types/node": "^26.6.12",

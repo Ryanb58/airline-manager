@@ -66,3 +66,9 @@ In a separate profile, append `#lab` to the URL and reload, or tap **Bluejay · 
 `GAME_DESIGN.md`, `DECISIONS.md`, `ECONOMY.md`, `PLAYTEST.md`, `ROADMAP.md` document scope and tradeoffs. Map sources in `scripts/atlas.md`; locations rounded from OurAirports public-domain coordinates. DM Sans is distributed under the included SIL Open Font License.
 
 To retest the postcard route chain, valid and invalid import, bulk automation, touch input and focus at scale, run `node tests/workflows.mjs`. See [third-party notices](THIRD-PARTY-NOTICES.txt) for dependencies. Source is provided for editing; no external infrastructure is needed after installation.
+
+## License
+
+Airline Manager is available under the [O'Saasy License](LICENSE.md). You can modify and self-host the game, but the license restricts offering it as a directly competing hosted service.
+
+Third-party materials retain their own terms. See the [font license](FONT-LICENSE.txt), [dependency notices](THIRD-PARTY-NOTICES.txt), and [map credits](scripts/atlas.md).
