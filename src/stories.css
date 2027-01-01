@@ -1,0 +1,338 @@
+.stJournal,
+.stGroup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.stGroup {
+  gap: 11px;
+}
+.stTabs,
+.stActions {
+  display: flex;
+  gap: 7px;
+}
+.stTabs {
+  background: #edf3f9;
+  border-radius: 14px;
+  padding: 4px;
+  gap: 0;
+}
+.stTabs button,
+.stActions button {
+  flex: 1;
+  min-height: 43px;
+  padding: 9px 6px;
+}
+.stTabs button {
+  font-size: 13px;
+  border-radius: 11px;
+}
+.stTabs [aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 2px 4px #19335222;
+  color: #1252ca;
+}
+.stContact,
+.stGift,
+.stLater,
+.stPassTitle,
+.stPassTitle b,
+.stWish,
+.stWish button,
+.stGold,
+.stRoute button span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.stContact {
+  gap: 22px;
+}
+.stPhoto {
+  position: relative;
+  display: grid;
+  transform: rotate(-5deg);
+}
+.stPhoto i {
+  position: absolute;
+  right: -14px;
+  bottom: -4px;
+  transform: rotate(22deg);
+  filter: drop-shadow(0 2px 0 white) drop-shadow(0 1px 2px #122c5036);
+}
+.sheet .stContact h3 {
+  font-size: 22px;
+  line-height: 1.08;
+  letter-spacing: -0.65px;
+  margin: 2px 0;
+}
+.sheet .stContact small:first-child {
+  color: #215a93;
+  font-size: 12px;
+  font-weight: 750;
+}
+.sheet .stMessage p {
+  color: #203659;
+  margin: 11px 1px 0;
+  font-size: 15px;
+  font-weight: 560;
+  line-height: 1.4;
+}
+.stPass {
+  border-radius: 17px;
+  background: #fff7e0;
+  box-shadow:
+    0 2px 0 #e9d7b4,
+    inset 0 0 0 1px #f3dfb0;
+  overflow: hidden;
+}
+.stPassTitle {
+  background: #173a63;
+  color: #fff9e2;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 800;
+  justify-content: space-between;
+}
+.stPassTitle b {
+  color: #ffda77;
+}
+.stRoute {
+  display: flex;
+  padding: 10px 3px;
+  align-items: flex-start;
+}
+.stTrail {
+  position: relative;
+  border-top: 2px dotted #b89657;
+  margin-block: 22px 6px;
+}
+.stTrail span {
+  position: absolute;
+  top: -1px;
+  transform: translate(-50%, -50%) rotate(12deg);
+  display: grid;
+  filter: drop-shadow(1px 3px 0 #bd893239);
+  transition: left 0.25s linear;
+}
+.stTrail + .stRoute div + div:before,
+.stTrail + .stRoute div + div:after {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stTrail span {
+    transition: none;
+  }
+}
+.stRoute div {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+  text-align: center;
+}
+.stRoute div + div:before {
+  position: absolute;
+  left: -12%;
+  top: 12px;
+  content: '';
+  width: 24%;
+  border-bottom: 2px dashed #b59056;
+  pointer-events: none;
+}
+.stRoute div + div:after {
+  position: absolute;
+  content: '';
+  left: 7%;
+  top: 9px;
+  width: 6px;
+  height: 6px;
+  border-top: 2px solid #936822;
+  border-right: 2px solid #936822;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.stRoute button {
+  min-height: 45px;
+  padding: 0 3px;
+  vertical-align: top;
+}
+.stRoute b {
+  font-size: 21px;
+  line-height: 1.1;
+  letter-spacing: -0.5px;
+}
+.stRoute .stHere b {
+  color: #1254c4;
+  border-bottom: 3px solid #1254c4;
+}
+.sheet .stRoute small {
+  font-size: 11px;
+  font-weight: 620;
+  color: #765523;
+  margin-top: 4px;
+}
+.stRoute .stDone b,
+.stRoute button span {
+  color: #027255;
+}
+.stRoute button span {
+  font-size: 11px;
+  justify-content: center;
+}
+.stWish {
+  border-top: 1px dashed #d7b876;
+  padding: 4px 11px;
+  font-size: 12px;
+  font-weight: 710;
+  color: #684610;
+  min-height: 40px;
+}
+.stWish button {
+  min-height: 41px;
+  color: #1258c6;
+  gap: 4px;
+  margin-left: auto;
+  font-size: 13px;
+}
+.stGroup > small,
+.stTrack {
+  text-align: center;
+  text-wrap: balance;
+}
+.stTrack small {
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+.stGift {
+  position: relative;
+  gap: 14px;
+  border-radius: 14px;
+  padding: 13px 14px;
+  background: repeating-linear-gradient(
+    140deg,
+    #f4bd53 0px 12px,
+    #fff4cb 12px 21px,
+    #e54b43 21px 33px,
+    #fff4cb 33px 42px
+  );
+  box-shadow: 0 4px 10px #1c335323;
+  isolation: isolate;
+  animation: stArrive 0.4s ease-out both;
+}
+.stGift:before {
+  position: absolute;
+  inset: 5px;
+  content: '';
+  border-radius: 10px;
+  background: #fff6dc;
+  z-index: -1;
+}
+.stGift b {
+  display: block;
+  font-size: 19px;
+  line-height: 1.15;
+  font-weight: 850;
+  letter-spacing: -0.4px;
+  margin-bottom: 4px;
+}
+.stGold {
+  color: #864811;
+  font-size: 11px;
+  font-weight: 850;
+  margin-top: 4px;
+}
+.stPin {
+  display: grid;
+  transform: rotate(-9deg);
+  filter: drop-shadow(2px 3px 0 #fff) drop-shadow(1px 3px 2px #18375a38);
+}
+.stRow {
+  display: grid;
+  grid-template-columns: 1fr repeat(3, 54px);
+  gap: 6px;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.stName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.stRow button,
+.stRow > span {
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  height: 54px;
+  background: #fff5d8;
+  position: relative;
+  color: #794308;
+}
+.stRow button > svg + svg {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+}
+.stRow > span {
+  color: var(--sub);
+  background: #eff5fb;
+  font-weight: 800;
+}
+.stLater {
+  background: #f1f7ff;
+  padding: 10px 12px;
+  border-radius: 15px;
+  font-size: 13px;
+  gap: 10px;
+}
+@keyframes stArrive {
+  from {
+    opacity: 0.1;
+    transform: translateY(-10px) rotate(5deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 390px) {
+  .stName {
+    display: grid;
+    gap: 4px;
+  }
+  .stWish {
+    font-size: 11.5px;
+    gap: 4px;
+  }
+  .stGift {
+    gap: 9px;
+  }
+  .stPin svg {
+    width: 72px;
+  }
+  .stRow {
+    grid-template-columns: 1fr repeat(3, 49px);
+  }
+}
+@media (max-height: 630px) {
+  .stGroup,
+  .stJournal {
+    gap: 8px;
+  }
+  .sheet .stMessage p {
+    font-size: 14px;
+    margin-top: 5px;
+  }
+  .stPhoto > svg {
+    width: 64px;
+    height: 64px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stGift {
+    animation: none;
+  }
+}
