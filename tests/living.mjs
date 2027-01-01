@@ -114,8 +114,8 @@ try {
   assert(seen)
   await btn('Visit SFO airport')
   await shot('09-handoff')
-  // Mira's nameplate stays above the violin case until she moves to board.
-  await page.touchscreen.tap(222, 425)
+  // Mira's nameplate takes the clock's place while she waits to board.
+  await page.touchscreen.tap(234, 391)
   await page.locator('.page-stories').waitFor()
   await shot('10-transfer')
   await away(300)

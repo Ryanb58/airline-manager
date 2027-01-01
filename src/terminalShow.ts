@@ -8,9 +8,9 @@ import { festival } from './festivals'
 import { connecting } from './links'
 import { brushes, ink, midnight, white, gold, coral, sea, cycle, clamp, type Campus } from './terminalArt'
 import { actors } from './terminalActors'
+import { campusHeight, campusKeys, shops, terminalLayout, concourseTraffic } from './terminalLayout'
 
-const campusKeys = ['cargo', 'museum', 'hangar', 'academy', 'lab', 'ops', 'hotel', 'tower']
-const keys = [...campusKeys, 'deck', 'intl', 'bags', 'cafe', 'gift', 'vip']
+const keys = [...campusKeys, 'deck', 'intl', 'bags', ...shops]
 // Signed time relative to this airport's next departure. At sec=0 a leg is
 // airborne; turnaround belongs to its inbound leg, not the return flight.
 export function movements(s: Game, code = 'SFO') {
@@ -31,7 +31,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
   const c = canvas.getContext('2d', { alpha: false })!,
     b = brushes(c),
     { plane, bag, truck, person, cab } = actors(c, b)
-  const { place, end, rect, dot, path, line, shadow, box, text, cloud } = b
+  const { place, end, rect, dot, path, line, shadow, box, text, cloud, counter } = b
   const bg = document.createElement('canvas'),
     ground = bg.getContext('2d', { alpha: false })!
   const people = Array.from({ length: 16 }, (_, i) => travelerLook(i))
@@ -50,6 +50,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
     top = 0,
     w = 390,
     h = 750,
+    layout = terminalLayout(390),
     cache = '',
     last = -Infinity
   function resize() {
@@ -63,15 +64,18 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
       openHeight = height - parseFloat(style.paddingBottom),
       sceneHeight = code === 'SFO' ? 740 : 515
     scale = Math.min(openWidth / 390, height / sceneHeight)
+    if (code !== 'SFO') scale = Math.min(scale, openHeight / 280)
     // Keep the dollhouse readable on wide screens and in landscape. Extend
     // its halls and the runway beyond the feature gates on both sides.
     w = width / scale
     h = height / scale
+    layout = terminalLayout(openWidth / scale)
     left = (390 - openWidth / scale) / 2
     top = -(h - sceneHeight) * 0.58
     if (openHeight < height) {
-      const center = code === 'SFO' ? 248 : 212
-      top = Math.max(14, center - openHeight / (2 * scale))
+      // Let the phone sheet meet the roof, not a cut-off row of heads.
+      // The smaller outstation can also fit its departure board.
+      top = (code === 'SFO' ? 294 : 370) - openHeight / scale
     }
     const ratio = Math.min(devicePixelRatio || 1, 2.5, 1750 / width, 2150 / height)
     canvas.width = bg.width = Math.ceil(width * ratio)
@@ -123,29 +127,27 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
       roster = movements(s, code),
       flights = roster.filter((f) => f.net > 0)
     cloud(left + cycle(t * 3 + 30, w + 140) - 70, 72, 0.6)
-    for (const [i, { p, eta, dep }] of flights
-      .filter((f) => f.inbound && f.eta < 5)
-      .slice(0, 2)
-      .entries()) {
+    const arriving = flights.filter((f) => f.inbound && f.eta < 5).slice(0, 2)
+    for (const [i, { p, eta, dep }] of arriving.entries()) {
       const u = clamp(1 - eta / 5),
-        x = 120 + i * 158 - (1 - u) * 180 + 25 * clamp(1 - dep / 2),
-        y = 229 - (1 - u) * 83
+        x = (arriving.length === 1 ? 195 : 100 + i * 182) - (1 - u) * 250 + 15 * clamp(1 - dep / 2),
+        y = 229 - (1 - u) * 42
+      if (i && u < 1) continue
       if (eta <= 0) shadow(x, y, 56, 4)
       plane(x, y, 0.59, p.m, p.paint || s.color, p.id, t, (u - 1) * 0.15)
     }
     const leaving = flights.find((f) => !f.inbound && f.p.sec < Math.min(7, f.air * 0.68))
-    if (leaving) {
+    if (leaving && !arriving.length) {
       const { p, air } = leaving,
         u = p.sec / Math.min(7, air * 0.68)
-      plane(166 + u * u * 335, 177 - 106 * u, 0.63 - 0.22 * u, p.m, p.paint || s.color, p.id, t, 0.25 * u)
+      plane(179 + u * u * 335, 225 - 113 * u, 0.63 - 0.22 * u, p.m, p.paint || s.color, p.id, t, 0.25 * u)
     }
     text('DEPARTURES', 45, 298, 11, gold, 'left')
     if (!roster.length) text('No scheduled flights', 45, 315, 11, white, 'left')
     roster.slice(0, 3).forEach(({ p, dest, dep, eta }, i) => {
       const y = 316 + i * 16
-      rect(44, y - 11, 164, 14, '#2a455d')
-      text(`AM ${p.id}`, 49, y, 10, white, 'left')
-      text(dest, 124, y, 11, gold)
+      text(`AM ${p.id}`, 45, y, 10, '#c0d9e7', 'left', 48)
+      text(dest, 124, y, 11, white)
       text(
         !Number.isFinite(dep) ? 'Paused' : dep < 2 ? 'Taxi' : eta < 0 ? 'At gate' : `${Math.ceil(dep)}s`,
         202,
@@ -158,7 +160,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
   }
   function paint() {
     if (code !== 'SFO') return outstation()
-    const l: Campus = { hub: s.hubs.SFO || 1, wing: s.port?.wing ?? 0 },
+    const l: Campus = { wing: s.port?.wing ?? 0 },
       roster = movements(s),
       flights = roster.filter((f) => f.net > 0),
       story = journey(s),
@@ -167,11 +169,12 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
     const t = reduced.matches ? 1 : s.t,
       active = flights.filter((f) => f.pax),
       pax = active.reduce((a, f) => a + f.pax, 0),
-      crowd = Math.min(10, Math.ceil(Math.sqrt(pax / 3.5)))
+      crowd = Math.min(9, Math.ceil(Math.sqrt(pax / 10))),
+      { spread, gate: doorX, board, tower, claim, transfers } = layout
     for (const key of keys) l[key] = level(s, key)
     const version = Object.values(l).join(',')
     if (cache !== version) {
-      brushes(ground).scenery(l, left, w, top, h)
+      brushes(ground).scenery(l, layout, left, w, top, h)
       cache = version
     }
     restoreBackdrop()
@@ -209,33 +212,25 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
       light = white,
       size = 10,
     ) {
-      box(x - width / 2, y - 10, width, 19, tone, 5)
-      text(title, x, y + 3, size, light, 'center', width - 6)
+      rect(x - width / 2, y - 11, width, 22, tone, 7)
+      text(title, x, y + 4, size, light, 'center', width - 10)
     }
-    function badge(x: number, y: number, s: string) {
-      dot(x, y, 10, white)
-      dot(x, y, 8, '#1762ee')
-      text(s, x, y + 4, 14, white)
-    }
-    // Bay, sailboat, wingbeats, windsock and the occasional balloon
-    cloud(left + cycle(t * 4 + 38, w + 170) - 85, 54, 0.72)
-    cloud(left + cycle(t * 2 + 284, w + 170) - 85, 26, 0.5)
-    place((campusKeys.some((key) => l[key]) ? -215 : 78) + cycle(t * 6, 162), 150)
-    path('M-13-4H14L8 0H-10Z', '#416888')
-    path('M-10-6H0V-24Z', white)
-    path('M2-6H10L2-22Z', coral)
-    line(-5, 1, -27, 1, white)
-    end()
-    for (let i = 0; i < 3; i++) {
-      place(left + cycle(t * 12 + 187 + i * 19, w), 70 + 9 * i + 5 * Math.cos(t + i))
-      const a = 4 * Math.cos(t * 5 + i)
-      path(`M-6 ${a}Q-3-3 0 2Q3-3 6 ${a}`, white, 2)
+    // Ambient motion stays in the sky, above the campus signs.
+    cloud(left + cycle(t * 3 + 43, w + 150) - 75, 55 + top * 0.6, 0.9)
+    if (spread > 50) cloud(left + cycle(t * 2 + 0.7 * w, w + 150) - 75, 34 + top * 0.6, 0.62)
+    if (spread > 96 || !campusKeys.some((key) => l[key])) {
+      place((spread > 96 ? left + 30 : 115) + cycle(t * 4, 95), 152)
+      path('M-13-4H14L8 0H-10Z', '#416888')
+      path('M-10-6H0V-24Z', white)
+      path('M2-6H10L2-22Z', coral)
+      line(-5, 1, -27, 1, white)
       end()
     }
     const balloon = cycle(t + 60, 139)
-    if (balloon < 24) {
+    if (balloon < 24 && s.parade?.flying == null && (top < -30 || spread > 96)) {
       const x = left - 20 + ((w + 40) * balloon) / 24
-      place(x, 76 + 8 * Math.cos(t))
+      const y = 66 + top * 0.65 + 6 * Math.cos(t)
+      place(x, y)
       line(-12, 2, 0, 25, ink)
       line(12, 2, 0, 25, ink)
       box(-4, 20, 8, 6, '#9d6037')
@@ -243,23 +238,27 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
       dot(0, 0, 9, white, 16)
       dot(0, 0, 4, gold, 16)
       end()
-      hit(x, 76, 35, 44, stories)
+      hit(x, y, 35, 44, stories)
     }
-    dot(38, 52, 2, cycle(t, 1) > 0.45 ? coral : white)
-    hit(37, 89, 45, 100, () => go('airport', { code: 'SFO' }), 0)
+    dot(tower, 68.5, 2, cycle(t, 1) > 0.45 ? coral : white)
+    hit(tower, 118, 45, 100, () => go('airport', { code: 'SFO' }), 0)
     if (!l.tower) {
-      line(368, 152, 368, 111, ink, 2)
-      place(368, 112)
+      const wind = 371 + spread * 1.8
+      line(wind, 163, wind, 122, '#507c91', 2)
+      place(wind, 123)
       c.rotate(Math.sin(5 * t) * 0.12)
       path('M0-6L-33-1V3L0 6Z', white)
       for (let i = 0; i < 3; i++) rect(-7 - i * 11, -5 + i, 6, 10 - i * 2, coral)
       end()
     }
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < campusKeys.length; i++) {
       const key = campusKeys[i]
-      if (l[key]) hit(39 + i * 46, 150, 44, i === 7 ? 142 : 65, build(key))
+      if (l[key]) {
+        const height = campusHeight(i, l[key])
+        hit(layout.campus[i], 171 - height / 2, 44, height, build(key))
+      }
     }
-    if (l.museum) text(String(Object.keys(s.port!.archive).length), 85, 167, 11, gold)
+    if (l.museum) text(String(Object.keys(s.port!.archive).length), layout.campus[1], 167, 11, gold)
     // Long apron; side gates use real movement data too. Pairs stay in
     // their own stands while the gate closest to departure is in focus.
     const service = flights.filter((f) => f.eta < 6 && f.inbound)
@@ -271,347 +270,325 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
     if (gate && service.includes(gate)) service.unshift(...service.splice(service.indexOf(gate), 1))
     const runway = flights.filter((f) => !f.inbound && f.p.sec < Math.min(7, f.air * 0.68))
     const openPlane = (id: number) => () => go('plane', { id })
-    for (let i = 0; i < Math.max(1, Math.floor((w - 390) / 340) + 1); i++)
-      for (const dir of [-1, 1]) {
-        const x = 195 + dir * (364 + 340 * i)
-        if (x < left - 145 || x > left + w + 145) continue
-        const q = service[2 * i + (dir > 0 ? 4 : 3)]
-        if (q && q.eta < 0) {
-          shadow(x, 245, 105, 9)
-          plane(x, 245, 1, q.p.m, q.p.paint || s.color, q.p.id, t, 0)
-          hit(x, 223, 200, 62, openPlane(q.p.id))
-        } else {
-          line(x - 102, 240, x + 102, 240, gold, 3)
-          box(x - 42, 138, 84, 33, '#bdcbd5')
-          rect(x - 40, 146, 80, 25, midnight)
-          text('S F O', x, 161, 14, white)
-        }
-        truck(x + Math.sin(t * 0.5) * 70, 260, -0.85, 2, t)
+    // Only park a second aircraft if there is a whole stand to spare.
+    // An inbound story flight or a story taking off gets the center lane.
+    const departure = runway.find((q) => story?.aboard && story.planeId === q.p.id) ?? runway[0]
+    const focus = story?.aboard && departure?.p.id === story.planeId ? undefined : service[0]
+    if (spread >= 100 && focus && focus.eta <= 0) {
+      for (const [i, q] of service.slice(1, 3).entries()) {
+        if (q.eta > 0) continue
+        const x = 195 + (i ? 1 : -1) * (235 + spread)
+        shadow(x, 230, 73, 5)
+        plane(x, 230, 0.7, q.p.m, q.p.paint || s.color, q.p.id, t, 0)
+        hit(x, 210, 160, 50, openPlane(q.p.id))
       }
-    for (const [i, q] of service.slice(1, 3).entries()) {
-      const u = clamp(1 - q.eta / 6),
-        x = 65 + i * 252 - 145 * (1 - u),
-        y = 193 - 69 * (1 - u)
-      if (u === 1) shadow(x, y, 55)
-      plane(x, y, 0.46, q.p.m, q.p.paint || s.color, q.p.id, t, (1 - u) * -0.19)
-      hit(x, y - 12, 90, 42, openPlane(q.p.id), 2)
     }
     function storyMark(x: number, y: number) {
       if (!story) return
       const st = cast[story.index]
-      const a = Math.max(55, Math.min(335, x))
+      const a = Math.max(55 - spread, Math.min(335 + spread, x))
       plaque(a, y, 86, st.name, ink, gold, 12)
       bag(a - 42, y + 8, st.bag, 0.68, story.index)
       hit(a, y, 103, 26, stories, 5)
     }
-    if (!service.length && !runway.length) {
-      // Between turns, show the actual flight above the bay. Don't substitute
-      // an invented airline service when the only plane is out of town.
+    // Reserve one row for flight information. No passing vehicles, flags
+    // or second row of badges between the aircraft and the departures hall.
+    const localEvent = event && (event.code === 'SFO' || flights.some((q) => q.dest === event.code))
+    const statusX = localEvent ? Math.min(195, (l.deck ? 152 : 110) + spread) : 195
+    function status(label: string, open: () => void) {
+      const width = Math.min(147, 40 + label.length * 6.4)
+      plaque(statusX, 270, width, label, midnight, white, 12)
+      hit(statusX, 270, width, 26, open, 3)
+    }
+    if (localEvent) {
+      const x = 304 + spread
+      rect(x - 74, 259, 148, 22, '#fffaf0', 8)
+      dot(x - 62, 270, 4, coral)
+      text(`${event.code} · ${event.title}`, x + 5, 274, 11, ink, 'center', 121)
+      hit(x, 270, 148, 25, () => go('festivals'), 4)
+    }
+    if (l.deck) {
+      const x = 10 - spread
+      const width = 39 + 13 * (l.deck - 1)
+      for (let i = 0; i <= l.deck; i++) traveler(x + 10 + i * 15, 286, 0.46, i + 5)
+      rect(x, 277, width, 12, '#8fdef592')
+      line(x, 276, x + width, 276, white, 2)
+      rect(x - 2, 287, width + 4, 4, '#527897')
+      hit(x + width / 2, 277, width, 31, build('deck'), 4)
+    }
+    if (!focus && !departure) {
+      // Between turns, show the real flight above the bay, not an invented
+      // service on the ground. A parked exhibit is a separate museum target.
       const away =
         flights.find((f) => f.p.id === story?.planeId && story.aboard) ?? flights.find((f) => f.air > f.p.sec)
       if (away) {
         const d = away.inbound ? -1 : 1,
           u = clamp(away.p.sec / away.air),
-          x = 195 + d * (u - 0.5) * 230,
-          y = top * 0.72 + 112
+          x = 195 + d * (u - 0.5) * (166 + 2 * spread),
+          y = top * 0.8 + 122
         place(x, y, d, 1)
-        plane(0, 0, 0.65, away.p.m, away.p.paint || s.color, 0, t, 0.02, true)
+        plane(0, 0, 0.78, away.p.m, away.p.paint || s.color, 0, t, 0.05, true)
         end()
-        hit(x, y - 20, 126, 52, openPlane(away.p.id))
-        if (story?.planeId === away.p.id && story.aboard) storyMark(x, y + 9)
+        hit(x, y - 20, 156, 52, openPlane(away.p.id), 2)
+        if (story?.planeId === away.p.id && story.aboard) storyMark(x, y + 15)
       }
       if (l.museum) {
-        shadow(268, 234, 65, 5)
-        plane(266, 234, 0.65, 0, coral, 0, t, 0)
-        plaque(268, 248, 107, 'Air museum', midnight, gold)
-        hit(268, 225, 127, 64, build('museum'))
+        const x = 280 + spread
+        shadow(x, 242, 65, 5)
+        plane(x, 242, 0.65, 0, coral, 0, t, 0)
+        hit(x, 222, 127, 55, build('museum'))
       }
       if (flights.length) {
-        const x = 81 + Math.sin(t * 0.29) * 20
-        truck(x, 251, 1, 2, t)
-        worker(158, 251, 0.77, 1)
-        line(168, 229, 171, 215 + Math.sin(t * 3) * 4, coral, 3)
-        hit(x, 235, 74, 28, crew)
+        const x = 84 + Math.sin(t * 0.29) * 27 - spread
+        truck(x, 243, 0.91, 0, t)
+        worker(165 - spread, 244, 0.68, 1)
+        line(174 - spread, 226, 177 - spread, 211 + Math.sin(t * 3) * 4, coral, 3)
+        hit(x, 231, 74, 28, crew)
         const q = away ?? flights[0],
           label = away
             ? `${q.inbound ? q.dest : 'SFO'} → ${q.inbound ? 'SFO' : q.dest} · ${Math.ceil(q.air - q.p.sec)}s`
             : `At ${q.dest} · ${Math.ceil(q.air + q.turn - q.p.sec)}s`
-        plaque(112, 201, 155, label, midnight, white, 12)
-        hit(112, 201, 155, 22, openPlane(q.p.id))
-      } else {
-        plaque(195, 232, 164, 'Plan a flight  →', ink, gold, 13)
-        hit(195, 232, 160, 40, () => go('plan', { code: 'SFO' }))
-      }
+        status(label, openPlane(q.p.id))
+      } else status('Plan a flight  →', () => go('plan', { code: 'SFO' }))
     }
-    const focus = service[0]
     if (focus) {
       const { eta, dep, p } = focus,
         progress = clamp(1 - eta / 6),
         push = clamp(1 - dep / 2),
-        x = 187 - (1 - progress) * 324 + 38 * push,
-        y = 242 - 84 * (1 - progress),
+        x = 195 - (1 - progress) * 324 + 38 * push,
+        y = 244 - 84 * (1 - progress),
         k = 0.55 + progress * 0.5
       const fueling = eta < -0.25 && dep > 2.1
       if (eta <= 0) shadow(x, y, 104, 7)
       plane(x, y, k, p.m, p.paint || s.color, p.id, t, -0.23 * (1 - progress))
       hit(x, y - 26, 220 * k, 60 * k, openPlane(p.id), 2)
       if (fueling) {
-        path('M90 246Q132 265 179 228', ink, 4)
-        path('M90 246Q132 265 179 228', '#6c89a1', 1.5)
-        worker(140, 256, 0.46, 1)
+        path('M65 243Q132 268 179 231', ink, 3)
+        worker(110, 255, 0.48, 1)
       }
       if (eta < 1) {
-        const fuelX = 78 - 165 * clamp(eta + 0.25) - 165 * clamp(2.1 - dep)
-        truck(fuelX, 256, -0.95, 1, t)
-        hit(fuelX, 242, 72, 32, crew, 3)
+        const fuelX = 58 - 165 * clamp(eta + 0.25) - 165 * clamp(2.1 - dep)
+        truck(fuelX, 251, -0.86, 1, t)
+        hit(fuelX, 238, 66, 27, crew, 3)
       }
-      if (eta < 0) {
-        plaque(
-          x + 26,
-          256,
-          110,
-          `${focus.dest} · ${fueling ? 'Refueling' : dep <= 2 ? 'Taxiing' : 'Arrived'}`,
-        )
-        hit(x + 26, 255, 110, 22, openPlane(p.id), 2)
-      }
-      if (story?.planeId === p.id && story.aboard) storyMark(x, y - 51)
-    }
-    for (const [i, q] of runway.slice(0, 2).entries()) {
-      const u = q.p.sec / Math.min(7, q.air * 0.68),
-        x = 225 + u * u * (w * 0.5 + 180),
-        y = (focus ? 181 : 242) - u * 144 - i * 26,
-        k = (focus || i ? 0.65 : 1.05) - u * 0.45
-      if (u < 0.35) shadow(x, focus ? 181 : 242, 96, 6)
+      status(
+        `${focus.dest} · ${fueling ? 'Refueling' : dep <= 2 ? 'Taxiing' : eta > 0 ? 'Landing' : 'Arrived'}`,
+        openPlane(p.id),
+      )
+      if (story?.planeId === p.id && story.aboard) storyMark(x + 32, y - 67)
+    } else if (departure) {
+      const q = departure,
+        u = q.p.sec / Math.min(7, q.air * 0.68),
+        x = 233 + u * u * (w * 0.5 + 180),
+        y = 244 - u * 144,
+        k = 1.05 - u * 0.45
+      if (u < 0.35) shadow(x, 244, 96, 6)
       plane(x, y, k, q.p.m, q.p.paint || s.color, q.p.id, t, 0.245 * clamp(u * 3))
-      hit(x, y - 21, 200 * k, 70 * k, openPlane(q.p.id), 2)
-      if (story?.planeId === q.p.id && story.aboard) storyMark(x, y - 55)
+      hit(x, y - 25, 200 * k, 70 * k, openPlane(q.p.id), 2)
+      status(`${q.dest} · Takeoff`, openPlane(q.p.id))
+      if (story?.planeId === q.p.id && story.aboard) storyMark(x, y - 68)
     }
-    const carts = Math.min(4, flights.length * 2)
-    for (let i = 0; i < carts; i++) {
-      const x = left + cycle(t * 51 + ((w + 102) * (i + 0.5)) / carts, w + 102) - 51
-      truck(x, 286, 0.79, i % 2 ? 2 : 0, t)
-      hit(x, 275, 58, 27, crew, 2)
-    }
-    if (l.deck) {
-      box(1, 280, 100, 9, midnight)
-      for (let i = 0; i < l.deck + 1; i++) traveler(16 + i * 21, 278, 0.56, i + 5)
-      rect(0, 267, 100, 13, '#aeebf391')
-      line(0, 266, 102, 266, white, 2)
-      hit(50, 270, 100, 35, build('deck'), 4)
-    }
-    if (l.wing) {
-      for (let j = 0; j < l.wing; j++) {
-        const a = 378 - j * 21
-        line(a, 292, a, 266, ink, 1.6)
-        place(a, 268)
-        c.rotate(0.1 * Math.sin(t * 4 + j))
-        path('M0 0L-18 4L0 10Z', j % 2 ? gold : '#1762ee')
-        end()
-      }
-      hit(345, 277, 80, 32, () => go('build'))
-    }
-    if (event && (event.code === 'SFO' || flights.some((q) => q.dest === event.code))) {
-      plaque(191, 280, 145, event.code + ' · ' + event.title, coral, white, 12)
-      hit(191, 280, 145, 24, () => go('festivals'), 4)
-    }
-    // The split-flap departure board always shows the next actual departure
-    // (including turnaround at the far end, if it hasn't returned yet).
+    // Departures and the boarding door share one clear sign line.
     const boardCount = Math.min(3, roster.length),
-      height = 23 + Math.max(1, boardCount) * 14
-    line(32, 303, 32, 315, ink, 4)
-    line(134, 303, 134, 315, ink, 4)
-    box(12, 310, 159, height, '#102d46', 6)
-    text('DEPARTURES', 22, 324, 11, gold, 'left')
-    text('SFO', 161, 324, 11, white, 'right')
-    if (!boardCount) text('Open a route  →', 91, 340, 12, white)
+      height = 24 + Math.max(1, boardCount) * 14
+    place(board, 308)
+    for (const x of [-56, 56]) line(x, -6, x, 2, '#4d6981', 3)
+    rect(-82, 0, 164, height, '#163652', 7)
+    text('DEPARTURES', -71, 15, 11, gold, 'left')
+    if (!boardCount) text('Open a route  →', 0, 31, 12, white)
     roster.slice(0, 3).forEach((f, i) => {
-      const y = 340 + i * 14
-      rect(18, y - 12, 147, 13, '#2a455d')
-      text('AM ' + f.p.id, 22, y - 2, 10, white, 'left')
-      text(f.dest, 74, y - 2, 11, gold)
+      const y = 30 + i * 14
+      text('AM ' + f.p.id, -71, y, 10, '#c0d9e7', 'left', 44)
+      text(f.dest, -8, y, 11, white)
       text(
         f.net <= 0 ? 'Paused' : f.dep < 2 ? 'Taxi' : f.eta < 0 && f.pax ? 'Boarding' : Math.ceil(f.dep) + 's',
-        160,
-        y - 2,
+        72,
+        y,
         11,
-        f.net <= 0 ? coral : '#73f9dd',
+        f.net <= 0 ? '#ffac91' : '#8df1d9',
         'right',
       )
     })
-    hit(91, 310 + height / 2, 160, height, () => go(roster.length ? 'routes' : 'market'), 2)
-    dot(212, 330, 19, midnight)
-    dot(212, 330, 16, white)
-    for (let i = 0; i < 12; i++)
-      dot(212 + 13 * Math.cos((i * Math.PI) / 6), 330 + 13 * Math.sin((i * Math.PI) / 6), 1, midnight)
-    line(212, 330, 206, 324, midnight, 2)
-    line(212, 330, 221, 327, midnight, 2)
-    line(212, 330, 212 + 13 * Math.sin(t / 10), 330 - 13 * Math.cos(t / 10), coral, 1.6)
-    hit(212, 330, 42, 42, () => go('routes'))
+    end()
+    hit(board, 308 + height / 2, 164, height, () => go(roster.length ? 'routes' : 'market'), 2)
+    const waiting = story && !story.aboard && story.path[story.leg] === 'SFO'
+    if (waiting) {
+      // Swap the clock for the passenger sign. Even on a narrow screen the
+      // entire case and name fit between the board and the gate agent.
+      storyMark(234, 331)
+    } else {
+      const clock = 210
+      dot(clock, 328, 17, '#4b7691')
+      dot(clock, 328, 15, white)
+      for (let i = 0; i < 4; i++)
+        dot(clock + 12 * Math.cos((i * Math.PI) / 2), 328 + 12 * Math.sin((i * Math.PI) / 2), 1, midnight)
+      line(clock, 328, clock - 6, 322, midnight, 2)
+      line(clock, 328, clock + 9, 325, midnight, 2)
+      line(clock, 328, clock + 12 * Math.sin(t / 10), 328 - 12 * Math.cos(t / 10), coral, 1.5)
+      hit(clock, 328, 42, 42, () => go('routes'))
+    }
     const boarding = gate && gate.eta < 0 && gate.pax && gate.dep > 1
-    const door = boarding ? 4 : 32
-    for (let j = 0; j < 2; j++) {
-      const a = j ? 368 - door : 302
-      box(a, 337, door, 67, '#7bc2d5')
-      line(a, 398, a + door, 358, '#ffffec66', 4)
+    const door = boarding ? 4 : 33
+    place(doorX, 0)
+    for (const a of [-33, 33 - door]) {
+      rect(a, 333, door, 70, '#81bdd1')
+      line(a, 398, a + door, 358, '#ffffec55', 3)
     }
-    if (gate) plaque(335, 350, 60, gate.dest, midnight, white, 13)
-    hit(333, 357, 101, 97, l.intl ? build('intl') : gate ? openPlane(gate.p.id) : () => go('market'))
-    worker(274, 402, -0.85)
-    box(249, 384, 48, 19, '#2361a7')
-    box(247, 379, 52, 7, white)
-    text('SFO', 273, 398, 12, white)
-    if (s.desks?.SFO?.gate) plaque(259, 326, 43, 'VIP', gold, ink, 11)
-    if (s.port?.team.length) {
-      plaque(261, 326, 45, `★ ${s.port.team.length}`, gold, ink, 12)
-      hit(261, 326, 45, 27, crew, 4)
-    }
-    // Queue to the focused plane, coalescing on approach, dispersing at
-    // boarding. Only passengers on real passenger routes appear here.
-    if (gate?.pax && gate.eta < 13) {
-      const count = Math.min(8, 2 + Math.floor(Math.sqrt(gate.pax / 14)))
-      for (let i = count - 1; i >= 0; i--) {
-        const duration = gate.turn - 1.5,
-          join = clamp(1 - (gate.eta + 1.25 * i) / 12),
-          leave = clamp(((duration - gate.dep) / duration) * (count + 2) - i)
-        if (leave >= 1 || join === 0) continue
-        const x = (284 - i * 36) * join - 30 * (1 - join) + leave * (62 + 36 * i)
-        traveler(x, 423 - 15 * leave, 0.89, i, join < 1 || leave > 0, i % 2 === 0, gate.p.id)
-      }
-    }
-    if (cross) {
-      plaque(62, 419, 104, `↗ ${cross} connecting`, '#007a79', white, 11)
-      hit(62, 419, 110, 24, links, 4)
-    }
-    if (story && !story.aboard && story.path[story.leg] === 'SFO') {
+    const gateName = l.intl ? 'B' + l.intl : 'A' + (s.hubs.SFO || 1)
+    rect(-48, 309, 96, 27, midnight, 6)
+    rect(-48, 309, 37, 27, gold, [6, 0, 0, 6])
+    text(gateName, -30, l.intl ? 323 : 327, 15, ink)
+    text(gate?.dest ?? 'Gate', 18, 327, 15, white)
+    if (l.intl) text('INTL', -30, 332, 8, ink)
+    end()
+    hit(doorX, 357, 96, 97, l.intl ? build('intl') : gate ? openPlane(gate.p.id) : () => go('market'))
+    const desk = doorX - 70
+    worker(desk, 398, -0.78)
+    rect(desk - 24, 379, 48, 23, '#3673a6', 3)
+    rect(desk - 26, 377, 52, 5, white, 2)
+    if (s.port?.team.length) text(`★ ${s.port.team.length}`, desk, 396, 11, gold)
+    else if (s.desks?.SFO?.gate) text('VIP', desk, 396, 11, gold)
+    hit(desk, 391, 48, 24, crew, 3)
+    // Keep a whole lane for the named traveler and their case at handoff.
+    // In a normal boarding queue everyone moves together, one case apart.
+    if (waiting) {
       const i = story.index,
         move = clamp(1 - story.takeoff / 5),
-        x = 161 + 168 * move
-      person(x, 430, 1, i + 1, { ...cast[i], ...complexion(i) }, t, move > 0, false, true, i)
-      storyMark(Math.max(220, x), 365)
-      hit(x - 9, 401, 63, 58, stories, 5)
-    }
-    // Shop floor. Loose through traffic mixes with people who actually
-    // slow down to order, leave with coffee, or linger in front of a display.
-    const shops = ['cafe', 'gift', 'vip']
-    for (let i = 0; i < 3; i++) {
-      const key = shops[i],
-        v = l[key],
-        center = 65 + 130 * i
-      hit(center, 500, 116, 95, build(key))
-      if (v) {
-        if (i === 2) {
-          if (pax) traveler(center - 13, 536, -0.85, 15)
-        } else {
-          worker(center, 527, 0.8, i + 1)
-          box(center - 12, 509, 24, 26, i === 1 ? '#e43f51' : '#ac5d31')
-          rect(center - 14, 509, 28, 6, '#fff6dc')
-          for (let j = 0; j < v; j++) dot(center + (j - (v - 1) * 0.5) * 9, 526, 3, gold)
-        }
-        if (!i) {
-          for (let j = 0; j < 2; j++)
-            line(30 + j * 8, 501, 31 + j * 8 + 2 * Math.sin(5 * t), 491 + Math.cos(t * 3), '#fff9', 2)
-        }
-      } else badge(center + 35, 464, '+')
-    }
-    for (let i = 0; i < crowd; i++) {
-      const u = cycle(t + (i * 23) / crowd, 23),
-        shop = i % 3,
-        x = 65 + shop * 130,
-        wait = l[shops[shop]] && u > 9 && u < 14,
-        dir = i % 2 && l[shops[shop]] ? -1 : 1
-      const pos = l[shops[shop]]
-        ? x + dir * (u < 9 ? u - 9 : u > 14 ? u - 14 : 0) * 49
-        : 195 + (dir * (u - 11.5) * (w + 94)) / 23
-      if (pos < left - 45 || pos > left + w + 45) continue
-      const k = dir * (0.86 + (i % 3) * 0.06),
-        y = wait ? 549 : 555 + (i % 2) * 11
-      traveler(pos, y, k, 8 + i, !wait, !wait && i % 3 !== 0, active[i % active.length]?.p.id)
-      if (shop === 0 && l.cafe && u >= 14) {
-        box(pos + 12 * dir, y - 21, 9, 10, sea)
-        box(pos + 12 * dir, y - 22, 11, 3, white)
-      }
-      if (u > 9 && u < 13 && !l[shops[shop]]) {
-        const by = y - 66,
-          idx = cycle(8 + i, 16)
-        box(pos - 15, by - 10, 30, 18, white, 8)
-        dot(pos + 3, by + 9, 3, white)
-        for (let j = -1; j <= 1; j++) dot(pos + j * 6, by - 1 + Math.sin(t * 7 + j), 1.9, '#145fea')
-        hit(
-          pos,
-          by,
-          32,
-          22,
-          () => go('traveler', { id: idx, m: active[i % active.length]?.p.id, code: 'SFO' }),
-          4,
+        x = 217 + (doorX - 217) * move
+      person(x, 429, 1, i + 1, { ...cast[i], ...complexion(i) }, t, move > 0, false, true, i)
+      hit(x - 9, 400, 63, 58, stories, 5)
+    } else if (gate?.pax && gate.eta < 13) {
+      const count = Math.min(3 + Math.floor(spread / 65), 1 + Math.ceil(Math.sqrt(gate.pax / 36))),
+        join = clamp(1 - gate.eta / 13),
+        leave = clamp(1 - (gate.dep - 1) / (gate.turn - 1)),
+        head = left - 30 + (doorX - 80 - left) * join + (110 + (count - 1) * 54) * leave
+      for (let i = 0; i < count; i++) {
+        const x = head - i * 54
+        if (x < left - 30 || x > doorX) continue
+        traveler(
+          x,
+          426 - 13 * clamp((x - doorX + 50) / 50),
+          0.84,
+          i,
+          join < 1 || leave > 0,
+          i % 2 === 0,
+          gate.p.id,
         )
       }
-    }
-    if (!gate || gate.eta >= 13 || w > 490)
-      for (let i = 0; i < Math.min(crowd, 5); i++) {
-        const x = left + cycle(t * 26 + 143 + (i * (w + 130)) / 4, w + 130) - 65
-        if (x > 260 && x < 394) continue
-        traveler(x, 427, 0.91, 4 + i, true, i % 2 === 0, active[i % active.length]?.p.id)
-      }
-    if (cross) {
-      const x = left + w + 40 - cycle(46 * t, w + 90)
-      traveler(x, 564, -0.97, 14, true, true)
-      badge(x, 502, '↗')
-      hit(x, 502, 32, 26, links, 5)
-    }
-    // Baggage belt and arrivals level
-    const luggage = Math.min(19, Math.ceil(crowd * 1.85) + Math.min(4, flights.length)),
-      belt = l.bags
-    box(left, 635, w, 28, midnight)
-    for (let i = 0; i <= w / 17 + 1; i++)
-      rect(left - 17 + cycle(t * (19 + 6 * belt), 17) + i * 17, 638, 15, 12, '#5e839e', 3)
-    for (let i = 0; i < luggage; i++) {
-      const x = left - 18 + cycle(t * (19 + belt * 6) + ((w + 36) * (i + 0.5)) / luggage, w + 36)
-      if (pax) bag(x, 643, people[i % 16].bag, 1.1)
-      else box(x - 9, 624, 19, 18, '#eca53c')
-    }
-    box(left, 651, w, 9, belt ? gold : '#8094a9')
-    if (belt) {
-      for (let i = 0; i < belt; i++) {
-        const x = 280 + 34 * i
-        box(x - 12, 598, 27, 55, '#154c77')
-        rect(x - 8, 607, 19, 11, '#56ecca')
-        line(x - 10, 631, x + 12, 631, '#ff5858', 2)
+    } else {
+      const count = Math.min(crowd, 1 + Math.floor(w / 275))
+      for (let i = 0; i < count; i++) {
+        const x = left - 40 + cycle(t * 22 + 143 + (i * (w + 80)) / count, w + 80)
+        if (Math.abs(x - desk) > 33)
+          traveler(x, 426, 0.84, 4 + i, true, i % 2 === 0, active[i % active.length].p.id)
       }
     }
-    hit(195, 642, w, 58, build('bags'))
-    plaque(82, 604, 125, belt ? 'BAGGAGE  ·  ' + belt : 'BAGGAGE CLAIM', gold, ink, 12)
-    hit(82, 605, 125, 33, build('bags'))
+    // The strolling lane sits below the shopkeepers, not through their faces.
+    const stops: number[] = []
+    for (const [i, key] of shops.entries()) {
+      const v = l[key],
+        center = layout.shops[i]
+      hit(center, 495, 116, 91, build(key))
+      if (v) {
+        stops.push(center + 15)
+        if (i === 2) {
+          if (pax) traveler(center - 17, 531, -0.78, 15)
+        } else {
+          worker(center - 17, 520, 0.73, i + 1)
+          place(center, 0)
+          counter(i ? '#cf5450' : '#a9613d', v)
+          if (!i)
+            for (let j = 0; j < 2; j++)
+              line(21 + j * 5, 495, 22 + j * 5 + Math.sin(t * 4), 490 + Math.cos(t * 3), '#fffa', 1.5)
+          end()
+        }
+      } else {
+        dot(center + 35, 464, 12, white)
+        dot(center + 35, 464, 10, '#1762ee')
+        text('+', center + 35, 469, 17, white)
+      }
+    }
+    const shoppers = concourseTraffic(w, crowd, stops, t)
+    for (const [i, { x, walking }] of shoppers.entries()) {
+      const y = 560 + (i % 2) * 5
+      traveler(
+        x,
+        y,
+        0.83 + (i % 3) * 0.035,
+        8 + i,
+        walking,
+        walking && i % 2 === 0,
+        active[i % active.length].p.id,
+      )
+      if (l.cafe && x >= layout.shops[0] + 15 && x < layout.shops[0] + 88) {
+        rect(x + 7, y - 21, 8, 10, sea, 2)
+        rect(x + 6, y - 22, 10, 3, white, 2)
+      }
+    }
+    // A single transfer sign owns the live count, out of the walking lane.
+    const belt = l.bags
+    plaque(claim, 602, 119, belt ? `Baggage · ${belt}` : 'Baggage claim', midnight, white, 12)
+    hit(claim, 602, 119, 32, build('bags'))
     if (cross || l.ops) {
-      plaque(214, 604, 109, 'TRANSFERS  →', '#006f76', white, 12)
-      hit(214, 603, 109, 34, links, 4)
+      plaque(transfers, 602, 141, cross ? `${cross} connecting  →` : 'Transfers  →', '#087d7f', white, 12)
+      hit(transfers, 602, 141, 32, links, 4)
     }
-    worker(350, 675, -1.12, 3)
-    if (pax && crowd > 2) traveler(82 + Math.sin(t * 0.4) * 63, 676, -1.07, 7, true, true, active[0].p.id)
-    if (pax && crowd > 4) traveler(215, 677, 1.1, 6, false, false, active[1]?.p.id)
-    // Earned decorations above the lamp rail. Rare stowaway on the belt.
+    rect(left, 642, w, 16, '#3d607c')
+    rect(left, 642, w, 5, '#7393a6')
+    rect(left, 657, w, 3, belt ? '#f1c369' : '#90a8b4')
+    // Clumps of different sizes with empty belt between them. A rare cat
+    // occupies a case slot instead of traveling through somebody's bag.
+    const luggage = Math.min(Math.floor(w / 96), crowd + Math.min(3, flights.length))
+    for (let i = 0; i < luggage; i++) {
+      const x =
+        left -
+        20 +
+        cycle(t * (19 + 6 * belt) + ((w + 40) * (i + 0.5 + 0.31 * Math.sin(4 * i))) / luggage, w + 40)
+      if (i === 0 && cycle(t, 96) < 15) {
+        place(x, 644, 0.93)
+        dot(0, -6, 11, '#f3a841', 7)
+        dot(-7, -15, 7, '#f3a841')
+        path('M-14-15V-26L-8-21L-2-26V-15', '#f3a841')
+        dot(-10, -16, 1, ink)
+        dot(-4, -16, 1, ink)
+        path('M8-5Q18-6 15-19', '#f3a841', 4)
+        end()
+      } else if (pax) bag(x, 644, people[i % 16].bag, 1)
+      else box(x - 9, 625, 19, 18, '#eca53c')
+    }
+    hit(195, 642, w, 49, build('bags'))
+    worker(350 + spread * 1.5, 671, -0.92, 3)
+    if (pax && crowd > 1)
+      traveler(claim + Math.sin(t * 0.32) * (65 + spread), 671, -0.91, 7, true, true, active[0].p.id)
+    // Earned pennants are a single detail along the concourse ceiling.
     s.story?.tickets.slice(-10).forEach(({ index }, i) => {
-      const x = 18 + i * 14
-      path(`M${x} 433h12v16l-6-4-6 4`, cast[index].bag)
+      const x = 18 + i * 11 - spread
+      path(`M${x} 432h9v12l-4.5-3-4.5 3`, cast[index].bag)
     })
-    if (cycle(t, 96) < 15) {
-      place(390 - cycle(t, 96) * 28, 642)
-      dot(0, -6, 11, '#f3a841', 7)
-      dot(-7, -15, 7, '#f3a841')
-      path('M-14-15V-26L-8-21L-2-26V-15', '#f3a841')
-      dot(-10, -16, 1, ink)
-      dot(-4, -16, 1, ink)
-      path('M8-5Q18-6 15-19', '#f3a841', 4)
-      end()
+    if (l.wing) {
+      for (let i = 0; i < l.wing; i++) {
+        const x = 362 + spread - i * 12
+        path(`M${x} 432h10v12l-5-3-5 3`, i % 2 ? gold : '#287fd4')
+      }
+      hit(doorX + 13, 438, 57, 20, () => go('build'))
     }
-    const cars = Math.min(Math.floor(w / 110), 1 + crowd)
+    // Keep the curb clear around the story and crew controls. On short
+    // screens there is only room for traffic at the edges of the scene.
+    const fullLane = top + h - 727 >= 59 / scale
+    const cars = fullLane ? 1 : Math.min(Math.floor(w / 400), 1 + crowd)
     for (let i = 0; i < cars; i++) {
-      const x = left + w + 58 - cycle(65 * t + ((w + 116) * i) / cars, w + 116)
-      cab(x, 738, -0.88, [gold, white, coral][i % 3])
+      const x = left + w + 58 - cycle(39 * t + ((w + 116) * i) / cars, w + 116)
+      const opacity = fullLane ? 1 : clamp((Math.abs(x - 195) - 230 / scale - 42) / 60)
+      if (!opacity) continue
+      c.globalAlpha = opacity
+      cab(x, 727, -0.7, i % 2 ? white : gold)
+      c.globalAlpha = 1
+      if (opacity < 0.5) continue
       hit(
         x,
-        716,
-        82,
-        38,
+        712,
+        78,
+        36,
         pax ? () => go('traveler', { id: (i + 12) % 16, code: 'SFO' }) : () => go('airport', { code: 'SFO' }),
       )
     }

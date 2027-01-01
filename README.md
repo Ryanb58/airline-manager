@@ -65,6 +65,7 @@ npx playwright install chromium
 # Start production server in a separate terminal, then:
 npm run living
 npm run campus
+node --import tsx tests/airport-clarity.mjs
 npm run qa
 npm run session
 node tests/workflows.mjs
@@ -86,7 +87,7 @@ To retest the postcard route chain, valid and invalid import, bulk automation, t
 
 - **Design:** [Game design](docs/planning/GAME_DESIGN.md), [economy](docs/planning/ECONOMY.md), and [decisions](docs/planning/DECISIONS.md)
 - **Roadmaps:** [Gameplay progression](docs/planning/FUN_ROADMAP.md) and [prioritized follow-up](docs/planning/ROADMAP.md)
-- **Testing:** [Playtest log](docs/planning/PLAYTEST.md) and [airport stories checklist](docs/planning/GAUNTLET.md)
+- **Testing:** [Playtest log](docs/planning/PLAYTEST.md), [airport stories checklist](docs/planning/GAUNTLET.md) and [airport clarity gauntlet](docs/planning/AIRPORT_CLARITY.md)
 
 ## License
 

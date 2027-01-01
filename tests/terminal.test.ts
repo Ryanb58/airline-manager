@@ -1,6 +1,36 @@
 import { it, expect } from 'vitest'
 import { fresh, stats, advance } from '../src/engine'
 import { movements } from '../src/terminalShow'
+import { concourseTraffic, terminalLayout } from '../src/terminalLayout'
+
+it('spreads built lots on the exposed concourse without losing the outer tap targets', () => {
+  for (const width of [390, 417, 555, 822, 1058, 1184]) {
+    const { shops, board, gate, campus, tower } = terminalLayout(width)
+    const left = 195 - width / 2
+    expect(shops[0] - 58).toBeGreaterThanOrEqual(left)
+    expect(shops[2] + 58).toBeLessThanOrEqual(left + width)
+    expect(Math.min(campus[0], tower) - 22).toBeGreaterThanOrEqual(left)
+    expect(campus[7] + 22).toBeLessThanOrEqual(left + width)
+    expect(board + 82).toBeLessThan(182) // case and name occupy 182–277
+    expect(gate - 48).toBeGreaterThan(277)
+  }
+})
+
+it('keeps space between travelers and cases even while someone stops to shop', () => {
+  for (const width of [390, 417, 555, 822, 1058, 1184]) {
+    const { shops } = terminalLayout(width)
+    for (let mask = 0; mask < 8; mask++) {
+      const stops = shops.filter((_, i) => mask & (1 << i)).map((x) => x + 15)
+      let minGap = Infinity
+      for (let t = 0; t < 60; t += 0.25) {
+        const people = concourseTraffic(width, 9, stops, t).sort((a, b) => a.x - b.x)
+        for (let i = 1; i < people.length; i++) minGap = Math.min(minGap, people[i].x - people[i - 1].x)
+      }
+      expect(minGap).toBeGreaterThanOrEqual(75.99)
+    }
+  }
+  expect(concourseTraffic(390, 0, [], 0)).toEqual([])
+})
 
 it('departure board uses actual airborne and turn seconds, even with a connecting inbound', () => {
   const s = fresh(),

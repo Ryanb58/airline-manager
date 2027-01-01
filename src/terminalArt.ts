@@ -1,3 +1,5 @@
+import { campusHeight, campusKeys, shops, type terminalLayout } from './terminalLayout'
+
 // Coordinates in the cross section, in points. The airport extends past both
 // edges of the drawing. Daylight, furniture and buildings are a cached layer.
 export type Campus = Record<string, number>
@@ -11,7 +13,7 @@ export const ink = '#172f50',
 export const cycle = (x: number, n: number) => ((x % n) + n) % n
 export const clamp = (x: number) => Math.max(0, Math.min(1, x))
 export function brushes(c: CanvasRenderingContext2D) {
-  const rect = (x: number, y: number, w: number, h: number, color: Paint, r = 0) => {
+  const rect = (x: number, y: number, w: number, h: number, color: Paint, r: number | number[] = 0) => {
     c.fillStyle = color
     if (!r) c.fillRect(x, y, w, h)
     else {
@@ -93,53 +95,44 @@ export function brushes(c: CanvasRenderingContext2D) {
   const plant = (x: number, y: number, k = 1) => {
     place(x, y, k)
     shadow(0, 0, 18)
-    for (let j = 0; j < 9; j++) {
-      place(0, -17, 0.8 + (j % 3) * 0.13)
-      c.rotate((j - 4) * 0.29)
-      path('M0 1Q-13-12 1-33Q12-9 0 1', ['#005b68', '#11826a', '#7ac958', '#15a974'][j % 4])
-      line(0, 0, 1, -26, '#f0ffc85e')
+    for (let j = 0; j < 5; j++) {
+      place(0, -14, 0.78 + (j % 3) * 0.15)
+      c.rotate((j - 2) * 0.49)
+      path('M0 1Q-15-12 1-35Q14-9 0 1', ['#378989', '#4aab8f', '#72c68c'][j % 3])
+      line(0, 0, 1, -24, '#f0ffc875')
       end()
     }
     box(-10, -19, 20, 19, grad(-18, 17, '#f9f3df', '#c1cad6'), 5)
     box(-12, -21, 24, 5, white)
     end()
   }
-  const bench = (x: number, y: number, count: number, tone = '#447fba') => {
+  const bench = (x: number, y: number, count: number, tone = '#6199bd') => {
     place(x, y)
     shadow(count * 12, 0, count * 13, 3)
-    rect(0, -9, count * 24, 4, midnight)
+    rect(0, -9, count * 24, 3, '#507b97')
     for (let i = 0; i < count; i++) {
       const a = i * 24
       box(a + 2, -27, 21, 17, tone, 4)
       box(a + 2, -13, 22, 6, tone)
-      rect(a, -17, 3, 10, '#7694af')
-      rect(a + 4, -7, 3, 7, ink)
+      if (i === 0 || i === count - 1) rect(a + 10, -7, 3, 7, '#507b97')
     }
     end()
   }
   function skyline() {
-    for (let i = -20; i <= 20; i++) {
-      const h = 14 + cycle(i * 51, 17) + cycle(i * 89, 15)
-      const x = 321 + i * 12
-      rect(x, 132 - h, 13, h, '#94c6da')
-      rect(x, 133 - h, 5, h, '#bae4e8')
-    }
-    for (let i = 0; i < 10; i++) {
-      const h = 13 + ((7 * i) % 19),
-        x = 244 + i * 17
-      rect(x, 131 - h, 15, h, '#5697b9')
-      rect(x, 131 - h, 8, h, '#7fb3cc')
-      for (let j = 4; j < h; j += 5) rect(x + 1, 130 - h + j, 12, 1, '#dbeedf91')
+    for (let i = 0; i < 13; i++) {
+      const h = 8 + ((7 * i) % 19),
+        x = 209 + i * 17
+      rect(x, 131 - h, 18, h, '#78b1c7')
+      rect(x, 131 - h, 7, h, '#a0cdd9')
     }
     path('M270 134L280 76L289 134M311 133Q311 66 321 66Q331 66 331 134', '#6aa5c7')
     path('M270 134L280 76L279 134M311 133Q311 66 321 66L319 133', '#b2dce6')
-    for (let i = 76; i < 122; i += 4) rect(314, i, 13, 1, '#fff6')
   }
   function bridge() {
     path('M-50 115Q10 110 48 70Q93 145 154 84Q176 111 243 119', '#d45346', 2)
     path('M-50 115Q10 111 59 71Q104 143 161 84Q178 111 245 119', '#ec8062', 1.4)
-    for (let i = 0; i < 19; i++) {
-      const t = i / 19
+    for (let i = 0; i < 10; i++) {
+      const t = i / 10
       line(48 + 106 * t, 70 + 150 * t * (1 - t) + 14 * t, 48 + 106 * t, 119, '#b85b51', 0.8)
     }
     for (const [x, y, k] of [
@@ -169,7 +162,7 @@ export function brushes(c: CanvasRenderingContext2D) {
           y + (j * h) / rows,
           w / cols - 2,
           h / rows - 2,
-          (i + 3 * j) % 7 === 0 ? '#ffdb73' : '#2e6693',
+          (i + 3 * j) % 7 === 0 ? '#ffe8a4' : '#6094b1',
           1,
         )
   }
@@ -188,13 +181,16 @@ export function brushes(c: CanvasRenderingContext2D) {
     box(23, 94, 30, 4, '#ec644e')
     rect(36, 100, 3, 58, '#315b87')
   }
-  function campus(l: Campus) {
-    for (let i = 0; i < 8; i++) {
-      const key = ['cargo', 'museum', 'hangar', 'academy', 'lab', 'ops', 'hotel', 'tower'][i],
+  function campus(l: Campus, { campus: centers, spread }: ReturnType<typeof terminalLayout>) {
+    // Eight tiny nameplates read as a second departures board on phones.
+    // Use the buildings' silhouettes and emblems when the two banks meet.
+    const compact = spread < 85 && campusKeys.filter((key) => l[key]).length > 3
+    for (let i = 0; i < campusKeys.length; i++) {
+      const key = campusKeys[i],
         v = l[key]
       if (!v) continue
-      const x = 18 + i * 46,
-        h = [25, 28, 30, 32, 27, 37, 48, 72][i] + 6 * v,
+      const x = centers[i] - 21,
+        h = campusHeight(i, v),
         y = 171 - h
       place(x, y)
       const tone = ['#ffb637', '#ec7851', '#328bda', '#34769f', '#19b9ab', '#1762ee', '#eb6953', gold][i]
@@ -214,10 +210,10 @@ export function brushes(c: CanvasRenderingContext2D) {
       }
       box(0, 2, 42, h - 2, '#edf5ed')
       rect(34, 4, 8, h - 5, '#a2bfcd')
-      box(-1, 0, 44, 5, tone)
-      if (i >= 3) windows(3, 6, 37, h - 8, 4, Math.floor((h - 6) / 8))
+      rect(0, 0, 42, 4, tone, 2)
+      if (i >= 3) windows(4, 17, 36, h - 18, 2, Math.ceil((h - 18) / 10))
       else {
-        rect(3, 10, 35, h - 10, '#26476e')
+        rect(3, 10, 35, h - 10, compact ? '#426987' : '#26476e')
         for (let j = 0; j < 3; j++) rect(4, 9 + j * 3, 33, 2, '#7cb2c4')
       }
       if (i === 0)
@@ -227,255 +223,202 @@ export function brushes(c: CanvasRenderingContext2D) {
         dot(20, h - 10, 5, coral)
         dot(20, h - 11, 2, white)
       }
-      rect(1, 4, 40, 10, ink, 2)
-      text(['CARGO', 'MUSEUM', 'TECH', 'PILOTS', 'R & D', 'OPS', 'HOTEL', 'HQ'][i], 21, 12, 8, white)
+      if (!compact) {
+        rect(0, 4, 42, 11, '#335777', 2)
+        text(['CARGO', 'MUSEUM', 'TECH', 'PILOTS', 'R & D', 'OPS', 'HOTEL', 'HQ'][i], 21, 12, 8, white)
+      } else if (i === 2) {
+        path('M9 31L18 26V21Q21 15 24 21V26L33 31V33L21 30L9 33Z', white)
+      } else if (i === 3) {
+        path('M6 7H36L30 12H12Z', '#5883a1')
+        dot(21, 10, 5, gold)
+      } else if (i === 5) {
+        rect(4, 6, 34, 8, '#5987a7', 3)
+        line(30, 0, 30, -10, '#537e9d', 2)
+        dot(30, -10, 2, coral)
+      } else if (i >= 4) {
+        text(i === 6 ? 'HOTEL' : i === 7 ? 'HQ' : 'R&D', 21, 13, 8, '#355777')
+      }
       end()
     }
   }
-  function marquee(x: number, y: number, w: number, color: string) {
-    for (let i = 0; i < 10; i++) {
-      const a = x + (i * w) / 10
-      rect(a, y, w / 10 + 0.3, 16, i % 2 ? white : color)
-      dot(a + w / 20, y + 15, w / 20, i % 2 ? '#f3e5d1' : color, 5)
-      rect(a, y + 8, w / 10, 5, '#44214d13')
-    }
+  function counter(tone: string, v: number) {
+    shadow(0, 535, 51)
+    rect(-47, 510, 94, 25, tone, 4)
+    rect(-47, 511, 94, 21, '#ffffff20', 4)
+    rect(-49, 507, 98, 6, '#fff6df', 3)
+    for (let j = 0; j < v; j++) dot((j - (v - 1) / 2) * 9, 523, 2.6, gold)
   }
-  function counter(x: number, y: number, col: string, v: number) {
-    place(x, y)
-    shadow(0, 1, 52)
-    box(-45, -26, 90, 26, col)
-    for (let i = -40; i < 40; i += 7) rect(i, -24, 2, 24, '#06153924')
-    box(-49, -29, 98, 6, '#fff4d2')
-    box(24, -40, 18, 11, midnight)
-    rect(27, -38, 12, 4, '#59e2de')
-    for (let i = 0; i < v; i++) dot(i * 9 - (v - 1) * 4, -13, 3, gold)
-    end()
-  }
-  function shop(i: number, v: number, l: Campus) {
-    const center = 65 + i * 130
+  function shop(center: number, i: number, v: number) {
     place(center, 0)
     if (!v) {
+      // An undeveloped bay is still part of the waiting lounge.
       if (i === 1) {
-        // mural
-        box(-45, 466, 90, 51, '#fff8e5')
-        rect(-42, 469, 84, 45, grad(469, 45, '#138bbd', '#53c8d8', '#ffdc84'))
-        dot(23, 482, 10, gold)
-        path('M-42 507Q-19 478 0 499T42 497V514H-42', '#018183')
-        path('M-42 507Q-18 492 0 505T42 502V514H-42', '#185480')
-        text('F L Y', -18, 484, 13, white)
-        text('CALIFORNIA', 0, 511, 7, white)
-        bench(-47, 541, 4)
+        rect(-44, 459, 88, 54, white, 4)
+        rect(-41, 462, 82, 48, grad(462, 48, '#4097bd', '#62cacc', '#ffdc84'), 2)
+        dot(20, 481, 10, '#ffdd8c')
+        path('M-41 503Q-19 474 0 495T41 493V510H-41', '#168e94')
+        path('M-41 506Q-18 488 0 501T41 498V510H-41', '#2e6a8c')
+        text('F L Y', -19, 481, 12, white)
+        bench(-36, 538, 3)
       } else if (!i) {
-        box(-32, 473, 46, 67, '#eb6351', 4)
-        rect(-28, 478, 28, 43, ink)
-        for (let j = 0; j < 4; j++)
-          for (let a = 0; a < 4; a++)
-            box(-26 + a * 6, 480 + j * 10, 4, 8, [gold, coral, '#15bbb6', white][(a + j) % 4])
-        rect(4, 488, 7, 7, ink)
-        box(-22, 526, 24, 8, ink)
-        plant(35, 542)
+        box(-37, 470, 46, 67, '#ed7a61', 5)
+        rect(-32, 476, 28, 40, '#804357', 3)
+        for (let j = 0; j < 3; j++)
+          for (let a = 0; a < 3; a++)
+            rect(-29 + a * 8, 480 + j * 12, 5, 8, [gold, '#75d1bf', white][(a + j) % 3], 2)
+        rect(0, 488, 5, 7, ink)
+        rect(-30, 524, 26, 7, midnight, 3)
+        plant(30, 538, 0.9)
       } else {
-        bench(-35, 541, 3)
-        plant(44, 540)
-        box(-29, 473, 58, 30, ink)
-        text('LOUNGE', 0, 486, 10, white)
-        text('site available', 0, 496, 7, gold)
+        bench(-49, 538, 3, '#67aca8')
+        plant(37, 539, 1.15)
+        text('Lounge', -14, 489, 13, '#647b8a')
       }
     } else {
-      const tone = [sea, '#ee5d56', '#804692'][i]
-      rect(-59, 447, 118, 88, ['#be743e', '#f9b864', '#3b487d'][i])
-      rect(-59, 465, 118, 70, '#2319403c')
-      if (i !== 2) marquee(-59, 447, 118, tone)
-      else {
-        for (let j = -55; j < 59; j += 8) rect(j, 447, 3, 84, '#48355f')
-        dot(0, 462, 39, '#ffc63e1a')
-      }
-      box(-44, 452, 88, 23, i === 2 ? '#3b285a' : tone, 7)
-      text(['FOG BELL', 'GIFTS', 'VIP CLUB'][i], 0, 468, 14, i === 2 ? gold : white)
-      if (!i) {
-        box(-49, 478, 44, 25, '#4c342e')
-        for (let j = 0; j < 3; j++) {
-          line(-44, 483 + j * 7, -25 + j * 3, 483 + j * 7, white, 1.5)
-          dot(-11, 483 + j * 7, 1.5, gold)
-        }
-        box(13, 481, 36, 21, coral)
-        rect(17, 491, 27, 10, midnight)
-        for (let j = 0; j < 2 + v; j++) box(15 + j * 7, 476, 6, 6, white)
-        counter(0, 539, '#ae6030', v)
-        for (let a = 0; a < v; a++) {
-          dot(-32 + 8 * a, 507, 5, white, 4)
-          rect(-36 + 8 * a, 502, 8, 4, white)
-        }
-      }
-      if (i === 1) {
-        for (let j = 0; j <= v; j++)
-          for (let a = 0; a < 2; a++) {
-            const x = 30 - a * 74,
-              y = 478 + 7 * j
-            rect(x, y + 6, 22, 3, '#924131')
-            for (let q = 0; q < 4; q++) box(x + q * 6, y, 5, 6, [sea, white, coral, '#2578c6'][(q + j) % 4])
-          }
-        counter(0, 539, '#e43f51', v)
-        for (let j = 0; j < 2 * v; j++) box(-43 + j * 8, 501 - (j % 2) * 3, 8, 10, [gold, sea][j % 2])
-      }
-      if (i === 2) {
-        bench(-45, 541, 3, '#aa77af')
-        plant(39, 540)
+      const tone = [sea, '#de5a55', '#56407a'][i]
+      rect(-54, 453, 108, 83, ['#a05736', '#ec9855', '#564174'][i], 9)
+      rect(-49, 460, 98, 73, ['#cc854d', '#ffcb85', '#42305f'][i], 6)
+      if (i === 0) {
+        // One striped awning is enough to distinguish the café from the gift shop.
+        for (let j = 0; j < 8; j++)
+          rect(-56 + 14 * j, 454, 14, 15, j % 2 ? '#fff5dc' : '#51b7a5', [0, 0, 7, 7])
+        rect(9, 484, 33, 22, '#b34638', 4)
+        rect(13, 491, 25, 12, midnight, 2)
+        rect(19, 496, 9, 7, white, 2)
+        for (let j = 0; j < v; j++) rect(11 + j * 10, 478, 8, 6, white, 2)
+      } else if (i === 1) {
         for (let j = 0; j < v; j++) {
-          line(-37 + j * 28, 477, -37 + j * 28, 492, gold)
-          dot(-37 + j * 28, 495, 4, '#fff2a7')
+          const x = 26 + (j % 2 ? 9 : -5),
+            y = 507 - 11 * j
+          rect(x - 10, y - 11, 21, 11, j % 2 ? '#e7545a' : '#219e96', 2)
+          rect(x - 2, y - 11, 4, 11, '#fff3cd')
+          line(x - 4, y - 15, x, y - 11, white, 3)
+          line(x + 4, y - 15, x, y - 11, white, 3)
+        }
+      } else {
+        bench(-38, 537, 2, '#bb83ae')
+        plant(31, 537, 0.86)
+        for (let j = 0; j < v; j++) {
+          line(12 + j * 13, 473, 12 + j * 13, 484, gold)
+          dot(12 + j * 13, 485, 4, '#fff2a7')
         }
       }
+      rect(-46, 451, 92, 23, tone, 7)
+      text(['FOG BELL', 'GIFTS', 'VIP CLUB'][i], 0, 467, 13, i === 2 ? '#ffe194' : white)
     }
-    if (!l.intl) rect(-65, 453, 3, 86, '#668cad49')
     end()
   }
   function floor(y: number, left: number, width: number) {
-    rect(left, y, width, 55, grad(y, 55, '#95b2c8', '#e5edf2', '#b8ccdb'))
-    for (let i = Math.floor(left / 30) * 30; i < left + width; i += 30)
-      line(i, y, i + (i - 195) * 0.12, y + 55, '#45799638')
-    for (let i = 3; i < 55; i += 12) rect(left, y + i, width, 1, '#4579962e')
+    rect(left, y, width, 56, grad(y, 56, '#b8cdd8', '#f0f5f4', '#d3e3ea'))
+    for (let i = Math.floor(left / 96) * 96; i < left + width; i += 96)
+      line(i, y, i + (i - 195) * 0.12, y + 55, '#4579961c')
   }
   function slab(y: number, left: number, w: number) {
-    rect(left, y, w, 18, grad(y, 18, '#eef3eb', '#7c9fbc', '#324e77', '#162f53'))
-    rect(left, y + 4, w, 3, '#46729b')
-    for (let i = Math.floor(left / 90) * 90; i < left + w; i += 90) box(i + 20, y + 11, 49, 4, '#fff4bb')
+    rect(left, y, w, 9, '#f8fbf6')
+    rect(left, y + 5, w, 6, '#6989a2')
+    rect(left, y + 11, w, 10, grad(y + 11, 10, '#27456f30', '#27456f00'))
   }
-  function scenery(l: Campus, left: number, w: number, top: number, h: number) {
-    // sky, foothills and the bay
-    rect(left, top, w, h, grad(-70, 220, '#319def', '#81ddff', '#fff5cb'))
-    dot(106, 69, 40, '#fff6c345')
-    dot(106, 69, 24, '#fffcd9')
-    for (let i = Math.floor(left / 390); i < 1 - left / 390; i++) {
-      place(i * 390, 0)
-      cloud(6, 88, 0.9)
-      cloud(248, 72, 0.68)
-      cloud(393, 67, 1.2)
-      if (i) cloud(132, 18, 1.3)
-      for (let j = 0; j < 2; j++) {
-        place(0, j * 12)
-        path('M-40 122Q27 56 98 108Q141 71 225 112Q286 75 338 91L420 101V145H-40', j ? '#67b6ae' : '#8ac5cc')
-        end()
-      }
+  function scenery(
+    l: Campus,
+    layout: ReturnType<typeof terminalLayout>,
+    left: number,
+    w: number,
+    top: number,
+    h: number,
+  ) {
+    const { spread, gate } = layout
+    // The bay recedes behind the runway. Leave open sky around the aircraft.
+    rect(left, top, w, h, grad(-75, 226, '#47adf3', '#9ee3fe', '#fff1cc'))
+    dot(150, 78, 38, '#fff6c33d')
+    dot(150, 78, 24, '#fffcd9')
+    for (let x = Math.floor(left / 780) * 780; x < left + w; x += 780) {
+      place(x, 0)
+      path('M0 116Q95 62 185 118Q280 77 396 108T585 104Q677 71 780 116V140H0', '#a3ced1')
+      path('M0 123Q100 76 206 133Q336 79 480 119Q590 76 780 123V140H0', '#82beba')
       end()
     }
-    rect(left, 130, w, 37, grad(130, 37, '#34b0c8', '#68e0df', '#219fc4'))
-    for (let i = 0; i < w / 4; i++)
-      rect(left + cycle(i * 151, w), 132 + (i % 27), (i % 13) + 1, 1, i % 3 ? '#fff7' : '#087d9e67')
+    rect(left, 130, w, 34, grad(130, 34, '#50b6cb', '#8fe3dc'))
+    for (let i = 0; i < w / 18; i++)
+      rect(left + cycle(i * 151, w), 134 + ((7 * i) % 21), (i % 16) + 5, 1, '#fff6')
+    c.globalAlpha = 0.78
     skyline()
+    place(39, 0)
     bridge()
-    rect(left, 161, w, 25, '#7ab460')
-    for (let i = 0; i < w / 6; i++) {
-      const x = left + i * 6
-      dot(x, 163, 7 + (i % 6), i % 2 ? '#459470' : '#398573')
-      dot(x, 159, 6, '#73bd72')
-    }
+    end()
+    c.globalAlpha = 1
+    rect(left, 158, w, 14, '#77b88b')
+    rect(left, 161, w, 11, '#9bcb93')
+    place(layout.tower, 170, 0.86)
+    c.translate(-38, -170)
     tower()
-    campus(l)
-    // runway, apron and service road
-    rect(left, 172, w, 126, grad(172, 120, '#bccdd8', '#d9e3e4', '#acbbd0'))
-    rect(left, 174, w, 18, '#63758f')
-    rect(left, 175, w, 1, white)
+    end()
+    campus(l, layout)
+    // A single runway and an open apron, with a stand line on either side.
+    rect(left, 172, w, 127, grad(172, 125, '#afc3d2', '#e0e9eb', '#c0d1de'))
+    rect(left, 173, w, 16, '#748ba4')
     rect(left, 189, w, 1, white)
-    for (let i = Math.floor(left / 60) * 60; i < left + w; i += 60) {
-      rect(i, 182, 28, 2, white)
-      dot(i, 191, 1.5, gold)
-      line(i, 196, i + (i - 195) * 0.26, 273, '#6a8ba548')
+    for (let i = Math.floor(left / 95) * 95; i < left + w; i += 95) {
+      rect(i, 180, 38, 2, '#f3f5f7')
+      dot(i, 190, 1.6, gold)
+      line(i, 193, i + (i - 195) * 0.22, 290, '#69859c23')
     }
-    for (let j = 0; j < 4; j++) rect(left, 201 + 19 * j, w, 1, '#69839e42')
-    path('M-20 201H95Q130 201 140 219L150 234Q162 251 198 251H410', gold, 3)
-    rect(278, 234, 3, 33, gold)
-    for (const [x, y] of [
-      [15, 250],
-      [359, 228],
-      [373, 256],
-      [78, 216],
-    ]) {
-      shadow(x, y, 6, 1.5)
-      path(`M${x - 4} ${y}l4 -12l4 12`, coral)
-      rect(x - 2, y - 6, 4, 3, white)
-      rect(x - 5, y - 1, 10, 2, ink)
-    }
-    rect(left, 273, w, 28, '#74849a')
-    rect(left, 271, w, 2, white)
-    for (let i = left; i < left + w; i += 34) rect(i, 282, 17, 2, white)
-    // Departure level
-    rect(left, 291, w, 300, grad(300, 210, '#2e84af', '#b5ecf3', '#f4f2de'))
-    floor(387, left, w)
-    floor(527, left, w)
-    for (let i = Math.floor(left / 50) * 50; i < left + w; i += 50) {
-      place(i, 0)
-      path('M0 306H17L-14 387H-31M25 306H31L0 387H-6', '#fff4')
-      rect(0, 303, 5, 85, '#4a7499')
-      rect(0, 303, 2, 85, white)
+    rect(left, 231, w, 1, '#69859c21')
+    for (const dir of [-1, 1]) {
+      place(195, 0, dir, 1)
+      path('M86 240H137Q163 240 172 229L184 214Q192 204 217 204H365', '#f4c463', 2.5)
+      rect(123, 232, 2.5, 16, '#f4c463')
       end()
     }
-    rect(left, 363, w, 3, '#7ea6bd')
-    rect(left, 387, w, 4, '#7293b1')
-    slab(290, left, w)
-    slab(433, left, w)
-    for (let i = Math.floor(left / 130); i < Math.ceil((left + w) / 130); i++) {
-      if (i < 0 || i > 2) {
-        const x = i * 130
-        bench(x + 10, 402, 3)
-        plant(x + 101, 403)
-        bench(x + 25, 545, 4, '#328e8a')
-        plant(x + 12, 546)
-        if (i % 2) {
-          box(x + 29, 466, 76, 44, midnight)
-          rect(x + 32, 469, 70, 38, grad(469, 38, '#ffae68', '#ffed91'))
-          dot(x + 82, 481, 8, white)
-          place(x + 32, 469)
-          path('M0 32L16 17L28 31L40 15L64 38H0', '#008580')
-          path('M14 38L44 28L46 32L70 26V38', ink)
-          end()
-        } else {
-          box(x + 28, 468, 85, 23, midnight)
-          text('ARRIVALS', x + 70, 484, 12, gold)
-          line(x + 50, 307, x + 50, 321, ink, 3)
-          box(x + 14, 318, 74, 25, gold)
-          text('S F O', x + 50, 335, 16, ink)
-        }
+    // One continuous glass wall. Concentrate furniture near the gate and
+    // leave quiet stretches instead of repeating an entire terminal bay.
+    rect(left, 290, w, 107, grad(300, 90, '#73bcdc', '#cbeef2', '#fff2cd'))
+    for (let i = Math.floor(left / 112) * 112; i < left + w; i += 112) {
+      place(i, 0)
+      path('M43 300H80L37 390H0Z', '#ffffff26')
+      rect(0, 300, 4, 90, '#6d9db4')
+      rect(0, 300, 2, 90, '#eafaff')
+      end()
+    }
+    floor(387, left, w)
+    rect(left, 384, w, 5, '#88adbe')
+    slab(291, left, w)
+    if (spread > 52) {
+      bench(138, 400, 4)
+      plant(113, 402)
+    }
+    if (spread > 112) {
+      bench(layout.board - 195, 400, 3)
+      plant(layout.board - 104, 401, 1.25)
+      bench(gate + 103, 400, 3)
+      plant(gate + 77, 401, 1.16)
+    }
+    // Boarding door. Its sign, sliding panels, desk and targets are live.
+    rect(gate - 41, 319, 82, 85, l.intl ? '#145372' : '#4079ab', 8)
+    rect(gate - 34, 330, 68, 74, grad(330, 74, '#1c4c73', '#567a96'))
+    // Warm concourse with recessed shop fronts and a few pendant lights.
+    rect(left, 432, w, 111, grad(440, 90, '#ffe7bd', '#fff5db', '#eedbc1'))
+    floor(527, left, w)
+    slab(432, left, w)
+    for (const dir of [-1, 1]) {
+      const x = 195 + dir * (65 + spread / 2)
+      if (spread > 32) {
+        line(x, 443, x, 468, '#9c8878', 1.6)
+        dot(x, 471, 16, '#fffbd296')
+        dot(x, 471, 7, white)
+        rect(x - 4, 464, 8, 4, '#b48d55', 2)
+      }
+      if (spread > 96) {
+        const edge = 195 + dir * (260 + spread)
+        bench(edge - 36, 538, 3, '#68afab')
+        plant(edge + dir * 57, 539, 1.27)
       }
     }
-    bench(33, 400, 4)
-    plant(12, 402, 1.23)
-    plant(148, 400, 0.84)
-    bench(174, 395, 2)
-    for (let i = 0; i < 3; i++) shop(i, l[['cafe', 'gift', 'vip'][i]], l)
-    for (let j = 0; j <= 3; j++) {
-      const a = j * 130 - 5
-      box(a, 451, 10, 87, '#8aacc3')
-      rect(a + 2, 453, 3, 84, '#eafaef')
-    }
-    // Gate arch
-    const blue = l.intl ? '#044c72' : '#1360b9'
-    box(290, 315, 91, 90, blue, 10)
-    rect(299, 327, 73, 81, '#173858')
-    rect(302, 330, 67, 78, grad(330, 78, '#1c4c73', '#436387'))
-    line(315, 292, 315, 317, midnight, 4)
-    line(355, 292, 355, 317, midnight, 4)
-    box(283, 309, 103, 27, l.intl ? '#053a60' : gold, 5)
-    text(l.intl ? 'INTL   B' + l.intl : 'GATE   A' + l.hub, 335, 328, 17, l.intl ? gold : ink)
-    box(250, 382, 46, 25, blue)
-    box(247, 378, 52, 7, white)
-    box(254, 365, 20, 14, ink)
-    rect(257, 367, 14, 7, '#49749d')
-    rect(257, 392, 31, 3, gold)
-    rect(left, 578, w, top + h - 578, grad(578, 140, '#345c7f', '#6184a3', '#c5dae6'))
-    for (let i = Math.floor(left / 60) * 60; i < left + w; i += 60) {
-      rect(i, 581, 4, 69, '#345879')
-      rect(i, 581, 1, 69, '#7197b3')
-    }
-    floor(632, left, w)
-    slab(572, left, w)
-    slab(680, left, w)
-    rect(left, 696, w, top + h - 695, '#465d79')
-    for (let i = Math.floor(left / 72) * 72; i < left + w; i += 72) {
-      rect(i, 696, 67, 6, gold)
-      rect(i, 743, 30, 3, '#d1d9e5')
-      if (i % 144 === 0) plant(i + 20, 785, 1.14)
-    }
+    layout.shops.forEach((center, i) => shop(center, i, l[shops[i]]))
+    rect(left, 571, w, 108, grad(578, 89, '#a1c3d4', '#c7dfe4', '#e3eef1'))
+    floor(633, left, w)
+    slab(571, left, w)
+    rect(left, 678, w, top + h - 677, grad(678, 82, '#405f7a', '#284760'))
+    slab(678, left, w)
   }
   // A stylized local terminal, not a copy of the HQ or a claim about
   // the real airport's architecture.
@@ -490,45 +433,52 @@ export function brushes(c: CanvasRenderingContext2D) {
       path('M-2 137Q37 122 67 129Q181 113 216 136Q297 111 350 129Q376 127 392 137V158H-2', '#78ac8d')
       end()
     }
-    rect(left, 145, w, 37, '#829761')
-    rect(left, 155, w, 27, '#5a7088')
-    rect(left, 157, w, 1, white)
-    rect(left, 179, w, 1, white)
-    for (let x = Math.floor(left / 52) * 52; x < left + w; x += 52) {
-      rect(x, 167, 28, 2, white)
-      dot(x, 183, 1.4, gold)
+    rect(left, 145, w, 37, '#9bc28e')
+    rect(left, 160, w, 21, '#748ba4')
+    for (let x = Math.floor(left / 95) * 95; x < left + w; x += 95) {
+      rect(x, 170, 38, 2, white)
+      dot(x, 181, 1.4, gold)
     }
-    rect(left, 187, w, 71, grad(187, 71, '#cad8dd', '#a3b6c6'))
-    rect(left, 221, w, 1, '#6c869963')
-    path('M5 233H76Q93 233 105 219L125 196H279Q296 196 309 219L327 233H386', '#ffd579', 2.5)
-    for (const x of [107, 279]) {
-      line(x, 216, x, 243, '#f9dc79', 2)
-      line(x - 9, 242, x + 9, 242, '#f9dc79', 2)
-    }
+    rect(left, 182, w, 76, grad(182, 76, '#afc3d2', '#e0e9eb', '#c0d1de'))
+    path('M-80 204H62Q87 204 99 219L110 232H135M255 232H280L291 219Q303 204 328 204H470', '#f4c463', 2.5)
     // Wide roof, glazed concourse, departure board and boarding doors.
-    rect(left, 254, w, 138, grad(254, 138, '#5d93b0', '#bbddee', '#e5ebdd'))
-    for (let x = Math.floor(left / 64) * 64; x < left + w; x += 64) {
-      rect(x, 260, 5, 124, '#4f718e')
+    rect(left, 254, w, 138, grad(254, 138, '#73bcdc', '#cbeef2', '#fff2cd'))
+    for (let x = Math.floor(left / 112) * 112; x < left + w; x += 112) {
+      rect(x, 260, 4, 124, '#6d9db4')
       place(x, 0)
-      path('M46 274H57L21 376H8Z', '#ffffff29')
+      path('M60 260H95L37 387H2Z', '#ffffff26')
       end()
     }
-    box(left, 247, w, 17, '#e9f5f6')
-    box(30, 273, 190, 88, '#102d46', 8)
+    slab(249, left, w)
+    rect(30, 273, 190, 88, '#163652', 8)
     box(273, 282, 86, 104, '#eff6e4', 6)
     rect(281, 306, 70, 80, grad(306, 80, '#275476', '#8eb9ca'), 3)
     rect(315, 306, 3, 80, white)
     text('BOARDING', 316, 298, 11)
-    rect(left, 387, w, 20, '#beced1')
-    box(left, 404, w, 14, '#7d9bb0')
-    rect(left, 419, w, Math.max(0, top + h - 419), '#536c84')
-    for (let x = Math.floor(left / 72) * 72; x < left + w; x += 72) {
-      rect(x, 448, 26, 2, '#b3c8d5')
-      if (x % 144 === 0) plant(x + 12, 482, 0.74)
-    }
-    box(29, 100, 231, 35, midnight, 8)
+    floor(387, left, w)
+    rect(left, 419, w, Math.max(0, top + h - 419), grad(419, 100, '#bbd6dd', '#83b9b2'))
+    slab(409, left, w)
+    if (w > 640) bench(-89, 398, 3)
+    plant(249, 397, 0.85)
+    rect(29, 100, 231, 35, midnight, 8)
     text(code, 41, 122, 16, gold, 'left')
     text(name, 91, 122, 14, white, 'left', 155)
   }
-  return { rect, dot, path, line, text, grad, place, end, shadow, box, cloud, scenery, outstation, plant }
+  return {
+    rect,
+    dot,
+    path,
+    line,
+    text,
+    grad,
+    place,
+    end,
+    shadow,
+    box,
+    cloud,
+    scenery,
+    outstation,
+    plant,
+    counter,
+  }
 }
