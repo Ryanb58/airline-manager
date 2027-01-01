@@ -1,8 +1,8 @@
 # Airline Manager
 
-Your first plane is already in the air, halfway from San Francisco to Los Angeles. Where will the second one fly? Compare fares, grow a network of hubs, and watch your fleet earn miles toward new markets, even while you're away.
+Your first plane is already in the air, flying from San Francisco to Los Angeles. Where will the second one fly? Meet your passengers, connect a network of hubs, and watch your fleet earn miles toward new markets, even while you're away.
 
-![Airline Manager: follow the SFO–LAX flight, unlock new regions, and track profit in the Control tower](evidence/flight-deck.jpg)
+![Airline Manager: the network, the terminal and a returning passenger](evidence/living/journey.jpg)
 
 ## Getting started
 
@@ -15,15 +15,25 @@ npm ci
 npm run dev
 ```
 
-Open the **Local** URL printed by Vite (usually `http://localhost:5173`). Choose **Not now** if prompted to install, then name your airline or tap **Skip** to start flying.
+Open the **Local** URL printed by Vite (usually `http://localhost:5173`). Name your airline or tap **Skip**. The first flight is already running. The optional install offer is in **Airline** after you expand.
 
 ### Your first challenge: open a second route
 
 1. **Follow the Pipit.** Watch your first flight land at LAX. After turnaround, tap the trophy to collect your $6,000 grant.
 2. **Put the grant to work.** Tap **New route** and pick a destination. Compare projected net income at Value and Premium fares before buying the second plane. A higher ticket price can mean more empty seats.
 3. **Race to Nevada.** Tap the miles counter on the map. At 300 fleet miles, Nevada opens automatically. Check the **Control tower** to see how your new route affected profit.
+4. **Enter My airport.** Tap a traveler, a plane or the blue sign above a vacant lot. Fog Bell Café costs $4,000 after you open two routes. Putting it at SFO means it depends on actual traffic there.
+5. **Watch for a red violin case.** Fly four legs with two linked passenger routes. With SFO–LAS as the second service, book Mira from LAX to LAS via SFO. Follow her flight or let her travel while away. Open her keepsake and choose **Make a postcard** to save an image.
 
-From there, try connecting San Francisco, Las Vegas and Los Angeles in a triangle for a postcard reward under **Airline → World passport → Postcard tours**.
+### Choose your next project
+
+- **Collector:** Open **Airline → Route patches**. Pin one to your map. The six original tours are still under **Airline → World passport → Postcard tours**. Close the LAX–LAS side of the triangle for your first one.
+- **Network builder:** At National, open **Routes → Connecting flights**. A teal ring marks passengers waiting at a hub. Build Operations to preview alternative seat priorities. Try comparing the same hub before and after adding a regional feeder.
+- **Airport builder:** Switch between Concourse, Airfield and Campus in **My airport → Build**. Recruit specialists under **Crew**. Leave assignments on network auto, or focus a specialist on one city.
+- **Explorer:** Tap the colored event code on the map. Existing routes qualify automatically. From Continental, **Airline → Rival airlines** compares four real schedules. Win races to ally with or acquire rivals at Global.
+- **Veteran:** Fly each model after opening the museum. See **Airline → Air parade** for permanent flying displays, each with a different flight, coverage or cargo requirement.
+
+Watch [Mira's 20-second transfer](evidence/living/mira.mp4), read the [playtest notes and release guide](docs/LIVING_AIRPORTS.md), or compare [eight simulated strategies](evidence/gauntlet.md).
 
 ## Play offline and keep your save
 
@@ -49,8 +59,11 @@ The included [production server](scripts/server.mjs) needs no external dependenc
 ```sh
 npm test
 npm run sim
+npm run gauntlet
 npx playwright install chromium
 # Start production server in a separate terminal, then:
+npm run living
+npm run campus
 npm run qa
 npm run session
 node tests/workflows.mjs

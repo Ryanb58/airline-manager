@@ -1,6 +1,6 @@
 # Airline Manager: from one seat to a world network
 
-Design proposal, not shipped functionality. North star: a player can point to a plane, explain who needs it, and tell a story about why they kept it.
+Original proposal. For what actually shipped, follow the [Living Airports guide](../LIVING_AIRPORTS.md). North star: a player can point to a plane, explain who needs it, and tell a story about why they kept it.
 
 ## What is already working
 
