@@ -1,0 +1,268 @@
+.pa {
+  display: grid;
+  gap: 11px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pa .segment button {
+  min-height: 40px;
+}
+.pa-hero {
+  border-radius: 20px;
+  background: linear-gradient(152deg, #c7f2fc, #e4ecff 68%, #d9e5ff);
+  padding: 10px;
+  box-shadow:
+    inset 0 1px #426eb60b,
+    0 2px 0 #31578d0c;
+}
+.pa-sign {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 3px 5px 10px 0;
+}
+.pa-sign .pa-mini {
+  width: 36%;
+  max-width: 146px;
+}
+.pa-caption {
+  letter-spacing: 1.15px;
+  color: #205998;
+  font-size: 11px;
+  font-weight: 850;
+  text-transform: uppercase;
+}
+.pa .pa-sign h3 {
+  font-size: clamp(19px, 5.7vw, 23px);
+  line-height: 1.1;
+  letter-spacing: -0.8px;
+  margin: 4px 0;
+}
+.pa .pa-sign p {
+  font-size: 13px;
+  font-weight: 560;
+  line-height: 1.3;
+  color: #304974;
+}
+.pa-slip {
+  display: grid;
+  gap: 4px;
+  background: #ffffffdf;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 645;
+}
+.pa-slip > div,
+.pa-over,
+.pa-done {
+  display: flex;
+  align-items: center;
+  gap: 4px 6px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.pa-over {
+  font-size: 13px;
+  color: #4d6585;
+  font-weight: 600;
+  margin: 2px 0 -2px;
+}
+.pa-over > b {
+  font-weight: 830;
+  color: #1c3859;
+}
+.pa-cash {
+  color: #007858;
+}
+.pa-slip .pa-next,
+.pa-slip .pa-dream {
+  color: #194abd;
+  justify-content: flex-start;
+}
+.pa-slip .pa-dream {
+  color: #aa3862;
+}
+.pa-done {
+  font-size: 14px;
+  color: #097154;
+  font-weight: 760;
+  justify-content: center;
+  margin: 6px 0;
+}
+.pa-tiles,
+.pa-programs,
+.pa-team,
+.pa-museum > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.pa-tiles button,
+.pa-programs button,
+.pa-team button {
+  border: 2px solid transparent;
+  background: #f0f5fa;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  font-weight: 810;
+  line-height: 1.13;
+  letter-spacing: -0.3px;
+  font-size: 14px;
+  gap: 6px;
+  padding: 8px 5px;
+  min-height: 64px;
+}
+.pa-tiles button .pa-mini {
+  width: 34%;
+}
+.pa-tiles small,
+.pa-programs small {
+  margin-top: 4px;
+  letter-spacing: 0;
+  color: #526683;
+  font-size: 12px;
+}
+.pa button[aria-pressed='true'] {
+  color: #1352c0;
+  border-color: var(--blue);
+  background: #edf5ff;
+}
+.pa-programs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pa-programs button {
+  display: block;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.pa-museum > div {
+  margin-top: 8px;
+}
+.pa-museum > div > div {
+  padding: 6px;
+  background: #eef5fc;
+  border-radius: 12px;
+  display: grid;
+  text-align: center;
+  font-size: 13px;
+}
+.pa-museum > div > div.pa-display {
+  background: #fff1cf;
+}
+.pa-museum > div > div > svg {
+  width: 100%;
+  height: auto;
+  max-height: 68px;
+}
+.pa-museum > div > div:not(.pa-display) > svg {
+  filter: grayscale(1);
+  opacity: 0.46;
+}
+.pa-museum small {
+  font-size: 12px;
+}
+.pa-staff {
+  background: linear-gradient(154deg, #ffe19f, #fff2d8);
+}
+.pa-staff .pa-caption {
+  color: #9e4c14;
+}
+.pa-staff .pa-sign {
+  padding-left: 4px;
+}
+.pa-team {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.pa-team button {
+  display: grid;
+  min-height: 52px;
+  place-items: center;
+  position: relative;
+  padding: 3px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pa-team button > svg:nth-child(2) {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  background: #134ca5;
+  color: #fff;
+  border-radius: 50%;
+  padding: 2px;
+  width: 20px;
+  height: 20px;
+}
+.pa-team button:has(.lucide-lock-keyhole) svg:first-child {
+  opacity: 0.52;
+}
+.pa-team button > svg.lucide-star {
+  background: #fff5b6;
+  color: #ab5807;
+}
+.pa-team button > svg.lucide-circle-arrow-up {
+  background: #05715b;
+  color: #fff;
+}
+.pa-xp {
+  display: grid;
+  gap: 8px;
+}
+@media (max-width: 365px) {
+  .pa-tiles button {
+    font-size: 13px;
+    padding: 6px 3px;
+    gap: 4px;
+  }
+  .pa-team {
+    gap: 5px;
+  }
+  .pa-over {
+    font-size: 12px;
+  }
+  .pa-slip {
+    padding: 9px;
+    font-size: 12px;
+  }
+  .pa .btn {
+    font-size: 14px;
+    padding: 8px;
+  }
+  .pa .pa-sign h3 {
+    font-size: 18px;
+  }
+  .pa-sign .pa-mini {
+    width: 33%;
+  }
+  .pa .pa-sign p {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pa-hero .pa-sign > svg {
+    animation: pa-arrive 0.38s ease-out both;
+    transform-origin: center bottom;
+  }
+  .pa-hero .pa-steam {
+    animation: pa-drift 2s infinite ease-in-out;
+  }
+}
+@keyframes pa-arrive {
+  from {
+    transform: translateY(-4px) rotate(-4deg) scale(0.7);
+  }
+  65% {
+    transform: scale(1.05) rotate(2deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes pa-drift {
+  50% {
+    transform: translateY(-3px);
+    opacity: 0.4;
+  }
+}
