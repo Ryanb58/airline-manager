@@ -1,0 +1,310 @@
+main.plotting > :not(canvas) {
+  display: none;
+}
+main.plotting canvas:not(:active) {
+  cursor: crosshair;
+}
+.route-map {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  user-select: none;
+  --gutter: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --roof: max(12px, env(safe-area-inset-top));
+  --floor: max(12px, env(safe-area-inset-bottom));
+  --panel-width: 456px;
+  --edge-inset: max(var(--gutter), calc(50% - var(--panel-width) / 2));
+}
+.route-map[inert] {
+  visibility: hidden;
+}
+.route-map .glass {
+  pointer-events: auto;
+  background: white;
+  box-shadow:
+    0 4px 12px #07315820,
+    0 6px 32px #123e631a;
+}
+.plot-head {
+  position: absolute;
+  inset: var(--roof) var(--edge-inset) auto;
+  outline: none;
+}
+.plot-bar,
+.plot-list,
+.plot-plane,
+.plot-action b,
+.plot-tools button {
+  display: flex;
+  align-items: center;
+}
+.plot-bar {
+  padding: 5px 7px;
+  gap: 9px;
+  min-height: 55px;
+}
+.plot-icon {
+  margin-left: 9px;
+  color: var(--blue);
+  width: 22px;
+}
+.plot-bar h2 {
+  font-size: 19px;
+  letter-spacing: -0.65px;
+  flex: 1;
+}
+.plot-bar button {
+  height: 42px;
+  min-width: 42px;
+}
+.plot-list {
+  color: var(--blue);
+  font-size: 14px;
+  gap: 6px;
+  justify-content: center;
+  padding: 0 10px;
+  border-radius: 13px;
+  background: #ebf3ff;
+}
+.plot-instruction {
+  border-radius: 24px;
+  padding: 7px 14px;
+  background: #112f57eb;
+  color: white;
+  font-size: 13px;
+  text-align: center;
+  margin: 9px auto 0;
+  width: fit-content;
+  font-weight: 700;
+  box-shadow: 0 2px 8px #1033551f;
+}
+.plot-tools.glass {
+  position: absolute;
+  right: var(--gutter);
+  top: 47%;
+  transform: translateY(-50%);
+  display: grid;
+  border-radius: 16px;
+}
+.plot-tools button {
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+}
+.plot-tools button + button {
+  border-top: 1px solid var(--line);
+}
+.plot-tools svg {
+  width: 20px;
+}
+.plot-card.glass {
+  position: absolute;
+  inset: auto var(--edge-inset) var(--floor);
+  border-radius: 23px;
+  padding: 12px;
+  display: grid;
+  gap: 7px;
+}
+.plot-ends {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+.plot-ends > svg {
+  color: #52769d;
+}
+.plot-ends button {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+  padding: 7px 11px;
+  border-radius: 14px;
+  background: #f2f6fa;
+  border: 2px solid transparent;
+  letter-spacing: -0.1px;
+  text-align: left;
+  grid-template-columns: 100%;
+}
+.plot-ends button[aria-pressed='true'] {
+  background: #edf5ff;
+  border-color: var(--blue);
+  color: #114fc6;
+}
+.plot-ends span {
+  font-size: 11px;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+.plot-ends b {
+  font-size: clamp(16px, 4.9vw, 20px);
+  line-height: 1.18;
+  letter-spacing: -0.65px;
+  font-weight: 850;
+}
+.plot-ends small {
+  font-size: 13px;
+  font-weight: 600;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plot-plane {
+  padding: 0 4px;
+  gap: 5px;
+  min-width: 0;
+  height: 46px;
+}
+.plot-plane .art {
+  width: 65px;
+  flex: none;
+}
+.plot-plane select {
+  border: none;
+  font-size: 14px;
+  font-weight: 700;
+  background-color: white;
+  padding-left: 6px;
+}
+.plot-plane select:disabled {
+  background-image: none;
+  opacity: 1;
+  -webkit-text-fill-color: var(--ink);
+  padding-right: 0;
+}
+.plot-action button {
+  width: 100%;
+  padding: 8px 13px;
+  font-size: 14px;
+  min-height: 48px;
+}
+.plot-action button:has(span) {
+  justify-content: space-between;
+}
+.plot-action b {
+  gap: 3px;
+  white-space: nowrap;
+}
+.plot-action svg {
+  width: 18px;
+}
+.route-map ~ .toast {
+  top: calc(var(--top) + 100px);
+  font-size: 13px;
+}
+@media (max-height: 710px) {
+  .route-map {
+    --roof: max(6px, env(safe-area-inset-top));
+    --floor: max(6px, env(safe-area-inset-bottom));
+  }
+  .plot-bar {
+    min-height: 48px;
+    padding: 3px 6px;
+  }
+  .plot-card.glass {
+    padding: 8px;
+    gap: 4px;
+    border-radius: 19px;
+  }
+  .plot-plane {
+    height: 40px;
+  }
+  .plot-plane select {
+    min-height: 40px;
+  }
+  .plot-ends button {
+    padding-block: 4px;
+  }
+  .plot-action button {
+    min-height: 43px;
+  }
+  .plot-tools.glass {
+    top: 43%;
+  }
+}
+@media (max-width: 358px) {
+  .plot-bar {
+    gap: 5px;
+  }
+  .plot-bar h2 {
+    font-size: 17px;
+  }
+  .plot-list,
+  .plot-action button {
+    font-size: 13px;
+    padding-inline: 7px;
+    gap: 4px;
+  }
+  .plot-plane select {
+    font-size: 13px;
+  }
+  .plot-ends button {
+    padding-inline: 7px;
+  }
+  .plot-ends small {
+    font-size: 12px;
+  }
+  .plot-instruction {
+    font-size: 12px;
+  }
+  .plot-tools button {
+    width: 39px;
+    height: 40px;
+  }
+}
+@media (max-height: 510px) and (min-width: 550px) {
+  .route-map {
+    --panel-width: 510px;
+  }
+  .plot-card.glass {
+    grid-template-columns: 1.1fr 1fr;
+    align-items: center;
+    gap: 0 9px;
+  }
+  .plot-ends {
+    grid-row: span 2;
+    gap: 3px;
+  }
+  .plot-ends b {
+    font-size: 16px;
+  }
+  .plot-ends button {
+    padding: 6px;
+  }
+  .plot-ends small {
+    font-size: 12px;
+  }
+  .plot-plane .art {
+    display: none;
+  }
+  .plot-plane select {
+    font-size: 13px;
+    padding-left: 4px;
+  }
+  .plot-action button {
+    font-size: 12px;
+    padding-inline: 7px;
+    gap: 3px;
+  }
+  .plot-list {
+    margin-right: 4px;
+  }
+  .plot-bar {
+    height: 47px;
+  }
+  .plot-instruction {
+    margin-top: 5px;
+    padding: 4px 12px;
+    font-size: 12px;
+  }
+  .plot-tools.glass {
+    top: 49%;
+  }
+  .plot-tools button {
+    height: 39px;
+    width: 40px;
+  }
+}

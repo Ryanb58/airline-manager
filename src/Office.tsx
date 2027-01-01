@@ -807,7 +807,7 @@ export function Office() {
           {[
             [
               'Your first minute',
-              'Your Pipit is flying automatically. Tap the trophy after turnaround to collect a grant. Choose New route, pick a destination and launch a second plane.',
+              'Your Pipit flies automatically. Tap the trophy after turnaround to collect a grant. In New route, tap a blue airport, then Review to check fares and launch. Tap From to change your starting airport.',
             ],
             [
               'Watch a flight',
@@ -843,7 +843,7 @@ export function Office() {
             ],
             [
               'Run the network',
-              'License 3 unlocks smart fares in Routes. License 4 adds group dispatch in New route and fleet retrofits. Milestones show the next license.',
+              'License 3 unlocks smart fares in Routes. License 4 adds group dispatch in New route → Airport list and fleet retrofits. Milestones show the next license.',
             ],
             [
               'Hire a manager',

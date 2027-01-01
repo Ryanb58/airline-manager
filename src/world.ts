@@ -19,7 +19,20 @@ const jet = new Path2D(
   'M0 -27 Q4 -27 4 -17 L4 -7 L23 6 L23 10 L4 5 L3 16 L10 22 L10 25 L0 22 L-10 25 L-10 22 L-3 16 L-4 5 L-23 10 L-23 6 L-4 -7 L-4 -17 Q-4 -27 0 -27',
 )
 const star = new Path2D('M0 -9 L2.8 -3 L9 -2.7 L4 2 L5.6 8 L0 5 L-5.6 8 L-4 2 L-9 -2.7 L-2.8 -3Z')
-type Hit = { x: number; y: number; w: number; h: number; code?: string; id?: number; event?: boolean }
+export type Hit = { x: number; y: number; w: number; h: number; code?: string; id?: number; event?: boolean }
+// A route draft borrows the live atlas, camera and gestures. No second
+// full-resolution tile layer or game loop is needed during planning.
+export type RouteOverlay = {
+  frame: () => { codes: string[]; top: number; bottom: number; right: number }
+  draw: (
+    g: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    z: number,
+    point: (code: string) => { x: number; y: number },
+  ) => Hit[]
+  tap: (code: string) => void
+}
 type Arc = {
   x: number
   y: number
@@ -60,12 +73,16 @@ export function createWorld(
     arcs: Arc[] = []
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   let lastTracked: number | undefined
+  let draft: RouteOverlay | undefined
+  let restore: { x: number; y: number; z: number } | undefined
   function xy(code: string) {
     const p = city[code]
     return { x: w / 2 + wrap(p.lon / 360 - X) * z, y: h / 2 + (merc(p.lat) - Y) * z }
   }
+  // In the planner, allow enough separation to tap SFO and OAK independently.
+  const maxScale = () => (draft ? 110000 : 62000)
   function move(x: number, y: number, k: number) {
-    z = clamp(k, w, 62000)
+    z = clamp(k, w, maxScale())
     X = wrap(x)
     Y = clamp(y, -0.5 + Math.min(0.44, h / 2 / z), 0.5 - Math.min(0.44, h / 2 / z))
     dirty = true
@@ -75,9 +92,14 @@ export function createWorld(
     if (fast || reduced) {
       move(x, y, k)
       tween = null
-    } else tween = { t: performance.now(), x: X, y: Y, z, tx: X + wrap(x - X), ty: y, tz: clamp(k, w, 62000) }
+    } else
+      tween = { t: performance.now(), x: X, y: Y, z, tx: X + wrap(x - X), ty: y, tz: clamp(k, w, maxScale()) }
   }
-  function fit(codes: string[] = Object.keys(network(get()).use), fast = false) {
+  function fit(
+    codes: string[] = Object.keys(network(get()).use),
+    fast = false,
+    bounds?: ReturnType<RouteOverlay['frame']>,
+  ) {
     if (!codes.length) codes = ['SFO', 'LAX']
     const xs = codes.map((a) => city[a].lon / 360).sort((a, b) => a - b),
       ys = codes.map((a) => merc(city[a].lat))
@@ -97,6 +119,27 @@ export function createWorld(
       small = w < 720,
       duo = codes.length === 2,
       welcome = get().guide === 'welcome' && duo && small && h > 505
+    if (bounds) {
+      const height = h - bounds.top - bounds.bottom
+      // Leave the zoom rail and a finger's width clear of both endpoints.
+      const k = clamp(
+        Math.min(
+          (w - bounds.right - 56) / Math.max(dx, 0.001),
+          Math.max(62, height - 62) / Math.max(dy, 0.001),
+        ),
+        w,
+        duo ? maxScale() : 36000,
+      )
+      fly(
+        start + dx / 2 + bounds.right / 2 / k,
+        (ymin + ymax) / 2 + (bounds.bottom - bounds.top) / 2 / k,
+        k,
+        fast,
+      )
+      return
+    }
+    // A launch or explicit camera command supersedes the old viewport.
+    restore = undefined
     const k = Math.min(
       (small ? w * (duo ? 0.49 : codes.length < 8 ? 0.59 : 0.76) : w * 0.68) / Math.max(0.003, dx),
       (Math.max(h * (small ? 0.31 : 0.445), h - (small ? 410 : 290)) * (duo ? 0.73 : 0.94)) /
@@ -120,6 +163,11 @@ export function createWorld(
       fast,
     )
   }
+  function frameDraft(fast = false) {
+    if (!draft) return
+    const box = draft.frame()
+    fit(box.codes, fast, box)
+  }
   function resize() {
     const initial = !w
     w = canvas.clientWidth
@@ -128,7 +176,8 @@ export function createWorld(
     canvas.width = layer.width = w * dpr
     canvas.height = layer.height = h * dpr
     for (const ctx of [g, c]) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    if (initial || !drag) fit(undefined, true)
+    if (draft) frameDraft(true)
+    else if (initial || !drag) fit(undefined, true)
     else move(X, Y, z)
   }
   function round(x: number, y: number, r: number, color: string, line = 0, stroke = 'white') {
@@ -194,7 +243,7 @@ export function createWorld(
     }
     hits = []
     arcs = []
-    if (mode === 3) {
+    if (mode === 3 && !draft) {
       const dark = g.createLinearGradient(0, 0, w, h)
       dark.addColorStop(0, '#0a214390')
       dark.addColorStop(1, '#062355bb')
@@ -218,6 +267,11 @@ export function createWorld(
         label(t, 0, 0, small ? 10 : 13, '800', t[0] === 'P' ? '#225c8988' : '#685c4282', false)
         g.restore()
       }
+    }
+    if (draft) {
+      hits = draft.draw(g, w, h, z, xy)
+      dirty = false
+      return
     }
     const focus = s.planes.find((p) => p.id === selected)
     const sorted = s.planes.filter((p) => p.a).sort((a, b) => Number(a === focus) - Number(b === focus))
@@ -405,7 +459,7 @@ export function createWorld(
       move(a.x + (a.tx - a.x) * k, a.y + (a.ty - a.y) * k, a.z * (a.tz / a.z) ** k)
       if (t === 1) tween = null
     }
-    if (!dirty && now - prev < (reduced ? 240 : 30)) return
+    if (!dirty && ((draft && ready) || now - prev < (reduced ? 240 : 30))) return
     prev = now
     const s = get()
     const passenger = journey(s)
@@ -417,6 +471,7 @@ export function createWorld(
     if (dirty || !ready) drawLayer()
     c.drawImage(layer, 0, 0, w, h)
     planes = []
+    if (draft) return
     const cells = new Set<string>()
     for (let i = arcs.length - 1; i >= 0; i--) {
       const a = arcs[i],
@@ -604,7 +659,7 @@ export function createWorld(
     const [x, y, r] = gesture()
     if (!drag && Math.hypot(x - px, y - py) < 5) return
     drag = true
-    const k = clamp(d ? (z * r) / d : z, w, 62000)
+    const k = clamp(d ? (z * r) / d : z, w, maxScale())
     move(X + (px - w / 2) / z - (x - w / 2) / k, Y + (py - h / 2) / z - (y - h / 2) / k, k)
     px = x
     py = y
@@ -625,6 +680,22 @@ export function createWorld(
     if (drag) return
     const x = e.clientX,
       y = e.clientY
+    if (draft) {
+      let closest = Infinity,
+        code = ''
+      for (const p of hits) {
+        const dx = x - p.x,
+          dy = y - p.y
+        if (!p.code || Math.abs(dx) > p.w || Math.abs(dy) > p.h) continue
+        const d = dx * dx + dy * dy
+        if (d < closest) {
+          closest = d
+          code = p.code
+        }
+      }
+      if (code) draft.tap(code)
+      return
+    }
     let hit = [...planes, ...hits].find((p) => Math.abs(x - p.x) < p.w && Math.abs(y - p.y) < p.h)
     if (!hit) {
       for (const a of arcs) {
@@ -644,7 +715,7 @@ export function createWorld(
   canvas.onwheel = (e) => {
     e.preventDefault()
     tween = null
-    const k = clamp(z * Math.exp(-e.deltaY * 0.0018), w, 62000)
+    const k = clamp(z * Math.exp(-e.deltaY * 0.0018), w, maxScale())
     move(X + (e.clientX - w / 2) * (1 / z - 1 / k), Y + (e.clientY - h / 2) * (1 / z - 1 / k), k)
   }
   const observer = new ResizeObserver(resize)
@@ -653,11 +724,41 @@ export function createWorld(
   document.fonts.ready.then(() => (dirty = true))
   frame = requestAnimationFrame(render)
   return {
+    plot(overlay: RouteOverlay) {
+      restore = { x: X, y: Y, z }
+      draft = overlay
+      hits = []
+      return () => {
+        draft = undefined
+        hits = []
+        if (restore) fly(restore.x, restore.y, restore.z, true)
+        restore = undefined
+        dirty = true
+      }
+    },
+    frameDraft,
+    revealDraft() {
+      if (!draft) return
+      const { codes, top, bottom, right } = draft.frame()
+      if (codes.length !== 2) return
+      const points = codes.map(xy)
+      if (
+        points.some(({ x, y }) => x < 20 || x > w - right - 20 || y < top + 20 || y > h - bottom - 20) ||
+        Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y) < 45
+      )
+        frameDraft()
+    },
     pause: (value: boolean) => {
       paused = value
     },
     fit,
-    zoom: (n: number) => fly(X, Y, z * n),
+    zoom: (n: number) => {
+      if (!draft) return fly(X, Y, z * n)
+      const { right, top, bottom } = draft.frame()
+      const k = clamp(z * n, w, maxScale()),
+        delta = (1 / z - 1 / k) / 2
+      fly(X - right * delta, Y + (top - bottom) * delta, k)
+    },
     highlight: (id: number) => {
       if (id !== selected) {
         selected = id

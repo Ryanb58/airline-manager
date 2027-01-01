@@ -15,7 +15,6 @@ import {
   Building2,
   Trophy,
   ChevronRight,
-  ChevronLeft,
   X,
   Wallet,
   TrendingUp,
@@ -43,8 +42,9 @@ import { load, save, backup, storageStatus } from './store'
 import { enable, ding } from './audio'
 import { createWorld } from './world'
 import { Aircraft } from './Aircraft'
-import { UI, useUI, View, Page, Go, short, money, income, Flight, tag, Bar } from './ui'
-import { Operations } from './Operations'
+import { UI, View, Page, Go, short, money, income, Flight, tag, Bar } from './ui'
+import { Operations, Planner } from './Operations'
+import { Sheet } from './Sheet'
 import { Office } from './Office'
 import { Welcome } from './Welcome'
 import './install'
@@ -122,56 +122,14 @@ const scenes = {
   rivals: Rivals,
   parade: Parade,
 }
-function Sheet({ deep, dismiss }: { deep: boolean; dismiss: () => void }) {
-  const { s, v, back } = useUI(),
-    start = useRef(0),
-    ref = useRef<HTMLDivElement>(null),
-    Scene = scenes[v.page as keyof typeof scenes]
-  useEffect(() => {
-    ref.current?.focus({ preventScroll: true })
-  }, [v])
+function Panel({ page }: { page: Page }) {
+  const Scene = scenes[page as keyof typeof scenes]
+  if (Scene) return <Scene />
   return (
-    <div className="veil" onClick={dismiss}>
-      <section
-        role="dialog"
-        aria-label={names[v.page]}
-        aria-modal={true}
-        ref={ref}
-        tabIndex={-1}
-        className={`sheet page-${v.page}`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <header
-          onTouchStart={(e) => (start.current = e.touches[0].clientY)}
-          onTouchEnd={(e) => {
-            if (e.changedTouches[0].clientY - start.current > 55) dismiss()
-          }}
-        >
-          {deep && (
-            <button className="round" aria-label="Back" onClick={back}>
-              <ChevronLeft />
-            </button>
-          )}
-          <h2>
-            {v.page === 'plan' && v.id && s.planes.find((p) => p.id === v.id)?.a ? 'Reroute' : names[v.page]}
-          </h2>
-          <span className="balance">{money(s.cash)}</span>
-          <button className="round" aria-label="Close" onClick={dismiss}>
-            <X />
-          </button>
-        </header>
-        <div className="scroll">
-          {Scene ? (
-            <Scene />
-          ) : (
-            <>
-              <Operations />
-              <Office />
-            </>
-          )}
-        </div>
-      </section>
-    </div>
+    <>
+      <Operations />
+      <Office />
+    </>
   )
 }
 function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnType<typeof snapshot> }) {
@@ -205,7 +163,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
       ? v.code && s.visited.includes(v.code)
         ? v.code
         : undefined
-      : atHQ
+      : atHQ && v.page !== 'plan'
         ? 'SFO'
         : undefined
   const opening = v.page === 'welcome' && s.guide === 'welcome' && !v.returnToReport
@@ -392,7 +350,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
       save(game.current)
     }
     function key(e: KeyboardEvent) {
-      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) back()
+      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]')) back()
     }
     function audio() {
       enable(game.current)
@@ -426,6 +384,8 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
     s.planes.reduce((sum, x) => sum + (x.a ? Math.max(0, stats(s, x).rate) : 0), 0) +
     (r >= 2 ? linkBoard(s).reduce((n, h) => n + h.rate, 0) : 0)
   const event = festival(s)
+  const plotting = v.page === 'plan',
+    dismiss = atHQ ? () => go('terminal') : () => home()
   return (
     <UI.Provider
       value={{
@@ -447,8 +407,11 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
         back,
       }}
     >
-      <main inert={!opening && !!stack.length} className={opening ? 'opening' : ''}>
-        <canvas ref={canvas} aria-label="World flight map" />
+      <main
+        inert={!opening && !plotting && !!stack.length}
+        className={opening ? 'opening' : plotting ? 'plotting' : ''}
+      >
+        <canvas ref={canvas} aria-label={plotting ? 'Route planning map' : 'World flight map'} />
         {!stack.length && <ParadeSky map />}
         <div className="hud">
           <button
@@ -622,14 +585,19 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
       {backdrop && <Terminal code={backdrop} />}
       {v.page === 'welcome' ? (
         <Welcome />
+      ) : plotting ? (
+        <Planner world={world.current!} deep={stack.length > 1} dismiss={dismiss} />
       ) : (
         !!stack.length &&
         v.page !== 'terminal' && (
           <Sheet
             key={stack.length + v.page}
-            deep={stack.length > 1}
-            dismiss={atHQ ? () => go('terminal') : () => home()}
-          />
+            title={names[v.page]}
+            onBack={stack.length > 1 ? back : undefined}
+            dismiss={dismiss}
+          >
+            <Panel page={v.page} />
+          </Sheet>
         )
       )}
       {toast && (

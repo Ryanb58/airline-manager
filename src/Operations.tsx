@@ -4,9 +4,13 @@ import { planeLinks, forecastLinks } from './links'
 import { journey } from './stories'
 import { festival } from './festivals'
 import { competition, localMarket } from './stations'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { RouteMap, type PlannerMode } from './RouteMap'
+import { Sheet } from './Sheet'
+import type { createWorld } from './world'
 import {
   ArrowRight,
+  Map as MapIcon,
   ChevronRight,
   Search,
   LockKeyhole,
@@ -201,11 +205,35 @@ function Delivery({ p }: { p: Plane }) {
     </div>
   )
 }
-function Planner() {
+export function Planner({
+  world,
+  deep,
+  dismiss,
+}: {
+  world: ReturnType<typeof createWorld>
+  deep: boolean
+  dismiss: () => void
+}) {
   const { s, v, go, home, change, notify } = useUI(),
     parked = s.planes.filter((p) => !p.a),
     fixed = s.planes.find((p) => v.id === p.id),
-    net = network(s)
+    net = network(s),
+    title = fixed?.a ? 'Reroute' : 'New route'
+  // A suggestion, story or event with both airports already specified is
+  // ready for review. A blank itinerary always begins on the atlas.
+  const [mode, setMode] = useState<PlannerMode>(v.b ? 'review' : 'to')
+  const onMap = mode === 'from' || mode === 'to'
+  useEffect(() => {
+    if (onMap) return
+    function escape(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      setMode('to')
+      setBatch(1)
+    }
+    window.addEventListener('keydown', escape, true)
+    return () => window.removeEventListener('keydown', escape, true)
+  }, [onMap])
   const [pick, setPick] = useState(
       fixed?.id ??
         (v.m !== undefined
@@ -241,7 +269,7 @@ function Planner() {
     [s, m, a, p, s.planes.length, reach(s)],
   )
   const list = opts.filter((x) => filter === 0 || !s.visited.includes(x.b)),
-    b = chosen || list[0]?.b || '',
+    b = chosen || (mode === 'list' ? list[0]?.b : '') || '',
     error = b ? blocked(s, m, a, b, net, p) : '',
     q = b
       ? s.auto || fare === undefined
@@ -287,223 +315,293 @@ function Planner() {
     [s, m, a, b, q?.fare, p, period(s), s.planes.length, s.hubs[a], s.hubs[b], s.auto, error, group, r],
   )
   const event = festival(s)
+  const aircraft = (
+    <select
+      aria-label="Aircraft"
+      value={pick}
+      disabled={!!fixed || (!r && !parked.length && onMap)}
+      onChange={(e) => {
+        setPick(+e.target.value)
+        setFare(undefined)
+        setBatch(1)
+      }}
+    >
+      {(fixed ? [fixed] : parked).map((x) => (
+        <option value={x.id} key={x.id}>
+          {tag(x)} · {models[x.m].name}
+        </option>
+      ))}
+      {!fixed &&
+        models.slice(0, r + 1).map((x, i) => (
+          <option value={-i} key={i}>
+            Buy {x.name} · {money(price(s, i))}
+          </option>
+        ))}
+    </select>
+  )
+  function editMap() {
+    setBatch(1)
+    setMode('to')
+  }
+  function chooseB(code: string) {
+    setChosen(code)
+    setFare(undefined)
+    setFilter(0)
+  }
   return (
-    <div className="stack">
-      <div className="row">
-        <div className="art small">
-          <Aircraft model={m} color={p?.paint ?? s.color} />
-        </div>
-        <label className="grow">
-          Aircraft
-          <select
-            aria-label="Aircraft"
-            value={pick}
-            disabled={!!fixed}
-            onChange={(e) => {
-              setPick(+e.target.value)
-              reset()
-            }}
-          >
-            {(fixed ? [fixed] : parked).map((x) => (
-              <option value={x.id} key={x.id}>
-                {tag(x)} · {models[x.m].name}
-              </option>
-            ))}
-            {!fixed &&
-              models.slice(0, r + 1).map((x, i) => (
-                <option value={-i} key={i}>
-                  Buy {x.name} · {money(price(s, i))}
-                </option>
-              ))}
-          </select>
-        </label>
-      </div>
-      <div className="row">
-        <label className="grow city-select">
-          From<span>{a}</span>
-          <select
-            aria-label="Origin"
-            value={a}
-            onChange={(e) => {
-              setA(e.target.value)
-              reset()
-            }}
-          >
-            {s.visited.map((c) => (
-              <option key={c} value={c}>
-                {c} · {city[c].name}
-                {net.use[c] >= capacity(s, c) ? ' (full)' : ''}
-              </option>
-            ))}
-          </select>
-        </label>
-        {!group && (
-          <label className="grow city-select">
-            To<span>{b || 'None'}</span>
-            <select
-              aria-label="Destination"
-              value={b}
-              onChange={(e) => {
-                setChosen(e.target.value)
-                setFare(undefined)
-              }}
-            >
-              {error && (
-                <option value={b}>
-                  {b} · {city[b].name}
-                </option>
-              )}
-              {list.map((x) => (
-                <option key={x.b} value={x.b}>
-                  {x.b} · {city[x.b].name} · {money(x.rate)}/min
-                </option>
-              ))}
-              {locked.length > 0 && (
-                <optgroup label="Upcoming markets">
-                  {locked
-                    .filter((c) => c.code !== b)
-                    .map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.code} · {c.name} · {short(zone[c.code].miles)} mi required
+    <>
+      <RouteMap
+        world={world}
+        title={title}
+        deep={deep}
+        dismiss={dismiss}
+        mode={mode}
+        setMode={setMode}
+        a={a}
+        b={b}
+        m={m}
+        plane={p}
+        chooseA={(code) => {
+          if (code !== a) {
+            setA(code)
+            reset()
+            setFilter(0)
+          }
+          editMap()
+        }}
+        chooseB={chooseB}
+        options={opts}
+        error={error}
+        q={q}
+        aircraft={aircraft}
+      />
+      {!onMap && (
+        <Sheet
+          key={mode}
+          title={mode === 'review' ? 'Review route' : title}
+          onBack={editMap}
+          dismiss={dismiss}
+        >
+          <div className="stack">
+            <div className="row">
+              <div className="art small">
+                <Aircraft model={m} color={p?.paint ?? s.color} />
+              </div>
+              <label className="grow">
+                Aircraft
+                {aircraft}
+              </label>
+            </div>
+            {mode === 'list' && (
+              <div className="row">
+                <label className="grow city-select">
+                  From<span>{a}</span>
+                  <select
+                    aria-label="Origin"
+                    value={a}
+                    onChange={(e) => {
+                      setA(e.target.value)
+                      reset()
+                    }}
+                  >
+                    {s.visited.map((c) => (
+                      <option key={c} value={c}>
+                        {c} · {city[c].name}
+                        {net.use[c] >= capacity(s, c) ? ' (full)' : ''}
                       </option>
                     ))}
-                </optgroup>
-              )}
-            </select>
-          </label>
-        )}
-      </div>
-      {r >= 3 && !fixed && !p && max > 1 && (
-        <label>
-          Dispatch · fastest cash return
-          <select value={batchSize} onChange={(e) => setBatch(+e.target.value)}>
-            {Array.from({ length: max }, (_, i) => (
-              <option key={i} value={i + 1}>
-                {i === 0 ? 'One route' : `Top ${i + 1} routes · ${money((i + 1) * cost)}`}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {group ? (
-        <>
-          <div className="ledger">
-            {plans.map((x) => (
-              <Line key={x.b} label={`${x.b} · ${city[x.b].name}`}>
-                {income(x.rate)}/min
-              </Line>
-            ))}
-          </div>
-          <Line label="Projected net / min">{income(sum)}</Line>
-        </>
-      ) : (
-        <>
-          {s.visited.length > 2 && (
-            <Segment
-              items={['Best returns', 'New cities']}
-              active={filter}
-              choose={(i) => {
-                setFilter(i)
-                reset()
+                  </select>
+                </label>
+                {!group && (
+                  <label className="grow city-select">
+                    To<span>{b || 'None'}</span>
+                    <select
+                      aria-label="Destination"
+                      value={b}
+                      onChange={(e) => {
+                        setChosen(e.target.value)
+                        setFare(undefined)
+                      }}
+                    >
+                      {error && (
+                        <option value={b}>
+                          {b} · {city[b].name}
+                        </option>
+                      )}
+                      {list.map((x) => (
+                        <option key={x.b} value={x.b}>
+                          {x.b} · {city[x.b].name} · {money(x.rate)}/min
+                        </option>
+                      ))}
+                      {locked.length > 0 && (
+                        <optgroup label="Upcoming markets">
+                          {locked
+                            .filter((c) => c.code !== b)
+                            .map((c) => (
+                              <option key={c.code} value={c.code}>
+                                {c.code} · {c.name} · {short(zone[c.code].miles)} mi required
+                              </option>
+                            ))}
+                        </optgroup>
+                      )}
+                    </select>
+                  </label>
+                )}
+              </div>
+            )}
+            {mode === 'list' && r >= 3 && !fixed && !p && max > 1 && (
+              <label>
+                Dispatch · fastest cash return
+                <select value={batchSize} onChange={(e) => setBatch(+e.target.value)}>
+                  {Array.from({ length: max }, (_, i) => (
+                    <option key={i} value={i + 1}>
+                      {i === 0 ? 'One route' : `Top ${i + 1} routes · ${money((i + 1) * cost)}`}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {group ? (
+              <>
+                <div className="ledger">
+                  {plans.map((x) => (
+                    <Line key={x.b} label={`${x.b} · ${city[x.b].name}`}>
+                      {income(x.rate)}/min
+                    </Line>
+                  ))}
+                </div>
+                <Line label="Projected net / min">{income(sum)}</Line>
+              </>
+            ) : (
+              <>
+                {mode === 'list' && s.visited.length > 2 && (
+                  <Segment
+                    items={['Best returns', 'New cities']}
+                    active={filter}
+                    choose={(i) => {
+                      setFilter(i)
+                      reset()
+                    }}
+                  />
+                )}
+                {q && !error ? (
+                  <>
+                    <div className="ticket">
+                      <div className="row between">
+                        <div>
+                          <small>{city[a].name}</small>
+                          <h2>{a}</h2>
+                        </div>
+                        <div className="connection">
+                          <Jet />
+                          <b>{num(legMiles(q.km))} mi</b>
+                        </div>
+                        <div>
+                          <small>{city[b].name}</small>
+                          <h2>{b}</h2>
+                        </div>
+                      </div>
+                      <div className="row between">
+                        <span>
+                          {time(q.air)} flight + {q.turn}s turn
+                        </span>
+                        <strong>{income(q.rate)}/min</strong>
+                      </div>
+                    </div>
+                    {!!M.seats && !s.auto && (
+                      <Segment items={fares} active={q.fare} choose={(i) => setFare(i as Fare)} />
+                    )}
+                    <div className="ledger">
+                      <Line
+                        label={M.seats ? `${q.demand} interested · ${q.pax} flying` : `${q.tons} t freight`}
+                      >
+                        {money(q.gross)} sales
+                      </Line>
+                      <Line label={`${money(q.cost)} operating cost`}>{income(q.net)} net</Line>
+                      {event && [a, b].includes(event.code) && (
+                        <Line label={`${event.title} included`}>{event.code}</Line>
+                      )}
+                      {extra && extra.pax > 0 && (
+                        <Line label={`Plus ~${Math.round(extra.pax)} transfers/min`}>
+                          {income(extra.rate)}/min
+                        </Line>
+                      )}
+                      {cost > 0 && q.rate > 0 && (
+                        <Line label="Estimated payback">{time((cost / q.rate) * 60)}</Line>
+                      )}
+                    </div>
+                  </>
+                ) : b && !accessible(s, b) ? (
+                  <button className="soft" onClick={() => go('reach')}>
+                    {zone[b].name} · {num(zone[b].miles - s.miles)} more mi <ChevronRight />
+                  </button>
+                ) : (
+                  <div className="hint">
+                    {error || 'No matching destinations'}. Try another origin or a different aircraft.{' '}
+                    {M.name} flies {num(M.range)} km from class {M.runway}+ runways.
+                    {chosen && (
+                      <button
+                        className="plain"
+                        onClick={() => {
+                          reset()
+                          editMap()
+                        }}
+                      >
+                        Find a match
+                      </button>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+            {p?.a && (
+              <p>
+                Replaces {p.a}–{p.b}. Current leg progress will reset.
+              </p>
+            )}
+            {atCap ? (
+              <button className="soft" onClick={() => go('fleet')}>
+                Hangar full · Manage fleet
+              </button>
+            ) : shortfall && g.ready ? (
+              <button
+                className="btn"
+                onClick={() => {
+                  if (claim(s)) change('Grant deposited', true)
+                }}
+              >
+                Claim {money(g.reward)} grant
+              </button>
+            ) : (
+              <Spend
+                title={group ? 'Dispatch fleet' : p ? 'Open route' : 'Buy & launch'}
+                cost={cost * batchSize}
+                blocked={!group && (!q || error || q.net <= 0) ? error || 'No profitable route' : ''}
+                doIt={submit}
+              />
+            )}
+            {shortfall && !g.ready && s.goal === 0 && (
+              <p className="center">Your first flight unlocks a $6,000 grant.</p>
+            )}
+            <button
+              className="soft"
+              onClick={() => {
+                if (mode === 'list' && b && !group && !chosen) setChosen(b)
+                editMap()
               }}
-            />
-          )}
-          {q && !error ? (
-            <>
-              <div className="ticket">
-                <div className="row between">
-                  <div>
-                    <small>{city[a].name}</small>
-                    <h2>{a}</h2>
-                  </div>
-                  <div className="connection">
-                    <Jet />
-                    <b>{num(legMiles(q.km))} mi</b>
-                  </div>
-                  <div>
-                    <small>{city[b].name}</small>
-                    <h2>{b}</h2>
-                  </div>
-                </div>
-                <div className="row between">
-                  <span>
-                    {time(q.air)} flight + {q.turn}s turn
-                  </span>
-                  <strong>{income(q.rate)}/min</strong>
-                </div>
-              </div>
-              {!!M.seats && !s.auto && (
-                <Segment items={fares} active={q.fare} choose={(i) => setFare(i as Fare)} />
-              )}
-              <div className="ledger">
-                <Line label={M.seats ? `${q.demand} interested · ${q.pax} flying` : `${q.tons} t freight`}>
-                  {money(q.gross)} sales
-                </Line>
-                <Line label={`${money(q.cost)} operating cost`}>{income(q.net)} net</Line>
-                {event && [a, b].includes(event.code) && (
-                  <Line label={`${event.title} included`}>{event.code}</Line>
-                )}
-                {extra && extra.pax > 0 && (
-                  <Line label={`Plus ~${Math.round(extra.pax)} transfers/min`}>{income(extra.rate)}/min</Line>
-                )}
-                {cost > 0 && q.rate > 0 && (
-                  <Line label="Estimated payback">{time((cost / q.rate) * 60)}</Line>
-                )}
-              </div>
-            </>
-          ) : b && !accessible(s, b) ? (
-            <button className="soft" onClick={() => go('reach')}>
-              {zone[b].name} · {num(zone[b].miles - s.miles)} more mi <ChevronRight />
+            >
+              <MapIcon /> Edit on map
             </button>
-          ) : (
-            <div className="hint">
-              {error || 'No matching destinations'}. Try another origin or a different aircraft. {M.name}{' '}
-              flies {num(M.range)} km from class {M.runway}+ runways.
-              {chosen && (
-                <button className="plain" onClick={reset}>
-                  Find a match
-                </button>
-              )}
-            </div>
-          )}
-        </>
+            {!group && q && !error && (
+              <details>
+                <summary>Cost breakdown · per flight</summary>
+                <Breakdown q={q} />
+              </details>
+            )}
+          </div>
+        </Sheet>
       )}
-      {p?.a && (
-        <p>
-          Replaces {p.a}–{p.b}. Current leg progress will reset.
-        </p>
-      )}
-      {atCap ? (
-        <button className="soft" onClick={() => go('fleet')}>
-          Hangar full · Manage fleet
-        </button>
-      ) : shortfall && g.ready ? (
-        <button
-          className="btn"
-          onClick={() => {
-            if (claim(s)) change('Grant deposited', true)
-          }}
-        >
-          Claim {money(g.reward)} grant
-        </button>
-      ) : (
-        <Spend
-          title={group ? 'Dispatch fleet' : p ? 'Open route' : 'Buy & launch'}
-          cost={cost * batchSize}
-          blocked={!group && (!q || error || q.net <= 0) ? error || 'No profitable route' : ''}
-          doIt={submit}
-        />
-      )}
-      {shortfall && !g.ready && s.goal === 0 && (
-        <p className="center">Your first flight unlocks a $6,000 grant.</p>
-      )}
-      {!group && q && !error && (
-        <details>
-          <summary>Cost breakdown · per flight</summary>
-          <Breakdown q={q} />
-        </details>
-      )}
-    </div>
+    </>
   )
 }
 function Fleet({ routes }: { routes: boolean }) {
@@ -914,8 +1012,7 @@ export function Operations() {
   switch (v.page) {
     case 'manager':
       return <Manager />
-    case 'plan':
-      return <Planner />
+
     case 'market':
       return <Market />
     case 'model':
