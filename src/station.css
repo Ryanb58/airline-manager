@@ -1,0 +1,98 @@
+.station {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.station > div {
+  padding: 13px 14px;
+}
+.station > div + div {
+  border-top: 1px solid var(--line);
+}
+.station .row {
+  gap: 8px;
+}
+.station .btn,
+.station .soft {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 10px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.station-desk {
+  border-radius: inherit;
+  background: linear-gradient(115deg, #fff5dc, #fffdf7);
+}
+.station-desk:not(:last-child) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.station-desk .tile {
+  background: #ffe8ac;
+  color: #95570a;
+}
+.station-desk small {
+  color: #8b560c;
+  font-weight: 700;
+}
+.station .station-link {
+  color: var(--blue);
+  min-height: 44px;
+  margin-bottom: -6px;
+  width: 100%;
+  justify-content: space-between;
+}
+.station-staff span {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--blue);
+  font-weight: 750;
+}
+.station .station-market details {
+  border: none;
+}
+.station .station-market summary {
+  list-style: none;
+  padding: 0;
+}
+.station summary::-webkit-details-marker {
+  display: none;
+}
+.station details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.station-strip {
+  display: flex;
+  height: 8px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 10px 0 7px;
+  background: var(--line);
+}
+.station-team {
+  font-size: 13px;
+  margin: 9px 0;
+}
+.station-team strong {
+  width: 3.3em;
+  text-align: right;
+}
+.station-team i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.station-strip i,
+.station-team i {
+  background: var(--blue);
+}
+.station-strip i:nth-child(2),
+.station-team:nth-of-type(2) i {
+  background: #e58c44;
+}
+.station-strip i:nth-child(3),
+.station-team:nth-of-type(3) i {
+  background: #9066cd;
+}
