@@ -44,7 +44,6 @@ try {
       await page.getByText('Flight lab').waitFor()
     }
     await page.goto(url)
-    await btn('Not now')
     await btn('Skip')
     await page.locator('canvas[data-ready]').waitFor()
     await shot('world')

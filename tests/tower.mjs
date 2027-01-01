@@ -31,7 +31,6 @@ try {
       )
     }
     await p.goto(url)
-    await btn('Not now')
     await btn('Skip')
     await p.locator('canvas[data-ready]').waitFor()
     await shot('map')

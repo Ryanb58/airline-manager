@@ -19,7 +19,6 @@ for (const [width, height, dpr] of [
   })
   const start = Date.now()
   await page.goto(url)
-  await page.getByRole('button', { name: 'Not now' }).click()
   await page.getByRole('button', { name: 'Skip' }).click()
   await page.waitForSelector('canvas[data-ready]')
   const ms = Date.now() - start

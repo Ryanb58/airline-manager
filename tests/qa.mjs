@@ -43,9 +43,9 @@ async function audit(width, height) {
     await p.getByText('Flight lab').waitFor()
   }
   await p.goto(url)
-  await p.getByText('Not now').waitFor()
-  await snap('00-install')
-  await btn('Not now')
+  await p.locator('#welcome-title').waitFor()
+  await p.locator('canvas[data-ready]').waitFor()
+  assert.equal(await p.locator('.install-offer').count(), 0)
   await snap('00-welcome')
   await btn('Set up my airline')
   await snap('00a-setup')
@@ -97,6 +97,10 @@ async function audit(width, height) {
   await btn('Airline')
   await btn(/Settings & saves/)
   await snap('12-settings')
+  await btn(/Install Airline Manager/)
+  await p.locator('dialog.install-offer[open]').waitFor()
+  await snap('12a-install')
+  await btn('Not now')
   await btn(/Create backup/)
   await btn(/Restore backup/)
   await snap('13-restore')
@@ -171,11 +175,11 @@ async function audit(width, height) {
   await p.locator('canvas[data-ready]').waitFor()
   await snap('30-latereload')
   assert(
-    (await p.locator('.brand').innerText()).includes('Level 8') ||
+    (await p.locator('.brand').innerText()).includes('License 8') ||
       (await p
         .locator('.brand')
         .textContent()
-        .then((t) => t.includes('Level 8'))),
+        .then((t) => t.includes('License 8'))),
   )
   console.log('Audited', width, results.screens)
   await ctx.close()

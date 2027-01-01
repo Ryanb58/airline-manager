@@ -35,7 +35,8 @@ try {
             .sort((a, b) => b.rev - a.rev)[0].game,
       )
     await page.goto(url)
-    await btn('Not now')
+    await page.locator('#welcome-title').waitFor()
+    assert.equal(await page.locator('.install-offer').count(), 0)
     await dialog.waitFor()
     await page.locator('canvas[data-ready]').waitFor()
     await capture('intro')
@@ -84,7 +85,6 @@ try {
   }
   const p = await browser.newPage()
   await p.goto(url)
-  await p.getByRole('button', { name: 'Not now' }).click()
   await p.getByText('Skip', { exact: true }).click()
   await p.reload()
   await p.locator('nav').waitFor()
@@ -110,6 +110,18 @@ try {
   await p.getByText('Claim $12,000', { exact: true }).waitFor()
   assert.equal(await p.locator('dialog[open],.first-tip').count(), 0)
   console.log('Guided grant, second route and graduation passed')
+  const airline = p.getByRole('button', { name: 'Airline', exact: true })
+  const offline = p.getByRole('button', { name: 'Play offline', exact: true })
+  await airline.click()
+  await offline.click()
+  const offer = p.locator('dialog.install-offer[open]')
+  await offer.getByRole('button', { name: 'Not now' }).click()
+  await offer.waitFor({ state: 'hidden' })
+  await p.reload()
+  await airline.click()
+  await p.getByRole('button', { name: /Settings & saves/ }).waitFor()
+  assert.equal(await offline.count(), 0)
+  console.log('Second-route offline offer opens on request and stays dismissed')
 } finally {
   await browser.close()
 }

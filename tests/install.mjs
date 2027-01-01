@@ -10,7 +10,24 @@ async function open(options = {}, setup) {
   if (setup) await page.addInitScript(setup)
   await page.goto(url)
   await page.locator('canvas[data-ready]').waitFor()
+  await page.locator('#welcome-title').waitFor()
+  assert.equal(await page.locator('.install-offer').count(), 0)
+  await page.getByRole('button', { name: 'Skip', exact: true }).click()
+  await settings(page)
   return page
+}
+async function settings(page) {
+  await page.getByRole('button', { name: 'Airline', exact: true }).click()
+  await page.getByRole('button', { name: /Settings & saves/ }).waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Play offline' }).count(), 0)
+  await page.getByRole('button', { name: /Settings & saves/ }).click()
+  await page.getByText('Local saves').waitFor()
+}
+async function offer(page) {
+  await page.getByRole('button', { name: /Install Airline Manager/ }).click()
+  const dialog = page.locator('dialog.install-offer[open]')
+  await dialog.waitFor()
+  return dialog
 }
 try {
   for (const [device, options, text] of [
@@ -30,8 +47,8 @@ try {
         e.preventDefault()
       })
     })
-    const btn = (name) => page.getByRole('button', { name }).first().click()
-    const dialog = page.locator('dialog.install-offer[open]')
+    const dialog = await offer(page)
+    const btn = (name) => dialog.getByRole('button', { name }).click()
     async function capture(stage) {
       await dialog.waitFor()
       await page.evaluate(() => document.fonts.ready)
@@ -48,13 +65,11 @@ try {
     await dialog.getByText(text).waitFor()
     await capture('how')
     await btn('Got it')
-    await btn('Skip')
+    await dialog.waitFor({ state: 'hidden' })
     await page.reload()
-    await page.getByRole('button', { name: 'Airline', exact: true }).click()
+    await settings(page)
     assert.equal(await dialog.count(), 0)
-    await btn(/Settings & saves/)
-    await btn(/Install Airline Manager/)
-    await dialog.waitFor()
+    await offer(page)
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden' })
     await page.getByText('Local saves').waitFor()
@@ -87,7 +102,8 @@ try {
             window.matchMedia = (q) => (q.includes('display-mode: standalone') ? { matches: true } : mq(q))
           },
     )
-    await page.locator('#welcome-title').waitFor()
+    await page.getByText(/Airline Manager is running as an app/).waitFor()
+    assert.equal(await page.getByRole('button', { name: /Install Airline Manager/ }).count(), 0)
     assert.equal(await page.locator('.install-offer').count(), 0)
     await page.close()
   }
@@ -100,6 +116,7 @@ try {
         }
       }),
     )
+    const dialog = await offer(page)
     await page.evaluate((response) => {
       window.count = 0
       const prompt = () => {
@@ -116,8 +133,10 @@ try {
           }),
         )
     }, response)
-    if (response !== 'appinstalled') await page.getByRole('button', { name: 'Install Airline Manager' }).click()
-    await page.locator('#welcome-title').waitFor()
+    if (response !== 'appinstalled')
+      await dialog.getByRole('button', { name: 'Install Airline Manager' }).click()
+    await dialog.waitFor({ state: 'hidden' })
+    await page.getByText('Local saves').waitFor()
     assert.equal(await page.evaluate(() => window.count), response === 'appinstalled' ? 0 : 1)
     await page.close()
   }

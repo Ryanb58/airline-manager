@@ -22,7 +22,6 @@ try {
         .click()
     const url = 'http://localhost:8000/'
     await p.goto(url)
-    await btn('Not now')
     await btn('Skip')
     await p.locator('canvas[data-ready]').waitFor()
     assert.equal(await p.locator('.vip-bell').count(), 0)

@@ -50,7 +50,6 @@ async function shot(name) {
 }
 try {
   await p.goto(url)
-  await btn('Not now')
   await btn('Skip')
   await wait()
   await p.touchscreen.tap(88, 265)

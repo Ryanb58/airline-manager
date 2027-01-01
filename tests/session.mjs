@@ -29,7 +29,6 @@ p.on('pageerror', (e) => record('ERROR ' + e.message))
 p.setDefaultTimeout(4000)
 try {
   await p.goto(url)
-  await btn('Not now')
   await btn('Set up my airline')
   await btn('Go to map')
   await p.locator('canvas[data-ready]').waitFor()
