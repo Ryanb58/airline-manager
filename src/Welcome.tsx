@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, Plane, PlaneTakeoff } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Plane, PlaneTakeoff, RefreshCw } from 'lucide-react'
+import { randomAirlineName } from './airlineNames'
 import { Aircraft } from './Aircraft'
 import { city } from './cities'
 import { liveries, useUI } from './ui'
@@ -144,9 +145,10 @@ export function Welcome() {
               finish(true)
             }}
           >
-            <label>
-              Airline name
+            <label htmlFor="airline-name">Airline name</label>
+            <div className="boarding-name">
               <input
+                id="airline-name"
                 value={name}
                 maxLength={21}
                 autoComplete="off"
@@ -154,7 +156,16 @@ export function Welcome() {
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Enter a name"
               />
-            </label>
+              <button
+                type="button"
+                className="soft"
+                aria-label="Refresh suggestion"
+                title="Generate another airline name"
+                onClick={() => setName(randomAirlineName(name))}
+              >
+                <RefreshCw size={19} />
+              </button>
+            </div>
             <div className="paints" role="group" aria-label="Airline color">
               {palette.map(([label, c]) => (
                 <button

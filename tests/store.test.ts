@@ -65,8 +65,8 @@ describe('synchronous pagehide mirror without IndexedDB', () => {
     save(s)
     expect(data.size).toBe(3)
     s.cash = 0
-    expect(await load()).toEqual({ ...fresh(), wall: 1 })
-    expect(await recover()).toEqual(fresh())
+    expect(await load()).toEqual({ ...fresh(), name: s.name, wall: 1 })
+    expect(await recover()).toEqual({ ...fresh(), name: s.name })
   })
 
   it('recovers a previous autosave, then the manual backup if both slots fail', async () => {

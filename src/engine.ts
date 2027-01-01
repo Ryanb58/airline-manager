@@ -1,5 +1,6 @@
 import { type Desk, record, claimGate, runDesk } from './stations'
 import { cities, city } from './cities'
+import { randomAirlineName } from './airlineNames'
 import { sampler, type Reading } from './logbook'
 import { accessible, legMiles, zone } from './reach'
 export const models = [
@@ -219,7 +220,7 @@ export function fresh(): Game {
     v: 2,
     wall: Date.now(),
     t: 0,
-    name: 'Bluejay Air',
+    name: randomAirlineName(),
     color: '#1762ee',
     cash: 32500,
     flights: 0,

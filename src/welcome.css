@@ -169,9 +169,17 @@
   font-weight: 650;
   font-size: 13px;
 }
-.boarding input {
-  display: block;
+.boarding-name {
+  display: flex;
+  gap: 8px;
   margin-top: 5px;
+}
+.boarding-name button {
+  flex: 0 0 46px;
+  padding: 0;
+}
+.boarding input {
+  min-width: 0;
   background: #f6f9fd;
 }
 .boarding .paints {
