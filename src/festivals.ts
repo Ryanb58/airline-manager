@@ -8,6 +8,8 @@ import {
   distance,
   hangar,
   models,
+  isProp,
+  licensed,
   network,
   price,
   quote,
@@ -83,7 +85,7 @@ export const editions = [
     color: '#009dc6',
     places: 'JAC ABQ MRY RNO SAN SBA',
     pitch: 'Balloon crews need a lift between heats. Only nimble props can match their rhythm.',
-    goal: 'Land a Pipit or Kestrel',
+    goal: 'Land a propeller aircraft',
     unit: 'landings',
     boost: 'Demand +65% · fares +15%',
     base: 10,
@@ -149,6 +151,8 @@ export type WorldState = {
 const zeros = () => [0, 0, 0, 0]
 const slot = (s: Game) => Math.floor(s.t / windowSec)
 const cargoJob = (kind: number) => kind === 1 || kind === 3
+const fitsJob = (kind: number, m: number) =>
+  cargoJob(kind) ? models[m].cargo : models[m].seats && (kind !== 7 || models[m].cargo)
 const objective = (e: Round) => {
   if (e.kind === 2) return e.rank >= 5 ? 3 : 2
   if (e.kind === 5) return 10 + 4 * (e.rank - 2)
@@ -184,6 +188,7 @@ export function worldPaints(s: Game): string[][] {
 }
 
 // Rotate between territory worth opening and airports a small fleet can already serve.
+const props = [1, 0, 11, 10, 9, 8]
 // Prefer a legal launch with today's range and gates, not a fixed inaccessible world city.
 function host(s: Game, kind: number, index: number) {
   const net = network(s),
@@ -203,17 +208,17 @@ function host(s: Game, kind: number, index: number) {
     if (!accessible(s, b)) continue
     const room = capacity(s, b) - (net.use[b] || 0)
     if (kind === 2 && (capacity(s, b) < 3 || (!s.visited.includes(b) && s.visited.length < 3))) continue
-    if (kind === 5 && !room && !s.planes.some((p) => p.m <= 1 && (p.a === b || p.b === b))) continue
+    if (kind === 5 && !room && !s.planes.some((p) => isProp(p.m) && (p.a === b || p.b === b))) continue
     if (
       net.use[b] &&
       kind !== 5 &&
-      (room > 0 || s.planes.some((p) => (p.a === b || p.b === b) && (cargoJob(kind) || models[p.m].seats)))
+      (room > 0 || s.planes.some((p) => (p.a === b || p.b === b) && fitsJob(kind, p.m)))
     )
       return b
     if (!room) continue
     for (const a of s.visited) {
-      for (const m of kind === 5 ? [1, 0] : [rank, 3, 2, 1, 0]) {
-        if (m > rank || (!models[m].seats && !cargoJob(kind))) continue
+      for (const m of kind === 5 ? props : [rank, 3, 2, ...props]) {
+        if (models[m].rank > rank || !fitsJob(kind, m)) continue
         if (!blocked(s, m, a, b, net) && best(s, m, a, b).net > 0) return b
       }
     }
@@ -321,7 +326,7 @@ export function settleWorld(
       e.extra += (n - inbound) * q.pax + (fills ? (e.code === p.a ? fills.toB : fills.toA) : 0)
       break
     case 5:
-      if (p.m <= 1) e.done += inbound
+      if (isProp(p.m)) e.done += inbound
       break
     case 6:
       e.done += pax * q.km
@@ -356,7 +361,7 @@ export function worldMods(s: Game, m: number, a: string, b: string) {
     }
     cargo *= 1 + 0.06 * boost(2)
     freight *= 1 + 0.04 * boost(2)
-    if (m <= 2 || city[a].size <= 2 || city[b].size <= 2) fuel *= 1 - 0.15 * boost(3)
+    if (models[m].rank <= 2 || city[a].size <= 2 || city[b].size <= 2) fuel *= 1 - 0.15 * boost(3)
   }
   return { fuel, demand, ticket, cargo, freight }
 }
@@ -371,7 +376,9 @@ export function proposals(s: Game) {
   // A new route or loan always needs an unoccupied host gate. Don't search a
   // full airport with every one of a 300-plane fleet.
   if ((net.use[b] ?? 0) >= capacity(s, b)) return {}
-  const preferred = cargoJob(e.kind) ? [4, 3, 2, 1, 0] : e.kind === 5 ? [1, 0] : [3, 2, 1, 0, 5, 6, 7]
+  const preferred = (
+    cargoJob(e.kind) ? [4, 3, 2, ...props] : e.kind === 5 ? props : [3, 2, ...props, 5, 6, 7]
+  ).filter((m) => fitsJob(e.kind, m))
   const origins = (e.kind === 2 ? s.visited.filter((c) => !e.from.includes(c)) : s.visited)
     .filter((c) => c !== b && !net.pairs.has(c + b))
     .sort((a, c) => distance(a, b) - distance(c, b))
@@ -379,7 +386,7 @@ export function proposals(s: Game) {
     ? cities.filter((c) => !s.visited.includes(c.code) && accessible(s, c.code))
     : []
   const candidate = (m: number, p?: Plane) => {
-    if (m > tier(s) || (p && p.a && p.start === p.flights && stats(s, p).net > 0)) return
+    if (!licensed(s, m) || (p && p.a && p.start === p.flights && stats(s, p).net > 0)) return
     for (const a of origins) {
       if (blocked(s, m, a, b, net, p)) continue
       const q = best(s, m, a, b, p?.kit)
@@ -510,7 +517,7 @@ export function challengeRoute(s: Game, i: number) {
     for (const { code: b } of cities) {
       if ((i === 0 && !business(a, b)) || (i === 1 && !beach(a, b))) continue
       for (const m of modelsToTry) {
-        if (m > tier(s) || blocked(s, m, a, b, net)) continue
+        if (!licensed(s, m) || blocked(s, m, a, b, net)) continue
         const q = best(s, m, a, b)
         if (q.net <= 0) continue
         const rate = scoring(i, a, b, q) / q.duration

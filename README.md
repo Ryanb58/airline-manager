@@ -19,7 +19,7 @@ Open the **Local** URL printed by Vite (usually `http://localhost:5173`). Name y
 
 ### Your first challenge: open a second route
 
-1. **Follow the Pipit.** Watch your first flight land at LAX. After turnaround, tap the trophy to collect your $6,000 grant.
+1. **Meet Bluebell.** You’re flying a Highplain Sparrow 4 with three guests. Tap **Gates** on the flight card to meet them at LAX. Stage the fuel truck, clean the cabin, escort guests aboard and request taxi clearance. Collect your $6,000 grant after turnaround.
 2. **Put the grant to work.** Tap **New route**, then a blue airport or its label. Try LAS. Tap **From** to pick a different departure airport. Compare the flight path and projected income, then choose **Review** to set fares and launch. Nothing is purchased by tapping the map.
 3. **Race to Nevada.** Tap the miles counter on the map. At 300 fleet miles, Nevada opens automatically. Check the **Control tower** to see how your new route affected profit.
 4. **Enter My airport.** Tap a traveler, a plane or the blue sign above a vacant lot. Fog Bell Café costs $4,000 after you open two routes. Putting it at SFO means it depends on actual traffic there.
@@ -27,6 +27,8 @@ Open the **Local** URL printed by Vite (usually `http://localhost:5173`). Name y
 
 ### Choose your next project
 
+- **Ground operations:** Larger planes add catering, baggage and boarding groups. Start jobs to earn a bonus at departure, or leave them to airport staff. Under **Gates → Teams**, hire permanent staff to shorten stops and cut crew costs, including offline. Compare fuel delays in **Flights** before sending the one shared backup truck. Once you hire a ramp lead, assign rapid service rigs to the fleet you want to speed up.
+- **Fleet buyer:** Compare Highplain’s economical charters, Nimbus’s premium single and Redwood’s commuter props in **Market**. Grow into Aravento regional jets, Rainier transports and freighters, Aérovance wide-bodies and Valmont supersonic service. Existing airlines keep their aircraft, names and progress.
 - **[Route planner](evidence/route-planner.jpg):** Pinch to separate crowded airports or use **Airport list** to compare returns by name and dispatch groups of aircraft. From an airport, **Plan route from** starts there. Gray pins show why a flight is unavailable. **Edit on map** lets you adjust a proposal before you commit.
 - **Collector:** Open **Airline → Route patches**. Pin one to your map. The six original tours are still under **Airline → World passport → Postcard tours**. Close the LAX–LAS side of the triangle for your first one.
 - **Network builder:** At National, open **Routes → Connecting flights**. A teal ring marks passengers waiting at a hub. Build Operations to preview alternative seat priorities. Try comparing the same hub before and after adding a regional feeder.
@@ -67,6 +69,7 @@ npm run living
 npm run campus
 npm run qa
 npm run session
+node tests/gates.mjs
 node tests/workflows.mjs
 node tests/route-map.mjs
 node tests/tower.mjs

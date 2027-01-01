@@ -1,5 +1,5 @@
 import { city } from './cities'
-import { type Game, type Plane, type Fare, stats, models, distance, tier } from './engine'
+import { type Game, type Plane, type Fare, stats, models, distance, tier, isProp } from './engine'
 import { level, serveHotel } from './port'
 
 // A reservation belongs to ONE directional departure, never to a city-wide
@@ -217,7 +217,7 @@ function build(s: Game, legs: Leg[], key: string): Plan {
             90,
         )
         if (demand < 1) continue
-        const feeder = x.leg.p.m <= 1 || y.leg.p.m <= 1
+        const feeder = isProp(x.leg.p.m) || isProp(y.leg.p.m)
         const score =
           (mode === 'Express' ? 9000 / duration : mode === 'Feeders' && feeder ? 500 : 0) +
           Math.sqrt(demand / cycle) * eff * (feeder ? 1.25 : 1)
@@ -275,7 +275,7 @@ function timetable(s: Game, dt: number, quotes?: Leg['q'][]): Plan {
       const seats = Math.round(models[p.m].seats * (q.fare === 2 ? 0.84 : 1))
       x.spare = Math.floor((seats - q.pax) / (s.hubs[x.code] ? 2 : 1))
       x.uplift = Math.round(
-        q.ticket * ((p.m <= 1 ? 0.38 : 0.24) + (hub.h === 'SFO' ? 0.09 * level(s, 'intl') : 0)),
+        q.ticket * ((isProp(p.m) ? 0.38 : 0.24) + (hub.h === 'SFO' ? 0.09 * level(s, 'intl') : 0)),
       )
       x.incoming = (away ? 2 * d : d) - p.sec
       x.depart = (away ? 0 : d) - p.sec

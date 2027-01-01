@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { fresh, type Game, openRoute, advance, retire, fit, blocked, tier, stats } from '../src/engine'
+import { fresh, type Game, openRoute, advance, retire, fit, blocked, licensed, stats } from '../src/engine'
 import { parseSave } from '../src/store'
 import {
   patches,
@@ -145,7 +145,7 @@ describe('embroidered route patches', () => {
     open(s, 'SFO', 'JFK', 4)
     advance(s, 300)
     expect(ready(s, 'cargo')).toBe(true)
-    advance(s, 5 * 86400)
+    advance(s, 10000 * stats(s, s.planes[0]).duration)
     expect(ready(s, 'ace')).toBe(true)
   })
   it('rewards all six world regions only with three gold postcards', () => {
@@ -184,7 +184,7 @@ describe('embroidered route patches', () => {
       for (const p of patches) {
         const hint = patchHint(s, p.id)
         if (hint.page === 'plan') {
-          expect(hint.m!).toBeLessThanOrEqual(tier(s))
+          expect(licensed(s, hint.m!)).toBe(true)
           expect(blocked(s, hint.m!, hint.code!, hint.b!)).toBe('')
         }
       }

@@ -80,7 +80,7 @@ function Interchange() {
 }
 const guidance: Record<Strategy, string> = {
   Auto: 'Serve high demand with short detours first.',
-  Feeders: 'Give Pipits and Kestrels first pick of onward seats.',
+  Feeders: 'Give propeller aircraft first pick of onward seats.',
   Express: 'Reserve seats for the shortest trips first.',
 }
 export function LinkPanel() {
@@ -304,7 +304,7 @@ export function LinkPanel() {
         </p>
         <p>
           Each hub can reserve 40% of a flight. Through guests fill empty seats or replace local guests. Every
-          completed leg pays a 24% premium (38% on Pipits and Kestrels). Only a newly filled seat adds another
+          completed leg pays a 24% premium (38% on propeller aircraft). Only a newly filled seat adds another
           base fare.
         </p>
         <p>

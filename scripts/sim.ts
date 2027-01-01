@@ -4,7 +4,7 @@ import {writeFileSync} from 'node:fs'
 import {cities, city} from '../src/cities'
 import {
   advance, batch, best, blocked, capacity, claim, distance, expand, fit, fresh, goal, hubPrice, kitPrice,
-  limits, models, network, offer, openRoute, opportunities, period, price, quote, ranks,
+  catalog, licensed, limits, models, network, offer, openRoute, opportunities, period, price, quote, ranks,
   redeem, retire, stats, thresholds, tier, traffic, trafficGoals, type Fare, type Plane
 } from '../src/engine'
 
@@ -52,7 +52,8 @@ function simulate(name:Policy) {
     const b = target.code
     const nearby = s.visited.map(a=>({a,km:distance(a,b)})).sort((x,y)=>x.km-y.km)
     for (const {a} of nearby.slice(0,3)) {
-      for (let m=0;m<=tier(s);m++) {
+      for (const m of catalog) {
+        if (!licensed(s,m)) continue
         if (blocked(s,m,a,b,net)) continue
         const q = best(s,m,a,b)
         if (q.net<=0) continue
@@ -79,27 +80,27 @@ function simulate(name:Policy) {
     }
     const origins = s.visited.filter(a=>(net.use[a]||0)<capacity(s,a))
     if (!origins.length) return
-    const available = models.map((_,m)=>m).filter(m=>m<=tier(s) && price(s,m)<=budget)
+    const available = catalog.filter(m=>licensed(s,m) && price(s,m)<=budget)
     if (!available.length) return
     const strongest = available.at(-1)!
     let m = strongest
     if (poor) m = pick(available)
-    else if (rand() < (name==='conservative' ? .55 : .18)) m = Math.max(0,m-1)
+    else if (rand() < (name==='conservative' ? .55 : .18)) m = available.at(-2) ?? strongest
     const known = new Set(s.visited)
     const sampleOrigin = () => {
       const a = pick(origins), b = pick(origins)
       return !poor && city[b].size>city[a].size ? b : a
     }
     const replace = !free && left>=2 && !poor &&
-      s.planes.some(p=>p.m<strongest && landed(p))
+      s.planes.some(p=>price(s,p.m)<price(s,strongest) && landed(p))
     const explore = discovery && !free && (!replace || rand()<.25)
     if (!free && !replace && !explore) return
     let choice: {a:string,b:string,m:number,f:Fare,score:number,count:number}|undefined
     for (let i=0;i<3;i++) {
       const a = sampleOrigin()
       // Regional planes can reach airfields too small for a flagship.
-      if (i>0) m = discovery && i===2 ? Math.min(1,strongest) : Math.max(0,strongest-i)
-      if (!free && !s.planes.some(p=>landed(p) && (explore?p.m===m:p.m<m))) continue
+      if (i>0) m = discovery && i===2 ? available.findLast(j=>models[j].rank<=1)! : available.at(-1-i) ?? available[0]
+      if (!free && !s.planes.some(p=>landed(p) && (explore?p.m===m:price(s,p.m)<price(s,m)))) continue
       if (explore && !cities.some(c=>!known.has(c.code) && !blocked(s,m,a,c.code,net))) continue
       const menu = opportunities(s,m,a)
       const legal = poor ? menu : menu.filter(q=>q.net>0)
@@ -128,7 +129,7 @@ function simulate(name:Policy) {
       return
     }
     if (!free) {
-      const old = s.planes.filter(p=>p.m<model && landed(p)).sort((x,y)=>x.m-y.m)[0]
+      const old = s.planes.filter(p=>price(s,p.m)<price(s,model) && landed(p)).sort((x,y)=>price(s,x.m)-price(s,y.m))[0]
       if (!old || !retire(s,old)) return
     }
     assert(openRoute(s,model,a,b,f))
@@ -155,7 +156,7 @@ function simulate(name:Policy) {
     function kit(): Action|undefined {
       const eligible = s.planes.filter(p=>!p.kit && kitPrice(p.m)<=budget)
       if (!eligible.length) return
-      const p = efficient ? eligible.sort((x,y)=>x.m-y.m)[0] : pick(eligible)
+      const p = efficient ? eligible.sort((x,y)=>price(s,x.m)-price(s,y.m))[0] : pick(eligible)
       if (fit(s,p)) return 'kit'
     }
     if (!poor && goal(s).link==='hubs' && goal(s).reward) {

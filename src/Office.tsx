@@ -482,6 +482,7 @@ function Books() {
       <div className="ledger">
         <Line label="Gross revenue">{money(s.gross)}</Line>
         {!!sales(s) && <Line label="Includes airport businesses">{money(sales(s))}</Line>}
+        {!!s.ground?.earned && <Line label="Includes gate bonuses">{money(s.ground.earned)}</Line>}
         {!!connectionIncome(s) && <Line label="Includes transfer income">{money(connectionIncome(s))}</Line>}
         {!!s.world?.bonus && <Line label="Includes world prizes">{money(s.world.bonus)}</Line>}
         {!!s.world?.dividends && <Line label="Includes airline dividends">{money(s.world.dividends)}</Line>}
@@ -622,6 +623,9 @@ function Report() {
       </button>
       <div className="ledger">
         <Line label="Revenue">{money(rev)}</Line>
+        {now.rampIncome > before.rampIncome && (
+          <Line label="Gate bonuses included">{money(now.rampIncome - before.rampIncome)}</Line>
+        )}
         {now.tips > before.tips && <Line label="VIP tips included">{money(now.tips - before.tips)}</Line>}
         {now.gates > before.gates && <Line label="Gates won by managers">{now.gates - before.gates}</Line>}
         <Line label="Expenses">{money(cost)}</Line>
@@ -807,7 +811,11 @@ export function Office() {
           {[
             [
               'Your first minute',
-              'Your Pipit flies automatically. Tap the trophy after turnaround to collect a grant. In New route, tap a blue airport, then Review to check fares and launch. Tap From to change your starting airport.',
+              'Open Gates on the flight card to meet your arriving plane. Collect your grant after turnaround. In New route, tap a blue airport, then Review to check fares and launch. Tap From to change your starting airport.',
+            ],
+            [
+              'Ground operations',
+              'Help the ground team unload, service and board. Each job you start earns a bonus at departure. Clear a ready flight to leave early. Contractors always take over, even offline. Hire your own teams under Gates to shorten every turn. On a fuel alert, send the shared backup truck to the flight you care about most.',
             ],
             [
               'Watch a flight',

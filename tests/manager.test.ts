@@ -4,6 +4,7 @@ import {
   airlineYear,
   buy,
   buyDemo,
+  commuterStart,
   dispatchIdle,
   exchange,
   fresh,
@@ -21,8 +22,7 @@ import {
 } from '../src/engine'
 import { parseSave } from '../src/store'
 
-function funded() {
-  const s = fresh()
+function funded(s = fresh()) {
   s.cash = salary + 200000
   s.flights = 6
   s.miles=2022
@@ -121,7 +121,7 @@ it('keeps the approved reserve even across a sale, and buys no more than one pla
   expect(s.dispatch?.spent).toBe(64800)
 })
 it('resolves offline orders identically to stepwise play; reloads do not buy twice', () => {
-  const s = funded()
+  const s = funded(commuterStart())
   hire(s)
   s.t = windowSec - 150.5
   s.cash = 0
@@ -178,6 +178,7 @@ it('only sells one demonstrator per day and bases resale on actual purchase pric
   advance(s, 86400)
   const deal = exchange(s)
   expect(deal.available).toBe(true)
+  s.cash = deal.paid
   expect(buyDemo(s, deal.m, 0)).toBeUndefined()
   expect(buyDemo(s, deal.m, 1)?.paid).toBe(models[deal.m].price * 0.75)
 })

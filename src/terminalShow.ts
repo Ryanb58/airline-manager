@@ -1,4 +1,5 @@
 import { stats, type Game } from './engine'
+import { turnaround } from './ground'
 import { city } from './cities'
 import type { Go } from './ui'
 import { level } from './port'
@@ -345,13 +346,15 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
     }
     const focus = service[0]
     if (focus) {
-      const { eta, dep, p } = focus,
+      const { eta, p } = focus,
+        turn = turnaround(s, p),
         progress = clamp(1 - eta / 6),
-        push = clamp(1 - dep / 2),
+        push = turn.push.progress,
         x = 187 - (1 - progress) * 324 + 38 * push,
         y = 242 - 84 * (1 - progress),
         k = 0.55 + progress * 0.5
-      const fueling = eta < -0.25 && dep > 2.1
+      const fuel = turn.services[2]
+      const fueling = fuel.running
       if (eta <= 0) shadow(x, y, 104, 7)
       plane(x, y, k, p.m, p.paint || s.color, p.id, t, -0.23 * (1 - progress))
       hit(x, y - 26, 220 * k, 60 * k, openPlane(p.id), 2)
@@ -359,20 +362,18 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
         path('M90 246Q132 265 179 228', ink, 4)
         path('M90 246Q132 265 179 228', '#6c89a1', 1.5)
         worker(140, 256, 0.46, 1)
-      }
-      if (eta < 1) {
-        const fuelX = 78 - 165 * clamp(eta + 0.25) - 165 * clamp(2.1 - dep)
+        const fuelX = 78 - 165 * (1 - clamp(5 * Math.min(fuel.progress, 1 - fuel.progress)))
         truck(fuelX, 256, -0.95, 1, t)
-        hit(fuelX, 242, 72, 32, crew, 3)
+        hit(fuelX, 242, 72, 32, () => go('gates', { id: p.id }), 3)
       }
       if (eta < 0) {
         plaque(
           x + 26,
           256,
           110,
-          `${focus.dest} · ${fueling ? 'Refueling' : dep <= 2 ? 'Taxiing' : 'Arrived'}`,
+          `${focus.dest} · ${fueling ? 'Refueling' : turn.phase === 'board' ? 'Boarding' : push ? 'Taxiing' : 'At gate'}`,
         )
-        hit(x + 26, 255, 110, 22, openPlane(p.id), 2)
+        hit(x + 26, 255, 110, 22, () => go('gates', { id: p.id }), 2)
       }
       if (story?.planeId === p.id && story.aboard) storyMark(x, y - 51)
     }
@@ -426,11 +427,20 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
     if (!boardCount) text('Open a route  →', 91, 340, 12, white)
     roster.slice(0, 3).forEach((f, i) => {
       const y = 340 + i * 14
+      const turn = f.eta < 0 ? turnaround(s, f.p) : undefined
       rect(18, y - 12, 147, 13, '#2a455d')
       text('AM ' + f.p.id, 22, y - 2, 10, white, 'left')
       text(f.dest, 74, y - 2, 11, gold)
       text(
-        f.net <= 0 ? 'Paused' : f.dep < 2 ? 'Taxi' : f.eta < 0 && f.pax ? 'Boarding' : Math.ceil(f.dep) + 's',
+        f.net <= 0
+          ? 'Paused'
+          : turn?.push.running
+            ? 'Taxi'
+            : turn?.phase === 'board'
+              ? f.pax
+                ? 'Boarding'
+                : 'Loading'
+              : Math.ceil(f.dep) + 's',
         160,
         y - 2,
         11,
@@ -447,7 +457,8 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
     line(212, 330, 221, 327, midnight, 2)
     line(212, 330, 212 + 13 * Math.sin(t / 10), 330 - 13 * Math.cos(t / 10), coral, 1.6)
     hit(212, 330, 42, 42, () => go('routes'))
-    const boarding = gate && gate.eta < 0 && gate.pax && gate.dep > 1
+    const atGate = gate && gate.eta < 0 && gate.pax ? turnaround(s, gate.p) : undefined
+    const boarding = atGate?.phase === 'board'
     const door = boarding ? 4 : 32
     for (let j = 0; j < 2; j++) {
       const a = j ? 368 - door : 302
@@ -470,9 +481,11 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
     if (gate?.pax && gate.eta < 13) {
       const count = Math.min(8, 2 + Math.floor(Math.sqrt(gate.pax / 14)))
       for (let i = count - 1; i >= 0; i--) {
-        const duration = gate.turn - 1.5,
-          join = clamp(1 - (gate.eta + 1.25 * i) / 12),
-          leave = clamp(((duration - gate.dep) / duration) * (count + 2) - i)
+        const join = clamp(1 - (gate.eta + 1.25 * i) / 12),
+          portion = atGate
+            ? (atGate.boarded + (boarding ? atGate.group * atGate.progress : 0)) / gate.pax
+            : 0,
+          leave = clamp(portion * count - i)
         if (leave >= 1 || join === 0) continue
         const x = (284 - i * 36) * join - 30 * (1 - join) + leave * (62 + 36 * i)
         traveler(x, 423 - 15 * leave, 0.89, i, join < 1 || leave > 0, i % 2 === 0, gate.p.id)

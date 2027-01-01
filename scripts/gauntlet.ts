@@ -40,6 +40,9 @@ import { accessible, reach } from '../src/reach'
 import { progress, stamp, tours } from '../src/tours'
 
 const baseline = process.argv.includes('--baseline')
+// The historical comparison build predates separate model IDs and licenses.
+const aircraft = models.map((_, m) => m).sort((a, b) => models[a].price - models[b].price)
+const license = (m: number) => models[m].rank ?? m
 assert(
   !baseline || !('edition' in fresh()),
   'Freeze the baseline in the 84eea05 checkout, not the current build',
@@ -140,7 +143,8 @@ function replay(name: Policy) {
         if (leg.plane) continue
         let { a, b } = leg
         if (!s.visited.includes(a)) [a, b] = [b, a]
-        for (let m = 0; m <= tier(s); m++) {
+        for (const m of aircraft) {
+          if (license(m) > tier(s)) continue
           if (price(s, m) > budget || blocked(s, m, a, b)) continue
           if (openRoute(s, m, a, b, best(s, m, a, b).fare)) return 'route'
         }
@@ -149,27 +153,27 @@ function replay(name: Policy) {
   }
 
   // Sample the real recommendation menus. Filled hangars can replace a
-  // weaker type for two decisions, but never liquidate the original Pipit.
+  // weaker type for two decisions, but never liquidate Bluebell.
   function route(left: number, budget: number, net: ReturnType<typeof network>) {
     const free = limits[tier(s)] - s.planes.length
     const rank = tier(s)
     const freighter = cargo && rank >= 4
-    const types = models
-      .map((_, m) => m)
-      .filter(
-        (m) =>
-          m <= rank &&
-          price(s, m) <= budget &&
-          (!regional || m <= 2) &&
-          (!freighter || m === 4) &&
-          (m !== 4 || cargo || active),
-      )
+    const types = aircraft.filter(
+      (m) =>
+        license(m) <= rank &&
+        price(s, m) <= budget &&
+        (!regional || license(m) <= 2) &&
+        (!freighter || m === 4) &&
+        (m !== 4 || cargo || active),
+    )
     if (!types.length) return
     const old =
       !free && left > 1
-        ? s.planes.filter((p) => p.id !== 1 && landed(p) && !explorer).sort((a, b) => a.m - b.m)[0]
+        ? s.planes
+            .filter((p) => p.id !== 1 && landed(p) && !explorer)
+            .sort((a, b) => price(s, a.m) - price(s, b.m))[0]
         : undefined
-    if (!free && (!old || old.m >= types.at(-1)!)) return
+    if (!free && (!old || price(s, old.m) >= price(s, types.at(-1)!))) return
     const known = new Set(s.visited)
     const origins = s.visited
       .filter((a) => (net.use[a] || 0) < capacity(s, a))
@@ -185,7 +189,7 @@ function replay(name: Policy) {
     const seek = explorer || (goal(s).link === 'plan' && rand() < 0.7)
     let choice: { a: string; b: string; m: number; f: Plane['fare']; score: number; n: number } | undefined
     for (const m of types.reverse()) {
-      if (old && m <= old.m) break
+      if (old && price(s, m) <= price(s, old.m)) break
       for (const { a } of origins.slice(0, explorer ? 8 : active ? 4 : 3)) {
         const menu = opportunities(s, m, a)
         const legal = (km: number) => !regional || km <= 1600
@@ -205,7 +209,12 @@ function replay(name: Policy) {
               capacity(s, a) - (net.use[a] || 0),
               Math.floor(budget / price(s, m)),
             )
-            while (n < max && menu[n]?.net > 0 && legal(menu[n].km) && (!long || m < 5 || menu[n].km >= 6000))
+            while (
+              n < max &&
+              menu[n]?.net > 0 &&
+              legal(menu[n].km) &&
+              (!long || license(m) < 5 || menu[n].km >= 6000)
+            )
               n++
           }
           choice = { a, b: q.b, m, f: q.fare, score, n }

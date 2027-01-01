@@ -2,8 +2,8 @@ import { it, expect } from 'vitest'
 import {
   advance,
   assign,
+  commuterStart,
   expand,
-  fresh,
   models,
   openRoute,
   preset,
@@ -27,7 +27,7 @@ import { parseSave } from '../src/store'
 import { develop } from '../src/port'
 
 function shuttle() {
-  const s = fresh()
+  const s = commuterStart()
   Object.assign(s, { cash: 1e11, miles: 1e9, flights: 80 })
   s.planes[0].back = true
   s.planes[0].sec = 0

@@ -20,6 +20,7 @@ import {
   TrendingUp,
   Users,
   Check,
+  ConciergeBell,
 } from 'lucide-react'
 import {
   advance,
@@ -50,6 +51,7 @@ import { Welcome } from './Welcome'
 import './install'
 import { Headquarters, StoryRow, Traveler } from './Discover'
 import { Terminal } from './Terminal'
+import { Gates } from './Gates'
 import { Parade, ParadeSky } from './Parade'
 import { Stories } from './Stories'
 import { Patches, PinnedPatch } from './Patches'
@@ -64,7 +66,9 @@ import './dispatch.css'
 import { reach, zones } from './reach'
 import { MileageButton } from './WorldLevels'
 import './discovery.css'
+import './gates.css'
 const names: Record<Page, string> = {
+  gates: 'Ground operations',
   terminal: 'San Francisco',
   build: 'Development',
   stories: 'Passenger stories',
@@ -112,6 +116,7 @@ const nav = [
   ['airline', 'Airline', Building2],
 ] as const
 const scenes = {
+  gates: Gates,
   build: Build,
   crew: Crew,
   stories: Stories,
@@ -178,7 +183,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
     ? 'Choose a city for your next plane'
     : g.ready
       ? 'Tap to collect your first grant'
-      : `$6,000 grant in ${Math.ceil(q.duration - p.sec)}s`
+      : `Meet at Gates · ${Math.ceil(q.duration - p.sec)}s to grant`
   // The initial boarding pass floats over a playable map. Taking any other
   // action is a valid way to start; don't reopen setup on the next visit.
   function dismissIntro() {
@@ -373,8 +378,8 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
     world.current?.layer(layer)
   }, [p.id, layer])
   useEffect(() => {
-    world.current?.pause(!!backdrop)
-  }, [backdrop])
+    world.current?.pause(!!backdrop || v.page === 'gates')
+  }, [backdrop, v.page])
   const intro = useRef(opening)
   useEffect(() => {
     if (intro.current && !opening) world.current?.fit(undefined, true)
@@ -479,6 +484,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
             dismissIntro()
             if (g.ready && claim(s)) change(`${money(g.reward)} reward collected`, true)
             else if (planning) go('plan')
+            else if (!s.flights) go('gates', { id: p.id })
             else go('goal')
           }}
         >
@@ -528,26 +534,33 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
             <LocateFixed />
           </button>
         </div>
-        <button
-          className="live glass"
-          aria-label="Inspect flight"
-          onClick={() => go('plane', { id: p.id })}
-          onTouchStart={(e) => {
-            swipe.current = e.touches[0].clientX
-          }}
-          onTouchEnd={(e) => {
-            const dx = e.changedTouches[0].clientX - (swipe.current ?? e.changedTouches[0].clientX)
-            if (Math.abs(dx) > 55) cycleFlight(dx < 0 ? 1 : -1)
-            swipe.current = null
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') cycleFlight(e.key === 'ArrowLeft' ? -1 : 1)
-          }}
-        >
-          <div className="mini-art">
+        <div className="live glass">
+          <button
+            className={'mini-art gate-entry' + (p.sec >= q.air ? ' ready' : '')}
+            onClick={() => go('gates', { id: p.id })}
+            aria-label="Ground operations"
+          >
             <Aircraft model={p.m} color={p.paint ?? s.color} />
-          </div>
-          <div className="flight">
+            <span>
+              <ConciergeBell size={14} /> {p.sec >= q.air ? 'At gate' : 'Gates'}
+            </span>
+          </button>
+          <button
+            className="flight"
+            aria-label="Inspect flight"
+            onClick={() => go('plane', { id: p.id })}
+            onTouchStart={(e) => {
+              swipe.current = e.touches[0].clientX
+            }}
+            onTouchEnd={(e) => {
+              const dx = e.changedTouches[0].clientX - (swipe.current ?? e.changedTouches[0].clientX)
+              if (Math.abs(dx) > 55) cycleFlight(dx < 0 ? 1 : -1)
+              swipe.current = null
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') cycleFlight(e.key === 'ArrowLeft' ? -1 : 1)
+            }}
+          >
             <div className="row between">
               <span className="eyebrow">
                 {tag(p)} <em>·</em> {models[p.m].name}
@@ -555,8 +568,8 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
               <ChevronRight size={17} />
             </div>
             {q.net > 0 ? <Flight p={p} /> : <b className="red">Service on hold</b>}
-          </div>
-        </button>
+          </button>
+        </div>
         {!layer && <MileageButton />}
         <button className="create btn" onClick={() => go('plan')}>
           <Plus size={22} />

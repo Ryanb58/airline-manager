@@ -41,6 +41,7 @@ it('reveals just one guest on a growing network and enforces the cooldown', () =
 })
 it('earns a usable third gate on flights alone and preserves it through a save', () => {
   const s = start()
+  advance(s, 30) // Reach six flights for the fourth hangar slot.
   openRoute(s, 0, 'LAX', 'SBA', 1)
   openRoute(s, 0, 'SFO', 'SAN', 1)
   expect(competition(s)).toBe(true)

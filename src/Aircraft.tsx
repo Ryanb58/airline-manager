@@ -12,6 +12,11 @@ const fleet = [
   [.96, 31, 295, 230, 847, 237, 42],
   [1.12, 34, 294, 249, 840, 241, 54],
   [.68, 21, 228, 529, 854, 387, 59],
+  // General-aviation fleet: shorter wingspans read as small against the shared fuselage.
+  [.78, 3, 310, 165, 500, 175, 48],
+  [.74, 3, 285, 128, 590, 120, 34],
+  [.93, 5, 302, 192, 600, 192, 56],
+  [.9, 6, 296, 202, 660, 232, 62],
 ]
 
 type AircraftProps = {model: number; color: string}
@@ -26,9 +31,10 @@ const Airframe = memo(function Airframe({model, color}: AircraftProps) {
   const key = useId().replace(/[^a-z0-9_-]/gi, '') + '-air-'
   const paint = (name: string) => `url(#${key}${name})`
   const [depth, seats, root, chord, near, far, tip] = fleet[model] ?? fleet[0]
-  const prop = model < 2, high = model === 1 || model === 4
-  const tee = model === 1 || model === 2
+  const prop = model < 2 || model >= 8, high = model === 1 || model === 4 || model === 8 || model === 10
+  const tee = model === 1 || model === 2 || model === 11
   const cargo = model === 4, jumbo = model === 6, future = model === 7
+  const single = model === 8 || model === 9
   const nose = jumbo || cargo
     ? 'M0 10 C0 -6 16 -18 25 -26 Q47 -65 108 -65'
     : 'M0 8 C0 -9 19 -19 36 -28 C57 -44 74 -64 136 -65'
@@ -98,10 +104,13 @@ const Airframe = memo(function Airframe({model, color}: AircraftProps) {
           <path d="M263 -19 Q335 -40 682 -31 L620 -3 L302 1Z" fill="#142b4b"/>
           <path d="M263 -19 Q335 -40 678 -31 Q326 -30 263 -19Z" fill={paint('aqua')}/>
         </>}
-        {windowRow(seats, jumbo ? 2 : future ? -23 : -10, future ? 312 : 213, 589, future ? 8 : Math.min(17, 265/seats))}
+        {windowRow(seats, jumbo ? 2 : future ? -23 : -10,
+          high && model>=8 ? root+chord+22 : future ? 312 : 213,
+          high && model>=8 ? 620 : 589,
+          future ? 8 : Math.min(17, 265/seats))}
         {jumbo && windowRow(30,-22,209,604,8)}
         {!future && door(171)}
-        {!future && !jumbo && model!==2 && door(632)}
+        {!future && !jumbo && model!==2 && !single && door(632)}
       </>}
       <g transform={future ? 'translate(96 0) scale(1.3 1)' : jumbo || cargo ? 'translate(-6 -4) scale(.95 1.01)' : 'scale(1.045 1.08)'}>
         <path d="M26 -25 Q43 -40 66 -40 L111 -29 L130 -11 L121 1 Q87 0 66 -4 Q46 -12 26 -25" fill="#8aa9cf" opacity=".45"/>
@@ -180,7 +189,7 @@ const Airframe = memo(function Airframe({model, color}: AircraftProps) {
       </>}
       {[.42,.62,.8].map(p => <path key={p} d={`M${station(0,p)} ${a+(t-a)*p} H${station(1,p)}`} stroke="#547599" strokeWidth="1.55" opacity=".42"/>)}
       <path d={`M${x} ${t} h${tip} L${cut(1)} L${cut(0)}Z`} fill="currentColor"/>
-      {!prop && <g transform={`translate(${x} ${t})`}>
+      {(!prop || model===9) && <g transform={`translate(${x} ${t})`}>
         <path d={winglet} fill="currentColor"/>
         <path d={winglet} fill={paint('fin')}/>
         <path d={front?'M3 -4 Q30 -4 44 -35':'M0 0 Q11 -7 12 -36'} stroke="#d6efff" strokeWidth="2" fill="none"/>
@@ -189,7 +198,9 @@ const Airframe = memo(function Airframe({model, color}: AircraftProps) {
       {high && front && <path d={`M${root-14} ${a-4} Q${root+25} ${a-21} ${root+chord} ${a-6} L${root+chord+9} ${a+8} Q${root+30} ${a-4} ${root+16} ${a+10}Z`} fill={paint('back')}/>}
     </g>
   }
-  const propeller = (x:number, y:number, back:boolean) => <g transform={`translate(${x} ${y}) scale(${back?.9:1})`}>
+  const propeller = (x:number, y:number, back:boolean) => {
+    const blades = model===0 ? 5 : model===8||model===9 ? 3 : model===10 ? 4 : 6
+    return <g transform={`translate(${x} ${y}) scale(${back?.9:1})`}>
     <ellipse cx="177" cy="20" rx="85" ry="26" fill={paint('shadow')} opacity=".5"/>
     <path d="M0 -34 Q83 -42 171 -27 Q220 -20 246 3 Q183 35 16 40 Q-29 39 0 -34Z" fill="currentColor"/>
     <path d="M0 -34 Q83 -42 171 -27 Q220 -20 246 3 Q183 35 16 40 Q-29 39 0 -34Z" fill={paint('pod')}/>
@@ -202,7 +213,7 @@ const Airframe = memo(function Airframe({model, color}: AircraftProps) {
     <ellipse cy="5" rx="20" ry="32" fill={paint('glass')}/>
     <g transform="translate(-10) scale(.62 1)">
       <circle r="92" fill="#516ca0" fillOpacity=".035" stroke="white" strokeOpacity=".32" strokeWidth="2"/>
-      {Array.from({length:model===0?5:6},(_,i) => <g key={i} transform={`rotate(${i*(model===0?72:60) + (back ? 29: -18)})`}>
+      {Array.from({length:blades},(_,i) => <g key={i} transform={`rotate(${i*(360/blades) + (back ? 29: -18)})`}>
         <path d="M0 -14 L-9 -90 Q-37 -85 -48 -75Z" fill="#203350" opacity=".092"/>
         <path d="M-7 -10 C-8 -35 -17 -69 -10 -91 L0 -91 Q15 -85 14 -56 L7 -11Z" fill={paint('carbon')}/>
         <path d="M-10 -90 H1 L7 -84 H-11Z" fill="#deeafa"/>
@@ -213,6 +224,7 @@ const Airframe = memo(function Airframe({model, color}: AircraftProps) {
     <path d="M-6 -19 C9 -9 4 19 -8 20 Q-29 17 -37 3 Q-39 -15 -6 -19Z" fill={paint('dome')}/>
     <path d="M-29 -7 Q-24 -15 -15 -14 Q-13 -11 -15 -8Z" fill="white" opacity=".65"/>
   </g>
+  }
   const turbofan = (x:number, y:number, size:number, mounted=false) => {
     const cowling = 'M0 -53 C23 -57 69 -54 106 -46 Q130 -14 110 43 C89 52 48 56 0 53Z'
     return <g transform={`translate(${x} ${y}) scale(${size})`}>
@@ -257,15 +269,20 @@ const Airframe = memo(function Airframe({model, color}: AircraftProps) {
       case 5: return front ? turbofan(366,166,1.16) : turbofan(149,-93,1.03,true)
       case 6: return front ? <>{turbofan(342,118,.84)}{turbofan(530,191,.84)}</> : <>{turbofan(155,-134,.75,true)}{turbofan(194,-62,.75,true)}</>
       case 7: return ramjets(front)
+      case 8: return front ? <g transform="translate(-8 -4) scale(.42)">{propeller(0,0,false)}</g> : undefined
+      case 9: return front ? <g transform="translate(-10 -2) scale(.44)">{propeller(0,0,false)}</g> : undefined
+      case 10: return front ? <g transform="translate(-12 -8) scale(.52)">{propeller(0,0,false)}</g> : undefined
+      case 11: return front ? propeller(326, 92, false) : propeller(148, -80, true)
     }
   }
+  const noseMount = model===8||model===9||model===10
   return <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 1000 440" width="100%" style={{display:'block',color:color||'#1663ec'}}>
     <defs>{shades}</defs>
     <g fill={paint('shadow')} opacity=".39">
       <ellipse cx="489" cy="339" rx="461" ry="54" transform="rotate(-5 489 339)"/>
       <ellipse cx="520" cy="348" rx="272" ry="45" transform="rotate(12 520 348)"/>
     </g>
-    <g transform="translate(28 273) rotate(-9)">
+    <g transform={`translate(${noseMount?92:28} 273) rotate(-9)`}>
       {!prop && engines(false)}
       {wing(false)}
       {prop && engines(false)}

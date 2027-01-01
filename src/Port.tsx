@@ -54,7 +54,7 @@ function perk(p: Project, l: number, r: number) {
     case 'academy':
       return `×${l + 1} XP · Train to ${grades[l + 1]}`
     case 'lab':
-      return [`−${10 * l}% fuel`, `+${6 * l}% freight`, `−${13 * l}% turns · Pipit to Swift`][r]
+      return [`−${10 * l}% fuel`, `+${6 * l}% freight`, `−${13 * l}% turns · props & Swift`][r]
     case 'tower':
       return `+${flagship[l]}% fares & cargo capacity`
     case 'museum':
@@ -69,7 +69,9 @@ function Museum() {
   const { s } = useUI()
   return (
     <div className="pa-museum">
-      <b>Airframe collection · {exhibited(s)}/8</b>
+      <b>
+        Airframe collection · {exhibited(s)}/{models.length}
+      </b>
       <div>
         {models.map((m, i) => {
           const a = s.port?.archive[i]
