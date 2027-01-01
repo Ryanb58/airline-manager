@@ -42,52 +42,55 @@ export function Terminal({ code = 'SFO' }: { code?: string }) {
       {code === 'SFO' && <ParadeSky />}
       {active && (
         <>
-          <div className="termBar">
-            <button onClick={() => home()} aria-label="Back to map">
-              <ArrowLeft />
-              Map
-            </button>
-            <button onClick={() => go('airport', { code: 'SFO' })} className="termTitle">
-              <b>SFO</b> San Francisco
-            </button>
-            <button className="termBuild" onClick={() => go('build')}>
-              <Hammer />
-              Build
-            </button>
-          </div>
-          <div className="termBottom">
-            <button className="termStory" onClick={() => go('stories')}>
-              {j ? (
-                <svg width="19" height="23" viewBox="0 0 20 26" aria-hidden="true">
-                  <path d="M7 9V3h6v6M5 21v3m10-3v3" fill="none" stroke="#19335a" />
-                  <path
-                    d={
-                      j.index === 0
-                        ? 'M8 1h4l1 8q6 1 3 7a7 6 0 1 1-12 0q-3-6 3-7Z'
-                        : 'M1 10q0-3 3-3h12q3 0 3 3v10q0 3-3 3H4q-3 0-3-3Z'
-                    }
-                    fill={cast[j.index].bag}
-                  />
-                  <path d="M8 11v8" stroke="#fff9" />
-                </svg>
-              ) : (
-                <BookOpen />
-              )}
-              <span>
+          <div className="termControls">
+            <div className="termBar">
+              <button onClick={() => home()} aria-label="Back to map">
+                <ArrowLeft />
+                Map
+              </button>
+              <button onClick={() => go('airport', { code: 'SFO' })} className="termTitle">
+                <b>SFO</b> San Francisco
+              </button>
+              <button className="termBuild" onClick={() => go('build')}>
+                <Hammer />
+                Build
+              </button>
+            </div>
+            <div className="termBottom">
+              <button className="termStory" onClick={() => go('stories')}>
                 {j ? (
-                  <>
-                    {storyLead(s)} · {j.paused ? 'Paused' : `${Math.ceil(j.aboard ? j.landing : j.takeoff)}s`}
-                  </>
+                  <svg width="19" height="23" viewBox="0 0 20 26" aria-hidden="true">
+                    <path d="M7 9V3h6v6M5 21v3m10-3v3" fill="none" stroke="#19335a" />
+                    <path
+                      d={
+                        j.index === 0
+                          ? 'M8 1h4l1 8q6 1 3 7a7 6 0 1 1-12 0q-3-6 3-7Z'
+                          : 'M1 10q0-3 3-3h12q3 0 3 3v10q0 3-3 3H4q-3 0-3-3Z'
+                      }
+                      fill={cast[j.index].bag}
+                    />
+                    <path d="M8 11v8" stroke="#fff9" />
+                  </svg>
                 ) : (
-                  storyLead(s) || 'Passenger stories'
+                  <BookOpen />
                 )}
-              </span>
-              <ChevronRight />
-            </button>
-            <button onClick={() => go('crew')}>
-              <UsersRound />
-              Crew
-            </button>
+                <span>
+                  {j ? (
+                    <>
+                      {storyLead(s)} ·{' '}
+                      {j.paused ? 'Paused' : `${Math.ceil(j.aboard ? j.landing : j.takeoff)}s`}
+                    </>
+                  ) : (
+                    storyLead(s) || 'Passenger stories'
+                  )}
+                </span>
+                <ChevronRight />
+              </button>
+              <button onClick={() => go('crew')}>
+                <UsersRound />
+                Crew
+              </button>
+            </div>
           </div>
           <div className="termAccess">
             <button onClick={() => go('links', { code: 'SFO' })}>Transfers</button>

@@ -19,6 +19,9 @@
 .termWorld[inert] canvas {
   pointer-events: none;
 }
+.termControls {
+  display: contents;
+}
 .termBar,
 .termBottom {
   position: absolute;
@@ -127,6 +130,48 @@
   .termBar,
   .termBottom {
     position: fixed;
+  }
+}
+/* On a rotated phone keep a single control row outside the scrolling
+   viewport so no part of the departure board scrolls behind a button. */
+@media (max-height: 520px) and (min-width: 540px) {
+  .termWorld:not([inert]) {
+    --terminal-header: calc(56px + env(safe-area-inset-top));
+    top: var(--terminal-header);
+  }
+  .termControls {
+    display: flex;
+    position: fixed;
+    inset: 0 0 auto;
+    height: var(--terminal-header);
+    padding: env(safe-area-inset-top) max(10px, env(safe-area-inset-right)) 0
+      max(10px, env(safe-area-inset-left));
+    gap: 10px;
+    justify-content: center;
+    background: #d8f1ff;
+    border-bottom: 1px solid #aacfe2;
+  }
+  .termBar,
+  .termBottom {
+    position: static;
+    margin: 0;
+    gap: 8px;
+  }
+  .termBottom {
+    min-width: 0;
+  }
+  .termControls button {
+    padding-inline: 10px;
+    font-size: 14px;
+    border-radius: 13px;
+    box-shadow: 0 2px 0 #0b366029;
+  }
+}
+@media (max-height: 520px) and (min-width: 540px) and (max-width: 700px) {
+  .termControls .termTitle {
+    flex-direction: column;
+    gap: 0;
+    font-size: 11px;
   }
 }
 

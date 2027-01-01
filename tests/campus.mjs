@@ -113,6 +113,11 @@ for (const [width, height] of [
       await page.setViewportSize({ width: 844, height: 390 })
       await page.locator('.termWorld').evaluate((el) => (el.scrollTop = 250))
       await shot('04-landscape')
+      const scene = await page.locator('.termWorld').boundingBox()
+      for (const bar of ['.termBar', '.termBottom']) {
+        const controls = await page.locator(bar).boundingBox()
+        assert(controls.y + controls.height <= scene.y, `${bar} overlaps the scrolling airport`)
+      }
       await page.setViewportSize({ width, height })
     }
     await btn('Build')
