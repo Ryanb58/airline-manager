@@ -29,7 +29,13 @@ Each policy starts at `fresh()` with the same fixed PRNG seed (20261231). A shor
 
 Most players use recommendations but sample among the top six, sometimes pick an older type, and opportunistically dispatch during sales. They consider up to three origin/model menus rather than solving the whole network. Claims, auto pricing from National, contracts at busy airports, hub goals and occasional upgrades compete with purchases. At capacity they can reroute or replace older equipment after a landing. Aggressive favors dispatch; conservative often buys a tier down. Efficiency compares top-two suggestions using net/min divided by purchase price to the power 0.2, a heuristic compromise between return on capital and earnings per slot. Active and efficiency sometimes seek a missing airport explicitly after 75 cities, looking for a compatible aircraft at one of its three nearest known neighbors. Poor chooses random affordable types, fares and legal destinations, sometimes misses claims, and ignores contracts, automation and fleet replacement.
 
-## Observed progression
+## Mileage replay
+
+`round(route km / 1.609344)` miles are credited per completed leg, including offline turns. There is no multiplier for passenger load. The initial service earns 337 miles, above Nevada's 300-mile threshold. Existing saves backfill only the legs identifiable since each current assignment. Visited airports and outstanding Piper stops remain available.
+
+The first pass placed the final market at 20 million miles, which active and aggressive both passed on day one. The 27-level replay instead ends at 1.2 billion miles. At day seven the seven policies ranged from 130 to 874 million miles. By day 30 all seven had access to the entire map, not necessarily service to all airports. See `evidence/economy.md` for the current replay; below is the original baseline before geography gates.
+
+## Observed progression (pre-mileage baseline)
 
 First landing **29 seconds**, $2,585 operating net before the $6,000 grant. Second service **53 seconds** for six policies, **145 seconds** for poor. All reached National by one hour, International by eight hours and Transoceanic by day seven. The once-daily player made no extra purchases at those early checkpoints.
 

@@ -25,15 +25,15 @@ First SFO–LAX landing: 29s, $2,585 operating net before claiming. All 210 airp
 | 1h | National | 254 | 7004 | 2 / 12 | 3 | 1 | 1 | 1 | 3 | 0 | 5 | $9,360 | $581,734 | $42,000 | 57878 |
 | 8h | International | 2049 | 56474 | 2 / 24 | 3 | 1 | 1 | 1 | 3 | 0 | 5 | $8,906 | $4,322,413 | $42,000 | 465693 |
 | 1d | International | 7830 | 339984 | 6 / 24 | 7 | 1 | 2 | 1 | 5 | 1 | 13 | $84,947 | $77,578,421 | $9,940,000 | 4302971 |
-| 7d | Transoceanic | 127456 | 28579871 | 43 / 85 | 31 | 5 | 9 | 1 | 11 | 6 | 61 | $1,956,675 | $14,939,157,198 | $2,247,312,000 | 238632401 |
-| 30d | Global | 1206590 | 455574527 | 150 / 150 | 87 | 6 | 15 | 7 | 14 | 27 | 245 | $12,898,769 | $317,812,884,597 | $131,128,816,700 | 5000691497 |
-| 90d | Pioneer | 6796689 | 2709104759 | 300 / 300 | 143 | 6 | 18 | 86 | 14 | 60 | 725 | $47,821,276 | $1,764,130,457,286 | $2,842,819,525,500 | 44035310134 |
+| 7d | Transoceanic | 129601 | 28430679 | 43 / 85 | 30 | 4 | 8 | 1 | 11 | 6 | 61 | $1,952,134 | $14,891,188,295 | $2,256,046,000 | 238133547 |
+| 30d | Global | 1287345 | 488976273 | 150 / 150 | 84 | 6 | 16 | 16 | 14 | 22 | 245 | $13,650,119 | $356,749,364,704 | $116,797,798,700 | 5142970645 |
+| 90d | Pioneer | 7123306 | 2911766771 | 300 / 300 | 143 | 6 | 25 | 81 | 14 | 59 | 725 | $49,557,615 | $1,875,786,563,800 | $2,908,008,540,700 | 44862931243 |
 
-181 visits (0 without actions); second service 53s; first cross-border service 600m; atlas complete: no; first at 300: 63.42d; last fleet growth 63.42d.
+181 visits (0 without actions); second service 53s; first cross-border service 600m; atlas complete: no; first at 300: 62.42d; last fleet growth 62.42d.
 
-Final mix, catalog order: 0 / 0 / 0 / 0 / 0 / 35 / 122 / 143. Actions: goal 14, auto 1, sign 60, redeem 60, hub 73, kit 106, route 110, batch 66, swap 98, reroute 39.
+Final mix, catalog order: 0 / 0 / 0 / 0 / 0 / 19 / 135 / 146. Actions: goal 14, auto 1, sign 59, redeem 59, hub 75, kit 109, route 113, batch 67, swap 97, reroute 34.
 
-Passengers 2,001,967,955, freight 117,856,134 t. Operating revenue $5,161,307,362,722, operating costs $585,350,335,436, awards $30,992,923,000, peak pre-visit/checkpoint cash $1,765,275,007,286.
+Passengers 2,181,802,145, freight 121,660,771 t. Operating revenue $5,357,466,216,312, operating costs $606,644,067,312, awards $32,972,923,000, peak pre-visit/checkpoint cash $1,893,181,113,800.
 
 ## active
 
@@ -42,16 +42,16 @@ Passengers 2,001,967,955, freight 117,856,134 t. Operating revenue $5,161,307,36
 | 10m | Regional | 46 | 1260 | 3 / 6 | 4 | 1 | 2 | 2 | 3 | 0 | 8 | $9,828 | $40,779 | $128,000 | 10088 |
 | 1h | National | 392 | 10592 | 5 / 12 | 6 | 1 | 2 | 2 | 5 | 0 | 13 | $14,348 | $707,163 | $384,000 | 79268 |
 | 8h | International | 7935 | 459178 | 19 / 24 | 15 | 1 | 2 | 4 | 8 | 1 | 28 | $190,052 | $53,020,103 | $33,073,000 | 3392221 |
-| 1d | Continental | 37388 | 3553840 | 39 / 48 | 33 | 5 | 11 | 5 | 11 | 2 | 48 | $1,357,585 | $1,170,959,335 | $294,915,000 | 32744379 |
-| 7d | Transoceanic | 289762 | 74382533 | 85 / 85 | 135 | 6 | 19 | 17 | 13 | 13 | 288 | $7,008,904 | $35,134,873,371 | $27,727,928,040 | 866832175 |
-| 30d | Global | 1500450 | 608588288 | 150 / 150 | 210 | 6 | 49 | 148 | 15 | 44 | 1208 | $20,015,129 | $32,981,179,642 | $710,094,682,900 | 7137896932 |
-| 90d | Pioneer | 6825236 | 3176914481 | 300 / 300 | 210 | 6 | 210 | 299 | 15 | 120 | 3173 | $63,485,761 | $38,364,122,225 | $6,243,791,488,900 | 50063419535 |
+| 1d | Continental | 38724 | 3886928 | 39 / 48 | 32 | 3 | 11 | 5 | 11 | 2 | 48 | $1,341,946 | $1,155,946,239 | $294,915,000 | 32253035 |
+| 7d | Transoceanic | 325348 | 85937120 | 85 / 85 | 134 | 6 | 17 | 16 | 13 | 17 | 288 | $7,089,225 | $21,773,414,247 | $41,999,847,180 | 873875474 |
+| 30d | Global | 1520896 | 627744739 | 150 / 150 | 210 | 6 | 48 | 150 | 15 | 54 | 1208 | $20,750,350 | $40,698,314,354 | $728,736,542,560 | 7304404757 |
+| 90d | Pioneer | 6956413 | 3244898306 | 300 / 300 | 210 | 6 | 210 | 297 | 15 | 120 | 3165 | $64,093,816 | $20,570,215,132 | $6,334,930,319,560 | 50600879463 |
 
-721 visits (42 without actions); second service 53s; first cross-border service 300m; atlas complete: 15.33d; first at 300: 43.42d; last fleet growth 43.42d.
+721 visits (42 without actions); second service 53s; first cross-border service 300m; atlas complete: 13.42d; first at 300: 43.04d; last fleet growth 43.04d.
 
-Final mix, catalog order: 0 / 0 / 0 / 0 / 0 / 0 / 78 / 222. Actions: goal 15, auto 1, sign 121, redeem 120, hub 1049, kit 652, route 76, batch 50, swap 508, reroute 73.
+Final mix, catalog order: 0 / 0 / 0 / 0 / 0 / 0 / 73 / 227. Actions: goal 15, auto 1, sign 120, redeem 120, hub 1049, kit 662, route 65, batch 54, swap 496, reroute 87.
 
-Passengers 2,491,153,313, freight 114,293,528 t. Operating revenue $6,764,997,842,817, operating costs $554,986,187,192, awards $72,143,923,000, peak pre-visit/checkpoint cash $88,719,961,243.
+Passengers 2,548,710,320, freight 116,031,331 t. Operating revenue $6,848,872,806,676, operating costs $561,295,727,484, awards $67,923,423,000, peak pre-visit/checkpoint cash $115,012,032,572.
 
 ## once/day
 
@@ -61,15 +61,15 @@ Passengers 2,491,153,313, freight 114,293,528 t. Operating revenue $6,764,997,84
 | 1h | National | 254 | 7004 | 2 / 12 | 3 | 1 | 1 | 1 | 3 | 0 | 5 | $9,360 | $581,734 | $42,000 | 57878 |
 | 8h | International | 2049 | 56474 | 2 / 24 | 3 | 1 | 1 | 1 | 3 | 0 | 5 | $8,906 | $4,322,413 | $42,000 | 465693 |
 | 1d | International | 6154 | 169604 | 4 / 24 | 5 | 1 | 2 | 1 | 5 | 0 | 12 | $8,416 | $4,493,160 | $8,156,000 | 1398178 |
-| 7d | Transoceanic | 134834 | 33273616 | 58 / 85 | 33 | 5 | 15 | 1 | 12 | 3 | 54 | $2,345,744 | $17,559,075,311 | $2,970,478,000 | 274213505 |
-| 30d | Global | 1262215 | 541632427 | 150 / 150 | 88 | 6 | 15 | 7 | 14 | 15 | 215 | $13,856,700 | $370,312,220,713 | $112,985,225,700 | 5443300814 |
-| 90d | Pioneer | 7269959 | 3036643026 | 300 / 300 | 143 | 6 | 16 | 54 | 14 | 48 | 635 | $47,175,471 | $1,868,440,036,814 | $2,716,378,063,700 | 45257458359 |
+| 7d | Transoceanic | 134941 | 33277240 | 58 / 85 | 33 | 5 | 15 | 1 | 12 | 3 | 54 | $2,339,008 | $17,500,884,290 | $2,970,478,000 | 274137466 |
+| 30d | Global | 1254492 | 520785895 | 150 / 150 | 84 | 6 | 15 | 11 | 14 | 17 | 215 | $13,916,099 | $391,369,945,047 | $94,256,625,700 | 5426070686 |
+| 90d | Pioneer | 7222229 | 3042770859 | 300 / 300 | 142 | 6 | 18 | 49 | 14 | 46 | 635 | $49,009,043 | $1,963,691,938,578 | $2,779,655,939,700 | 45325248551 |
 
-91 visits (0 without actions); second service 53s; first cross-border service 2880m; atlas complete: no; first at 300: 60.00d; last fleet growth 60.00d.
+91 visits (0 without actions); second service 53s; first cross-border service 2880m; atlas complete: no; first at 300: 59.00d; last fleet growth 59.00d.
 
-Final mix, catalog order: 0 / 0 / 0 / 0 / 0 / 24 / 137 / 139. Actions: goal 14, auto 1, sign 49, redeem 48, hub 50, kit 76, route 75, batch 51, swap 118, reroute 35.
+Final mix, catalog order: 0 / 0 / 0 / 0 / 0 / 7 / 153 / 140. Actions: goal 14, auto 1, sign 47, redeem 46, hub 59, kit 70, route 68, batch 54, swap 117, reroute 42.
 
-Passengers 2,243,472,318, freight 132,195,118 t. Operating revenue $5,170,594,406,098, operating costs $615,420,261,084, awards $29,643,923,000, peak pre-visit/checkpoint cash $1,886,439,586,814.
+Passengers 2,234,964,927, freight 134,634,322 t. Operating revenue $5,333,379,217,616, operating costs $617,875,294,838, awards $27,843,923,000, peak pre-visit/checkpoint cash $2,015,831,188,578.
 
 ## aggressive
 
@@ -79,15 +79,15 @@ Passengers 2,243,472,318, freight 132,195,118 t. Operating revenue $5,170,594,40
 | 1h | National | 423 | 11398 | 4 / 12 | 5 | 1 | 1 | 1 | 4 | 0 | 8 | $18,802 | $1,080,344 | $114,000 | 117688 |
 | 8h | International | 5529 | 282604 | 16 / 24 | 16 | 2 | 5 | 1 | 8 | 0 | 23 | $155,945 | $31,067,329 | $39,544,000 | 2943520 |
 | 1d | Continental | 28402 | 3553136 | 38 / 48 | 31 | 3 | 10 | 0 | 11 | 0 | 38 | $1,446,382 | $1,041,519,811 | $485,618,600 | 32068880 |
-| 7d | Transoceanic | 266615 | 93972701 | 85 / 85 | 121 | 6 | 16 | 6 | 13 | 8 | 218 | $7,239,600 | $37,478,314,239 | $27,413,465,100 | 854195125 |
-| 30d | Global | 1417776 | 688350872 | 150 / 150 | 154 | 6 | 41 | 150 | 14 | 23 | 908 | $20,783,694 | $154,792,620,556 | $602,731,100,100 | 7192307665 |
-| 90d | Pioneer | 7479716 | 3374834748 | 300 / 300 | 173 | 6 | 164 | 296 | 14 | 70 | 2707 | $66,396,139 | $43,782,872,432 | $6,482,317,279,350 | 53325340101 |
+| 7d | Transoceanic | 271419 | 97010949 | 85 / 85 | 107 | 6 | 16 | 7 | 13 | 8 | 218 | $7,073,940 | $49,667,115,323 | $13,793,365,100 | 851149399 |
+| 30d | Global | 1331892 | 634936835 | 150 / 150 | 147 | 6 | 34 | 150 | 14 | 21 | 908 | $20,617,767 | $175,718,438,308 | $574,458,484,100 | 7247659986 |
+| 90d | Pioneer | 6843943 | 3138427236 | 300 / 300 | 149 | 6 | 149 | 298 | 14 | 58 | 2595 | $63,751,643 | $56,282,146,362 | $6,226,366,712,300 | 51253418237 |
 
-541 visits (0 without actions); second service 53s; first cross-border service 120m; atlas complete: no; first at 300: 42.67d; last fleet growth 42.67d.
+541 visits (13 without actions); second service 53s; first cross-border service 120m; atlas complete: no; first at 300: 45.67d; last fleet growth 45.67d.
 
-Final mix, catalog order: 0 / 0 / 0 / 0 / 0 / 0 / 44 / 256. Actions: goal 14, auto 1, sign 70, redeem 70, hub 803, kit 629, route 14, batch 50, swap 495, reroute 66.
+Final mix, catalog order: 0 / 0 / 0 / 0 / 0 / 0 / 54 / 246. Actions: goal 14, auto 1, sign 58, redeem 58, hub 744, kit 633, route 11, batch 49, swap 487, reroute 53.
 
-Passengers 2,647,214,448, freight 121,270,050 t. Operating revenue $7,098,626,741,183, operating costs $609,639,144,901, awards $37,112,523,000, peak pre-visit/checkpoint cash $272,605,407,714.
+Passengers 2,454,907,056, freight 113,920,030 t. Operating revenue $6,835,863,336,510, operating costs $582,287,033,348, awards $29,072,523,000, peak pre-visit/checkpoint cash $304,883,074,973.
 
 ## conservative
 
@@ -97,15 +97,15 @@ Passengers 2,647,214,448, freight 121,270,050 t. Operating revenue $7,098,626,74
 | 1h | National | 468 | 12568 | 4 / 12 | 5 | 1 | 1 | 2 | 3 | 0 | 8 | $19,098 | $1,007,408 | $120,000 | 108984 |
 | 8h | International | 3988 | 106488 | 4 / 24 | 5 | 1 | 2 | 2 | 4 | 0 | 11 | $18,204 | $8,674,296 | $164,000 | 932854 |
 | 1d | International | 12326 | 376844 | 8 / 24 | 9 | 2 | 3 | 2 | 5 | 0 | 17 | $55,911 | $33,666,982 | $28,986,000 | 3566894 |
-| 7d | Transoceanic | 154800 | 23282519 | 38 / 85 | 28 | 5 | 9 | 7 | 9 | 9 | 71 | $1,535,405 | $12,070,558,970 | $1,534,670,000 | 214328453 |
-| 30d | Global | 1363318 | 427819743 | 150 / 150 | 87 | 6 | 15 | 28 | 14 | 33 | 278 | $11,130,198 | $302,330,008,147 | $85,471,384,400 | 4519210293 |
-| 90d | Pioneer | 7196056 | 2877771411 | 300 / 300 | 156 | 6 | 25 | 129 | 14 | 73 | 818 | $42,061,310 | $2,095,308,072,632 | $1,955,000,488,000 | 39495505021 |
+| 7d | Transoceanic | 154805 | 23285033 | 38 / 85 | 28 | 4 | 9 | 7 | 9 | 9 | 71 | $1,534,525 | $12,062,957,177 | $1,534,670,000 | 214310171 |
+| 30d | Global | 1361275 | 435314029 | 150 / 150 | 90 | 6 | 15 | 24 | 14 | 28 | 278 | $11,327,870 | $284,511,094,492 | $108,779,580,400 | 4552363045 |
+| 90d | Pioneer | 6961881 | 2850679845 | 300 / 300 | 150 | 6 | 28 | 127 | 14 | 67 | 818 | $42,940,422 | $2,233,050,190,635 | $1,897,802,928,400 | 39637813745 |
 
-271 visits (0 without actions); second service 53s; first cross-border service 1440m; atlas complete: no; first at 300: 64.00d; last fleet growth 64.00d.
+271 visits (0 without actions); second service 53s; first cross-border service 1440m; atlas complete: no; first at 300: 63.58d; last fleet growth 63.58d.
 
-Final mix, catalog order: 0 / 0 / 0 / 0 / 0 / 70 / 141 / 89. Actions: goal 14, auto 1, sign 73, redeem 73, hub 85, kit 170, route 123, batch 88, swap 75, reroute 41.
+Final mix, catalog order: 0 / 0 / 0 / 0 / 0 / 61 / 155 / 84. Actions: goal 14, auto 1, sign 68, redeem 67, hub 94, kit 170, route 123, batch 88, swap 82, reroute 29.
 
-Passengers 1,880,539,641, freight 166,205,295 t. Operating revenue $4,481,324,137,122, operating costs $465,266,531,990, awards $34,250,923,000, peak pre-visit/checkpoint cash $2,095,537,822,632.
+Passengers 1,914,134,211, freight 156,090,939 t. Operating revenue $4,571,631,049,774, operating costs $473,078,886,239, awards $32,300,923,000, peak pre-visit/checkpoint cash $2,233,140,190,635.
 
 ## efficiency
 
@@ -115,15 +115,15 @@ Passengers 1,880,539,641, freight 166,205,295 t. Operating revenue $4,481,324,13
 | 1h | National | 355 | 9630 | 3 / 12 | 4 | 1 | 1 | 3 | 3 | 0 | 8 | $14,507 | $807,390 | $90,000 | 82191 |
 | 8h | International | 3144 | 95036 | 5 / 24 | 6 | 1 | 3 | 3 | 5 | 1 | 18 | $30,569 | $6,471,528 | $8,870,000 | 955655 |
 | 1d | Continental | 15157 | 1177316 | 18 / 48 | 15 | 2 | 6 | 3 | 9 | 1 | 33 | $445,285 | $377,271,473 | $75,324,000 | 13352339 |
-| 7d | Transoceanic | 271009 | 83797929 | 85 / 85 | 57 | 6 | 15 | 27 | 12 | 16 | 183 | $6,272,212 | $37,062,112,743 | $18,286,892,800 | 664566047 |
-| 30d | Global | 1698080 | 672752880 | 150 / 150 | 209 | 6 | 25 | 45 | 14 | 49 | 758 | $17,068,543 | $314,095,148,345 | $314,645,991,900 | 6439438730 |
-| 90d | Pioneer | 7835586 | 3001175788 | 300 / 300 | 210 | 6 | 54 | 164 | 15 | 126 | 2258 | $67,466,589 | $1,280,324,066,298 | $5,250,620,356,500 | 57981085291 |
+| 7d | Transoceanic | 267607 | 82441023 | 85 / 85 | 57 | 5 | 15 | 26 | 12 | 16 | 183 | $6,323,624 | $37,469,727,680 | $18,323,480,800 | 666283112 |
+| 30d | Global | 1793382 | 708170694 | 150 / 150 | 206 | 6 | 28 | 65 | 14 | 45 | 758 | $16,668,701 | $270,450,976,856 | $344,489,613,100 | 6361460748 |
+| 90d | Pioneer | 8335293 | 3158547115 | 300 / 300 | 210 | 6 | 62 | 142 | 15 | 117 | 2258 | $70,766,437 | $1,159,043,261,860 | $5,641,467,495,100 | 60439466811 |
 
-451 visits (0 without actions); second service 53s; first cross-border service 240m; atlas complete: 30.33d; first at 300: 40.50d; last fleet growth 40.50d.
+451 visits (0 without actions); second service 53s; first cross-border service 240m; atlas complete: 31.00d; first at 300: 38.17d; last fleet growth 38.17d.
 
-Final mix, catalog order: 0 / 0 / 0 / 0 / 0 / 0 / 37 / 263. Actions: goal 15, auto 1, sign 127, redeem 126, hub 240, kit 616, route 67, batch 59, swap 464, reroute 79.
+Final mix, catalog order: 0 / 0 / 0 / 0 / 0 / 0 / 16 / 284. Actions: goal 15, auto 1, sign 118, redeem 117, hub 264, kit 596, route 78, batch 58, swap 461, reroute 89.
 
-Passengers 1,980,639,280, freight 170,089,418 t. Operating revenue $7,222,849,789,068, operating costs $773,793,321,770, awards $81,887,923,000, peak pre-visit/checkpoint cash $1,296,156,566,298.
+Passengers 2,056,490,665, freight 183,676,075 t. Operating revenue $7,539,545,927,559, operating costs $818,181,126,099, awards $79,145,923,000, peak pre-visit/checkpoint cash $1,192,418,261,860.
 
 ## poor
 
@@ -133,15 +133,15 @@ Passengers 1,980,639,280, freight 170,089,418 t. Operating revenue $7,222,849,78
 | 1h | National | 227 | 6302 | 2 / 12 | 3 | 1 | 1 | 1 | 1 | 0 | 3 | $9,255 | $536,252 | $42,000 | 60243 |
 | 8h | International | 1861 | 51586 | 2 / 24 | 3 | 1 | 1 | 1 | 1 | 0 | 3 | $8,817 | $4,239,184 | $42,000 | 491349 |
 | 1d | International | 8429 | 287485 | 6 / 24 | 7 | 1 | 2 | 1 | 4 | 0 | 11 | $21,496 | $22,888,754 | $2,126,000 | 2691539 |
-| 7d | Transoceanic | 212708 | 14765988 | 29 / 85 | 27 | 3 | 8 | 13 | 9 | 0 | 59 | $293,167 | $2,201,020,914 | $366,881,000 | 131605769 |
-| 30d | Global | 2869995 | 320899507 | 125 / 150 | 87 | 6 | 32 | 58 | 14 | 0 | 243 | $2,344,140 | $71,258,757,630 | $10,929,063,000 | 2407487482 |
-| 90d | Pioneer | 21456419 | 2874559333 | 300 / 300 | 199 | 6 | 96 | 198 | 14 | 0 | 723 | $10,838,458 | $667,773,289,649 | $350,857,297,000 | 23331923424 |
+| 7d | Transoceanic | 216673 | 15280416 | 29 / 85 | 27 | 4 | 8 | 13 | 9 | 0 | 59 | $292,210 | $2,192,770,073 | $366,859,000 | 129880322 |
+| 30d | Global | 2719099 | 342844263 | 122 / 150 | 88 | 5 | 31 | 59 | 14 | 0 | 243 | $2,489,894 | $73,801,139,095 | $13,205,766,000 | 2378302586 |
+| 90d | Pioneer | 20924043 | 3136497499 | 300 / 300 | 194 | 6 | 93 | 217 | 14 | 0 | 723 | $11,064,146 | $679,588,770,461 | $363,360,314,000 | 23167957289 |
 
 181 visits (0 without actions); second service 145s; first cross-border service 1980m; atlas complete: no; first at 300: 77.00d; last fleet growth 77.00d.
 
-Final mix, catalog order: 38 / 45 / 51 / 37 / 48 / 42 / 22 / 17. Actions: goal 14, auto 0, sign 0, redeem 0, hub 157, kit 198, route 299, batch 0, swap 0, reroute 55.
+Final mix, catalog order: 38 / 42 / 36 / 49 / 51 / 45 / 22 / 17. Actions: goal 14, auto 0, sign 0, redeem 0, hub 149, kit 217, route 299, batch 0, swap 0, reroute 44.
 
-Passengers 1,790,582,449, freight 180,662,814 t. Operating revenue $1,168,194,390,260, operating costs $151,555,859,111, awards $1,992,023,000, peak pre-visit/checkpoint cash $667,777,207,649.
+Passengers 1,841,778,241, freight 215,786,543 t. Operating revenue $1,191,731,361,504, operating costs $150,774,332,543, awards $1,992,023,000, peak pre-visit/checkpoint cash $679,600,153,461.
 
 ## Catalog diagnostics
 

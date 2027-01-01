@@ -23,7 +23,7 @@ Open the **Local** URL printed by Vite (usually `http://localhost:5173`). Choose
 2. **Put the grant to work.** Tap **New route** and pick a destination. Compare projected net income at Value and Premium fares before buying the second plane. A higher ticket price can mean more empty seats.
 3. **Race to Nevada.** Tap the miles counter on the map. At 300 fleet miles, Nevada opens automatically. Check the **Control tower** to see how your new route affected profit.
 
-From there, try closing a California triangle for a postcard reward under **Airline → World passport → Postcard tours**.
+From there, try connecting San Francisco, Las Vegas and Los Angeles in a triangle for a postcard reward under **Airline → World passport → Postcard tours**.
 
 ## Play offline and keep your save
 

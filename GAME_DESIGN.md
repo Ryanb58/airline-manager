@@ -1,6 +1,11 @@
-# Bluejay — a pocket-sized living atlas
+# Airline Manager — a pocket-sized living atlas
 
-The promise: look down from a window seat and know that every moving thing is yours. Start on a running San Francisco–Los Angeles service; inspect the yield, collect the inaugural grant and choose a second spoke or a better airplane. No prompts before the map. No streaks, fuel meters to refill, ads or compulsory resets.
+The promise: look down from a window seat and know that every moving thing is yours. Start on a running San Francisco–Los Angeles service; inspect the yield, collect the inaugural grant and choose a second spoke or a better airplane. No streaks, fuel meters to refill, ads or compulsory resets.
+
+### World levels and Control tower
+The map's mileage counter opens the 27-level market list. Miles are fleet distance, not passenger miles or a currency. An airline license separately measures flights and traffic to unlock new equipment. A World level grants permission to serve the market, not a free aircraft or a waiver of runway constraints. The passport records actual connections.
+
+Tap the airline logo to enter the Control tower. Use a service alert to resolve the most pressing issue, inspect gate use, compare cumulative flight performance over an hour, day or week, or tap the illustrated header to see the ten reputation badges. Historic charts start when this version first runs, without inventing earlier income.
 
 The durable game is building a route drawing you like, a fleet you can recognize by silhouette and a passport full of cities. Business, tourism and cargo are different markets. Airport infrastructure can turn a stop into a new hub. A player who returns less often should find a healthier business, not broken equipment. Fleet dispatch should eventually replace manual leg-by-leg optimization.
 
