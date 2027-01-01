@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Check, ChevronRight, Stamp } from 'lucide-react'
 import { Postcard } from './Postcard'
 import { useUI, short } from './ui'
-import { models, distance, blocked, tier } from './engine'
+import { models, distance, blocked, licensed } from './engine'
 import { tours, stamp, grades, progress } from './tours'
 export function ToursPanel() {
   const { s, go, change } = useUI(),
@@ -51,7 +51,7 @@ export function ToursPanel() {
               const from = s.visited.includes(a) ? a : b,
                 to = from === a ? b : a,
                 known = s.visited.includes(from),
-                m = models.findIndex((_, i) => i <= tier(s) && !blocked(s, i, from, to)),
+                m = models.findIndex((_, i) => licensed(s, i) && !blocked(s, i, from, to)),
                 done = n >= need && (!rank || plane?.kit)
               return (
                 <button

@@ -1,4 +1,4 @@
-import { type Game, type Plane, stats, tier, ranks, models } from './engine'
+import { type Game, type Plane, stats, tier, ranks, models, isProp } from './engine'
 import { city } from './cities'
 
 type Counter = { level: number; units: number; earned: number }
@@ -137,7 +137,7 @@ export const projects = [
     rank: 5,
     prices: [1e9, 12e9, 85e9],
     unit: 'flights',
-    detail: 'Fly all 8 models to fill the gallery. Each level adds 25% to heritage prop fares.',
+    detail: 'Fly each model to fill the gallery. Each level adds 25% to propeller aircraft fares.',
   },
   {
     key: 'tower',
@@ -191,7 +191,7 @@ export function develop(s: Game, key: string) {
   })
 }
 // Preserve % through turnaround when shortening *or* extending a cycle. Repeated switches cannot mint legs.
-function retime(s: Game, apply: () => void) {
+export function retime(s: Game, apply: () => void) {
   const ramp = s.planes
     .filter((p) => p.a)
     .map((p) => ({ p, q: stats(s, p) }))
@@ -222,7 +222,7 @@ export const specialists = [
     price: 48000,
     mod: 'turn',
     base: 6,
-    dream: 'Props · Pipit & Kestrel',
+    dream: 'Propeller aircraft',
     line: 'A plane is a very big dance partner. Watch the marshaller.',
     win: 'My little props are first off the blocks!',
   },
@@ -329,11 +329,11 @@ export const specialists = [
 export function match(s: Game, i: number, m: number, a: string, b: string) {
   switch (i) {
     case 0:
-      return m < 2
+      return isProp(m)
     case 1:
       return (a === 'SFO' || b === 'SFO') && !!level(s, 'vip')
     case 2:
-      return m >= 5
+      return models[m].rank >= 5
     case 3:
       return a === 'HNL' || b === 'HNL'
     case 4:
@@ -414,11 +414,11 @@ export function portMods(s: Game, m: number, a: string, b: string) {
         mods.cargo += 0.06 * lab
         break
       case 2:
-        if (m < 3) mods.turn -= 0.13 * lab
+        if (models[m].rank <= 2) mods.turn -= 0.13 * lab
         break
     }
   const premium = flagship[level(s, 'tower')] / 100
-  if (m < 2) mods.ticket += level(s, 'museum') * 0.25
+  if (isProp(m)) mods.ticket += level(s, 'museum') * 0.25
   mods.ticket += premium
   mods.cargo += premium
   for (const member of s.port.team) {
@@ -475,7 +475,7 @@ export function settlePort(s: Game, p: Plane, q: ReturnType<typeof stats>, n: nu
     a.legs += n
     a.km += n * q.km
     // Collectors' editions: small and vintage routes earn a larger royalty per traveler.
-    book(s, lots.museum, n, (q.pax + q.tons) * n * lots.museum.level * (p.m < 2 ? 10 : 2))
+    book(s, lots.museum, n, (q.pax + q.tons) * n * lots.museum.level * (isProp(p.m) ? 10 : 2))
   }
   for (const member of team) member.xp += n * (1 + (lots.academy?.level ?? 0))
   if (lots.academy) book(s, lots.academy, n)

@@ -1,4 +1,5 @@
 import { stats, type Game } from './engine'
+import { turnaround } from './ground'
 import { city } from './cities'
 import type { Go } from './ui'
 import { level } from './port'
@@ -352,28 +353,28 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
       } else status('Plan a flight  →', () => go('plan', { code: 'SFO' }))
     }
     if (focus) {
-      const { eta, dep, p } = focus,
+      const { eta, p } = focus,
+        turn = turnaround(s, p),
         progress = clamp(1 - eta / 6),
-        push = clamp(1 - dep / 2),
+        push = turn.push.progress,
         x = 195 - (1 - progress) * 324 + 38 * push,
         y = 244 - 84 * (1 - progress),
         k = 0.55 + progress * 0.5
-      const fueling = eta < -0.25 && dep > 2.1
+      const fuel = turn.services[2]
+      const fueling = fuel.running
       if (eta <= 0) shadow(x, y, 104, 7)
       plane(x, y, k, p.m, p.paint || s.color, p.id, t, -0.23 * (1 - progress))
       hit(x, y - 26, 220 * k, 60 * k, openPlane(p.id), 2)
       if (fueling) {
         path('M65 243Q132 268 179 231', ink, 3)
         worker(110, 255, 0.48, 1)
-      }
-      if (eta < 1) {
-        const fuelX = 58 - 165 * clamp(eta + 0.25) - 165 * clamp(2.1 - dep)
+        const fuelX = 58 - 165 * (1 - clamp(5 * Math.min(fuel.progress, 1 - fuel.progress)))
         truck(fuelX, 251, -0.86, 1, t)
-        hit(fuelX, 238, 66, 27, crew, 3)
+        hit(fuelX, 238, 66, 27, () => go('gates', { id: p.id }), 3)
       }
       status(
-        `${focus.dest} · ${fueling ? 'Refueling' : dep <= 2 ? 'Taxiing' : eta > 0 ? 'Landing' : 'Arrived'}`,
-        openPlane(p.id),
+        `${focus.dest} · ${fueling ? 'Refueling' : turn.phase === 'board' ? 'Boarding' : push ? 'Taxiing' : eta > 0 ? 'Landing' : 'At gate'}`,
+        () => go('gates', { id: p.id }),
       )
       if (story?.planeId === p.id && story.aboard) storyMark(x + 32, y - 67)
     } else if (departure) {
@@ -398,10 +399,19 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
     if (!boardCount) text('Open a route  →', 0, 31, 12, white)
     roster.slice(0, 3).forEach((f, i) => {
       const y = 30 + i * 14
+      const turn = f.eta < 0 ? turnaround(s, f.p) : undefined
       text('AM ' + f.p.id, -71, y, 10, '#c0d9e7', 'left', 44)
       text(f.dest, -8, y, 11, white)
       text(
-        f.net <= 0 ? 'Paused' : f.dep < 2 ? 'Taxi' : f.eta < 0 && f.pax ? 'Boarding' : Math.ceil(f.dep) + 's',
+        f.net <= 0
+          ? 'Paused'
+          : turn?.push.running
+            ? 'Taxi'
+            : turn?.phase === 'board'
+              ? f.pax
+                ? 'Boarding'
+                : 'Loading'
+              : Math.ceil(f.dep) + 's',
         72,
         y,
         11,
@@ -427,7 +437,8 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
       line(clock, 328, clock + 12 * Math.sin(t / 10), 328 - 12 * Math.cos(t / 10), coral, 1.5)
       hit(clock, 328, 42, 42, () => go('routes'))
     }
-    const boarding = gate && gate.eta < 0 && gate.pax && gate.dep > 1
+    const atGate = gate && gate.eta < 0 && gate.pax ? turnaround(s, gate.p) : undefined
+    const boarding = atGate?.phase === 'board'
     const door = boarding ? 4 : 33
     place(doorX, 0)
     for (const a of [-33, 33 - door]) {
@@ -460,7 +471,9 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
     } else if (gate?.pax && gate.eta < 13) {
       const count = Math.min(3 + Math.floor(spread / 65), 1 + Math.ceil(Math.sqrt(gate.pax / 36))),
         join = clamp(1 - gate.eta / 13),
-        leave = clamp(1 - (gate.dep - 1) / (gate.turn - 1)),
+        leave = atGate
+          ? (atGate.boarded + (boarding ? atGate.group * atGate.progress : 0)) / gate.pax
+          : 0,
         head = left - 30 + (doorX - 80 - left) * join + (110 + (count - 1) * 54) * leave
       for (let i = 0; i < count; i++) {
         const x = head - i * 54

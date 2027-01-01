@@ -6,6 +6,9 @@ import {
   distance,
   hangar,
   models,
+  catalog,
+  defaultModel,
+  isProp,
   network,
   stats,
   tier,
@@ -73,7 +76,7 @@ export const patches = [
     'The Underdog',
     'Barnstormer',
     '#9a4932',
-    'Fly four profitable Pipit or Kestrel routes to tiny fields (base size 1). Fit eco kits and fly 20 legs per route.',
+    'Fly four profitable propeller routes to tiny fields (base size 1). Fit eco kits and fly 20 legs per route.',
     '‘No jets here,’ said the windsock. We sent a little prop with a very big heart.',
   ),
   patch(
@@ -233,7 +236,7 @@ export function eastboundLoop(routes: Pick<Plane, 'a' | 'b'>[]): string[] {
 }
 const ca = (code: string) => zone[code].index === 0
 const legs = (p: Plane) => p.flights - (p.start ?? 0)
-const tiny = (p: Plane) => !!p.a && p.m <= 1 && (city[p.a].size === 1 || city[p.b].size === 1)
+const tiny = (p: Plane) => !!p.a && isProp(p.m) && (city[p.a].size === 1 || city[p.b].size === 1)
 const between = (p: Plane, a: string, b: string) => (p.a === a && p.b === b) || (p.a === b && p.b === a)
 const fromCA = (p: Plane, stops: string[]) =>
   (stops.includes(p.a) && ca(p.b)) || (stops.includes(p.b) && ca(p.a))
@@ -348,6 +351,7 @@ export function patchHint(s: Game, id: PatchId): Hint {
   const route = (origins: string[], destinations: string[], freight = false): Hint => {
     const canBuy = hangar(s)
     const parked = models.map((_, i) => s.planes.find((p) => !p.a && p.m === i))
+    const preferred = freight ? [4] : [...new Set([defaultModel(s), ...catalog])]
     if (!canBuy && !parked.some(Boolean)) return fleet
     const ready = origins.filter((a) => s.visited.includes(a))
     let need = Infinity
@@ -358,13 +362,13 @@ export function patchHint(s: Game, id: PatchId): Hint {
       }
       for (const a of ready) {
         if (a === b || net.pairs.has(a + b)) continue
-        for (let m = freight ? 4 : 0; m <= (freight ? 4 : Math.min(7, rank)); m++) {
+        for (const m of preferred) {
           const idle = parked[m]
           if (
             (!idle && !canBuy) ||
-            m > rank ||
+            models[m].rank > rank ||
             (!freight && !models[m].seats) ||
-            (id === 'pup' && m > 1) ||
+            (id === 'pup' && !isProp(m)) ||
             blocked(s, m, a, b, net)
           )
             continue

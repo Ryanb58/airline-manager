@@ -1,4 +1,5 @@
 import { Station } from './Station'
+import { groundSeconds } from './ground'
 import { Headquarters, WindowSeat, StoryRow, EventRow, ConnectionRow, TailShop } from './Discover'
 import { planeLinks, forecastLinks } from './links'
 import { journey } from './stories'
@@ -26,6 +27,9 @@ import { city, cities } from './cities'
 import { accessible, zone, reach, legMiles } from './reach'
 import {
   models,
+  catalog,
+  defaultModel,
+  licensed,
   stats,
   batch,
   tier,
@@ -97,13 +101,16 @@ function Market() {
         {s.planes.length} / {limits[tier(s)]} aircraft
       </Line>
       <Exchange />
-      {models.map((M, i) => {
-        const locked = i > tier(s)
+      {catalog.map((i) => {
+        const M = models[i],
+          locked = !licensed(s, i)
         return (
           <button key={i} className="product" onClick={() => go('model', { m: i })}>
             <Art m={i} />
             <div>
-              <small>{M.kind}</small>
+              <small>
+                {M.maker} · {M.kind}
+              </small>
               <h3>{M.name}</h3>
               <p>
                 {M.seats ? M.seats + ' seats' : M.cargo + ' t cargo'} · {num(M.range)} km
@@ -112,7 +119,7 @@ function Market() {
                 {locked ? (
                   <>
                     <LockKeyhole size={13} />
-                    License {i + 1}
+                    License {M.rank + 1}
                   </>
                 ) : (
                   money(price(s, i))
@@ -129,12 +136,14 @@ function Market() {
 function Model({ m }: { m: number }) {
   const { s, go, change } = useUI(),
     M = models[m],
-    locked = tier(s) < m
+    locked = !licensed(s, m)
   return (
     <div className="stack">
       <Art hero m={m} />
       <div>
-        <small>{M.kind}</small>
+        <small>
+          {M.maker} · {M.kind}
+        </small>
         <h2>{M.name}</h2>
         <p>{M.desc}</p>
       </div>
@@ -154,12 +163,14 @@ function Model({ m }: { m: number }) {
         <Line label="Required runway">Class {M.runway}+</Line>
         <Line label="Fuel / km">${M.fuel.toFixed(2)}</Line>
         <Line label="Base maintenance">{money(M.service)}</Line>
-        <Line label={`Turnaround · ${M.reliability}% reliability`}>{time(M.turn + 100 - M.reliability)}</Line>
+        <Line label={`Turnaround · ${M.reliability}% reliability`}>
+          {time(groundSeconds(s, m, M.turn + 100 - M.reliability))}
+        </Line>
       </div>
       {locked ? (
         <button className="soft" onClick={() => go('goal')}>
           <LockKeyhole />
-          License {m + 1} · {money(price(s, m))}
+          License {M.rank + 1} · {money(price(s, m))}
         </button>
       ) : (
         <>
@@ -235,14 +246,7 @@ export function Planner({
     return () => window.removeEventListener('keydown', escape, true)
   }, [onMap])
   const [pick, setPick] = useState(
-      fixed?.id ??
-        (v.m !== undefined
-          ? -v.m
-          : (parked[0]?.id ??
-            -Math.max(
-              0,
-              models.findLastIndex((_, i) => i <= tier(s) && price(s, i) <= s.cash),
-            ))),
+      fixed?.id ?? (v.m !== undefined ? -v.m : (parked[0]?.id ?? -defaultModel(s))),
     ),
     [a, setA] = useState(
       v.code || fixed?.a || s.visited.find((c) => (net.use[c] || 0) < capacity(s, c)) || 'SFO',
@@ -319,7 +323,7 @@ export function Planner({
     <select
       aria-label="Aircraft"
       value={pick}
-      disabled={!!fixed || (!r && !parked.length)}
+      disabled={!!fixed}
       onChange={(e) => {
         setPick(+e.target.value)
         setFare(undefined)
@@ -332,11 +336,13 @@ export function Planner({
         </option>
       ))}
       {!fixed &&
-        models.slice(0, r + 1).map((x, i) => (
-          <option value={-i} key={i}>
-            Buy {x.name} · {money(price(s, i))}
-          </option>
-        ))}
+        catalog
+          .filter((i) => licensed(s, i))
+          .map((i) => (
+            <option value={-i} key={`buy-${i}`}>
+              Buy {models[i].name} · {money(price(s, i))} · {models[i].maker}
+            </option>
+          ))}
     </select>
   )
   function editMap() {
@@ -620,7 +626,7 @@ function Fleet({ routes }: { routes: boolean }) {
         ({ q }) => status === 0 || (status === 1 ? q && q.net > 0 : status === 2 ? !q : q && q.net <= 0),
       )
       .filter(({ p }) =>
-        [p.name, tag(p), models[p.m].name, p.a, p.b, city[p.a]?.name, city[p.b]?.name]
+        [p.name, tag(p), models[p.m].maker, models[p.m].name, p.a, p.b, city[p.a]?.name, city[p.b]?.name]
           .join(' ')
           .toLowerCase()
           .includes(search.toLowerCase()),
@@ -775,7 +781,7 @@ function PlaneDetail({ p }: { p: Plane }) {
       <div className="row between">
         <div className="grow">
           <small>
-            {tag(p)} · {models[p.m].name}
+            {tag(p)} · {models[p.m].maker} {models[p.m].name}
           </small>
           <h2>{p.name}</h2>
         </div>
@@ -822,6 +828,7 @@ function PlaneDetail({ p }: { p: Plane }) {
               {p.start === p.flights && q.net > 0 ? 'First leg…' : 'Reroute'}
             </button>
           </div>
+          <Menu icon={<Warehouse />} title="Ground operations" click={() => go('gates', { id: p.id })} />
           {!!q.pax && q.net > 0 && <WindowSeat p={p} />}
           {extra.pax > 0 && (
             <button className="link-jump" onClick={() => go('links', { code: s.hubs[p.a] ? p.a : p.b })}>
@@ -885,7 +892,7 @@ function Airport({ code }: { code: string }) {
     links = s.planes.filter((p) => [p.a, p.b].includes(code)),
     near = s.visited.slice().sort((a, b) => distance(a, code) - distance(b, code))[0],
     km = distance(near, code),
-    model = models.findIndex((_, i) => i <= tier(s) && !blocked(s, i, near, code))
+    model = models.findIndex((_, i) => licensed(s, i) && !blocked(s, i, near, code))
   return (
     <div className="stack">
       <div className="ticket">

@@ -1,5 +1,5 @@
 import { useRef, useLayoutEffect } from 'react'
-import { ArrowLeft, Hammer, BookOpen, UsersRound, ChevronRight } from 'lucide-react'
+import { ArrowLeft, Hammer, BookOpen, UsersRound, ChevronRight, ConciergeBell } from 'lucide-react'
 import { useUI } from './ui'
 import { city } from './cities'
 import { cast, journey, storyLead } from './stories'
@@ -85,6 +85,10 @@ export function Terminal({ code = 'SFO' }: { code?: string }) {
                   )}
                 </span>
                 <ChevronRight />
+              </button>
+              <button onClick={() => go('gates', { id: flights[0]?.p.id })}>
+                <ConciergeBell />
+                Gates
               </button>
               <button onClick={() => go('crew')}>
                 <UsersRound />

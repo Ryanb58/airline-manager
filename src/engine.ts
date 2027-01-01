@@ -9,8 +9,10 @@ import { type LinkState, connectionIncome, dropLinks, settleLinks, transfers } f
 import { type WorldState, worldMods, settleWorld, syncWorld, wins } from './festivals'
 import { type PatchState, settlePatches } from './patches'
 import type { ParadeState } from './parade'
+import { type Ground, type Turn, crewFactor, groundSeconds, settleGround } from './ground'
 export const models = [
   [
+    'Redwood',
     'Pipit 24',
     'Light turboprop',
     36000,
@@ -26,6 +28,7 @@ export const models = [
     'Short hops and tiny runways. Your first workhorse.',
   ],
   [
+    'Redwood',
     'Kestrel 68',
     'Regional turboprop',
     128000,
@@ -41,6 +44,7 @@ export const models = [
     'More seats without giving up small airfields.',
   ],
   [
+    'Aravento',
     'Swift 100',
     'Regional jet',
     870000,
@@ -56,6 +60,7 @@ export const models = [
     'Quick turns on busy city pairs.',
   ],
   [
+    'Rainier',
     'Merlin 210',
     'Narrow-body',
     7200000,
@@ -71,6 +76,7 @@ export const models = [
     'Cross a continent on a single tank.',
   ],
   [
+    'Rainier',
     'Osprey FX',
     'Freighter',
     32000000,
@@ -86,6 +92,7 @@ export const models = [
     'Cargo only. Link industrial centers to fill the hold.',
   ],
   [
+    'Aérovance',
     'Albatross 330',
     'Wide-body',
     185000000,
@@ -101,6 +108,7 @@ export const models = [
     'An ocean liner with a generous cargo deck.',
   ],
   [
+    'Rainier',
     'Condor 580',
     'Long-haul',
     1250000000,
@@ -116,6 +124,7 @@ export const models = [
     'Build up your hubs to fill two passenger decks.',
   ],
   [
+    'Valmont',
     'Halo X',
     'Supersonic',
     17500000000,
@@ -130,21 +139,115 @@ export const models = [
     3,
     'Twice the speed. Exclusive fares on global business corridors.',
   ],
-].map(([name, kind, price, seats, cargo, range, speed, fuel, service, reliability, turn, runway, desc]) => ({
-  name: String(name),
-  kind: String(kind),
-  price: +price,
-  seats: +seats,
-  cargo: +cargo,
-  range: +range,
-  speed: +speed,
-  fuel: +fuel,
-  service: +service,
-  reliability: +reliability,
-  turn: +turn,
-  runway: +runway,
-  desc: String(desc),
-}))
+  [
+    'Highplain',
+    'Sparrow 4',
+    'Single piston',
+    8000,
+    3,
+    0,
+    820,
+    225,
+    0.07,
+    18,
+    96,
+    8,
+    1,
+    'Private charters for three guests. Low fuel burn keeps short hops affordable.',
+    2.6,
+  ],
+  [
+    'Nimbus',
+    'Veil 4',
+    'Premium single piston',
+    16000,
+    3,
+    0,
+    1240,
+    335,
+    0.11,
+    32,
+    98,
+    7,
+    1,
+    'A fast executive cabin. Business travelers pay extra for privacy.',
+    3.2,
+  ],
+  [
+    'Highplain',
+    'Finch 9',
+    'Single turboprop',
+    22500,
+    9,
+    0,
+    1380,
+    405,
+    0.17,
+    44,
+    98,
+    6,
+    1,
+    'Quick turns for small groups heading to remote airfields.',
+    1.65,
+  ],
+  [
+    'Redwood',
+    'Regent 12',
+    'Twin turboprop',
+    31000,
+    12,
+    1,
+    1560,
+    470,
+    0.27,
+    62,
+    99,
+    9,
+    1,
+    'Longer charters with room for a tonne of express freight.',
+    1.35,
+  ],
+].map(
+  (
+    [
+      maker,
+      name,
+      kind,
+      price,
+      seats,
+      cargo,
+      range,
+      speed,
+      fuel,
+      service,
+      reliability,
+      turn,
+      runway,
+      desc,
+      charter = 1,
+    ],
+    id,
+  ) => ({
+    maker: String(maker),
+    rank: id < 8 ? id : 0,
+    charter: +charter,
+    name: String(name),
+    kind: String(kind),
+    price: +price,
+    seats: +seats,
+    cargo: +cargo,
+    range: +range,
+    speed: +speed,
+    fuel: +fuel,
+    service: +service,
+    reliability: +reliability,
+    turn: +turn,
+    runway: +runway,
+    desc: String(desc),
+  }),
+)
+export const isProp = (m: number) => models[m].rank <= 1
+export const catalog = models.map((_, i) => i).sort((a, b) => models[a].price - models[b].price)
 export const ranks = [
   'Local',
   'Regional',
@@ -169,6 +272,8 @@ export const windowSec = 14400
 export type Fare = 0 | 1 | 2
 export const fares = ['Value', 'Standard', 'Premium']
 export type Plane = {
+  turn?: Turn
+  lastGateBonus?: number
   paint?: string
   start?: number
   id: number
@@ -185,6 +290,7 @@ export type Plane = {
   earned: number
 }
 export type Game = {
+  ground?: Ground
   edition: number
   story?: StoryState
   port?: PortState
@@ -229,6 +335,14 @@ export type Game = {
   haptic: boolean
 }
 export function fresh(): Game {
+  const s = commuterStart()
+  const p = s.planes[0]
+  p.m = 8
+  p.paid = models[p.m].price
+  p.sec = stats(s, p).duration - 29
+  return s
+}
+export function commuterStart(): Game {
   return {
     guide: 'welcome',
     miles: 0,
@@ -277,6 +391,7 @@ export const trafficGoals = [0, 0, 0, 0, 600000, 5500000, 120000000, 520000000]
 export const traffic = (s: Game) => s.pax + 6 * s.tons
 export const tier = (s: Game) =>
   s.unlock ? 7 : thresholds.findLastIndex((n, i) => n <= s.flights && trafficGoals[i] <= traffic(s))
+export const licensed = (s: Game, m: number) => Number.isInteger(m) && models[m]?.rank <= tier(s)
 export const period = (s: Game) => Math.floor(s.t / windowSec) % events.length
 export const capacity = (s: Game, c: string) =>
   city[c].size * 2 + 4 * (s.hubs[c] || 0) + Number(!!s.desks?.[c]?.gate)
@@ -314,6 +429,7 @@ export function blocked(s: Game, m: number, a: string, b: string, net = network(
   if (!Object.hasOwn(city, a) || !Object.hasOwn(city, b) || a === b || !s.visited.includes(a))
     return 'Choose two cities'
   const M = models[m]
+  if (!Number.isInteger(m) || !M) return 'Choose an aircraft'
   if (distance(a, b) > M.range) return 'Out of range'
   if (Math.min(size(s, a), size(s, b)) < M.runway) return 'Runway too short'
   if (net.pairs.has(a + b)) return 'Already served'
@@ -353,6 +469,7 @@ export function quote(s: Game, m: number, a: string, b: string, fare: Fare = 1, 
       // The prestige fare is for time saved, not for substituting a jet
       // on every local hop. Only long business corridors earn the full 2.15×.
       (m === 7 ? 1 + 1.15 * Math.min(km / 7200, 1) * biz : m === 5 ? 1.1 : 1) *
+      (m === 9 ? M.charter + biz * 1.2 : M.charter) *
       port.ticket *
       world.ticket,
   )
@@ -361,11 +478,11 @@ export function quote(s: Game, m: number, a: string, b: string, fare: Fare = 1, 
     ),
     gross = pax * ticket + freight
   const air = Math.max(9, Math.round((km / M.speed) * 23)),
-    turn = Math.max(5, Math.round((M.turn + (100 - M.reliability)) * port.turn)),
+    turn = groundSeconds(s, m, (M.turn + (100 - M.reliability)) * port.turn),
     duration = air + turn
   const fuel = Math.round(km * M.fuel * (kit ? 0.72 : 1) * (ev === 2 ? 0.7 : 1) * port.fuel * world.fuel),
     fees = (A.size + B.size) * Math.round(14 + M.seats * 0.11 + M.cargo * 0.8),
-    crew = Math.round((45 + seats * 1.2 + M.cargo * 1.7) * (1 + (km / M.speed) * 0.65)),
+    crew = Math.round((45 + seats * 1.2 + M.cargo * 1.7) * (1 + (km / M.speed) * 0.65) * crewFactor(s, m)),
     service = Math.round(M.service * (1 + km / 3600) * (kit ? 0.8 : 1) * port.service)
   const cost = fuel + fees + crew + service,
     net = gross - cost
@@ -402,9 +519,14 @@ export function best(s: Game, m: number, a: string, b: string, kit = false) {
 export const stats = (s: Game, p: Plane) =>
   s.auto ? best(s, p.m, p.a, p.b, p.kit) : quote(s, p.m, p.a, p.b, p.fare, p.kit)
 export const price = (s: Game, m: number) => Math.round(models[m].price * (period(s) === 4 ? 0.9 : 1))
+// The first route can be previewed before collecting the grant in Review.
+export function defaultModel(s: Game) {
+  const budget = s.cash + (s.goal === 0 ? 6000 : 0)
+  return catalog.findLast((i) => licensed(s, i) && price(s, i) <= budget) ?? catalog[0]
+}
 export const hangar = (s: Game) => s.planes.length < limits[tier(s)]
 export function buy(s: Game, m: number) {
-  if (!Number.isInteger(m) || m < 0 || m > tier(s)) return
+  if (!licensed(s, m)) return
   return deliver(s, m, price(s, m))
 }
 
@@ -458,6 +580,8 @@ export function assign(s: Game, p: Plane, a: string, b: string, f: Fare) {
   )
     return false
   if (p.a) dropLinks(s, p)
+  delete p.turn
+  delete p.lastGateBonus
   Object.assign(p, { a, b, start: p.flights, sec: 0, back: false, fare: f })
   if (!s.visited.includes(b)) s.visited.push(b)
   return true
@@ -483,7 +607,8 @@ export function retire(s: Game, p: Plane) {
   }
   return false
 }
-export const kitPrice = (m: number) => [6000, 23000, 95000, 360000, 1200000, 3800000, 11000000, 45000000][m]
+export const kitPrice = (m: number) =>
+  [6000, 23000, 95000, 360000, 1200000, 3800000, 11000000, 45000000, 950, 1700, 3100, 4800][m]
 export function fit(s: Game, p: Plane) {
   if (!s.planes.includes(p) || p.kit || s.cash < kitPrice(p.m)) return false
   s.cash -= kitPrice(p.m)
@@ -548,9 +673,7 @@ export function schedule(s: Game, a: string, m: number, stops: string[], reserve
   if (
     !onDuty(s) ||
     s.order ||
-    !Number.isInteger(m) ||
-    m < 0 ||
-    m > tier(s) ||
+    !licensed(s, m) ||
     !Number.isSafeInteger(reserve) ||
     reserve < 0 ||
     reserve > 3 * models[m].price ||
@@ -579,7 +702,7 @@ function dispatchOne(s: Game) {
     log.stopped = true
     delete s.order
   }
-  if (m > tier(s) || !hangar(s) || blocked(s, m, a, b)) return halt()
+  if (!licensed(s, m) || !hangar(s) || blocked(s, m, a, b)) return halt()
   if (s.cash < reserve + price(s, m)) return
   const q = best(s, m, a, b)
   const plane = openRoute(s, m, a, b, q.fare)
@@ -598,10 +721,17 @@ function nextDispatch(s: Game) {
   const { m, reserve, a, stops } = s.order!
   const first = (Math.floor(s.t / 60) + 1) * 60
   // Non-flight income can fund an order before projected ticket revenue does.
-  if (s.port || s.planes.length > 1 || s.world || (s.desks && Object.values(s.desks).some((d) => d.level)))
+  if (
+    s.port ||
+    s.planes.length > 1 ||
+    s.planes[0]?.turn ||
+    s.world ||
+    (s.desks && Object.values(s.desks).some((d) => d.level))
+  )
     return first
+  if (!licensed(s, m) || !hangar(s) || blocked(s, m, a, stops[0])) return first
   const gap = price(s, m) + reserve - s.cash
-  if (gap <= 0 || !hangar(s) || m > tier(s) || blocked(s, m, a, stops[0])) return first
+  if (gap <= 0) return first
   let rate = 0,
     accrued = 0
   for (const p of s.planes)
@@ -619,11 +749,9 @@ function nextDispatch(s: Game) {
 // A dispatch order is a single atomic purchase, including any requested routes.
 export function batch(s: Game, m: number, a: string, count: number) {
   if (
-    !Number.isInteger(m) ||
+    !licensed(s, m) ||
     !s.visited.includes(a) ||
     tier(s) < 3 ||
-    !models[m] ||
-    m > tier(s) ||
     !Number.isInteger(count) ||
     count < 1 ||
     count > 10 ||
@@ -682,6 +810,7 @@ export function redeem(s: Game) {
   return true
 }
 export const snapshot = (s: Game) => ({
+  rampIncome: s.ground?.earned ?? 0,
   souvenirs: completed(s),
   sales: sales(s),
   cups: cups(s),
@@ -740,6 +869,7 @@ export function advance(s: Game, elapsed: number, trace = true) {
       p.sec = Math.max(0, total - n * q.duration)
       if (!n) continue
       settlePort(s, p, q, n)
+      settleGround(s, p, q, n)
       const fills = seats?.get(p)
       settleWorld(s, p, q, n, fills)
       settlePatches(s, p, q, n, p.a === 'LAS' ? fills?.toA : fills?.toB)
@@ -788,7 +918,7 @@ export function resume(s: Game, now = Date.now()) {
   return before
 }
 export function preset(n: number) {
-  const s = fresh()
+  const s = commuterStart()
   if (n === 1) return s
   delete s.guide
   s.unlock = true

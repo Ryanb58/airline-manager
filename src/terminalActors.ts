@@ -21,8 +21,9 @@ export function actors(c: CanvasRenderingContext2D, b: ReturnType<typeof brushes
   ) {
     place(x, y, k)
     c.rotate(-climb)
-    c.scale([0.85, 0.92, 1, 1.04, 1.06, 1.16, 1.21, 1.18][m], 1)
-    const prop = m < 2,
+    c.scale([0.85, 0.92, 1, 1.04, 1.06, 1.16, 1.21, 1.18, 0.62, 0.64, 0.78, 0.88][m], 1)
+    const prop = m < 2 || m >= 8,
+      single = m === 8 || m === 9 || m === 10,
       halo = m === 7
     if (!airborne && Math.abs(climb) < 0.17) {
       for (const a of [-5, 76]) {
@@ -53,12 +54,14 @@ export function actors(c: CanvasRenderingContext2D, b: ReturnType<typeof brushes
       path('M66-39H88L92-32L72-31Z', midnight)
       line(74, -39, 77, -32, white, 2)
     }
-    if (m !== 4)
-      for (let i = 0; i < (prop ? 10 : 17); i++) {
-        const X = -39 + i * (prop ? 9 : 5)
+    if (m !== 4) {
+      const windows = m === 8 || m === 9 ? 3 : m === 10 ? 5 : prop ? 10 : 17
+      for (let i = 0; i < windows; i++) {
+        const X = single ? 34 - i * 15 : -39 + i * (prop ? 9 : 5)
         rect(X, -33, prop ? 4 : 3.2, 5, midnight, 1.4)
         rect(X + 0.6, -33, 1, 3, '#416795')
       }
+    }
     if (m === 6) for (let i = 0; i < 13; i++) rect(-19 + i * 5, -40, 3, 4, ink, 1.3)
     if (m === 4) text('C A R G O', -6, -27, 10, ink)
     rect(51, -37, 8, 16, '#92adc5', 2)
@@ -70,7 +73,13 @@ export function actors(c: CanvasRenderingContext2D, b: ReturnType<typeof brushes
     path('M18-24L-63-2L-91-4L-30-26', grad(-25, 24, '#a8bacf', '#edf9ff', '#97aecd'))
     path('M-91-4l-6-11 7 1 15 12', paint)
     line(-36, -20, -82, -6, '#b6c7dc')
-    if (!halo) {
+    if (single) {
+      const h = 18 * Math.cos(14 * t)
+      line(107, -24 - h, 107, -24 + h, midnight, 3)
+      dot(107, -24 - h, 2, gold)
+      dot(107, -24 + h, 2, gold)
+      dot(107, -24, 5, paint)
+    } else if (!halo) {
       place(-15, -17, prop ? 0.79 : 1)
       path('M-22 1Q-15-8-2-8H16V11H3Q-16 9-22 1', paint)
       path('M-22 1Q-15-8-2-8H16V11H3Q-16 9-22 1', grad(-8, 20, '#ffffff84', '#ffffff12', '#0a265a8c'))

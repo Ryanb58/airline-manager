@@ -1,7 +1,9 @@
 import { createContext, useContext, ReactNode } from 'react'
 import { ChevronRight, Plane as Jet } from 'lucide-react'
 import { Game, Plane, stats, snapshot, quote } from './engine'
+import { turnaround } from './ground'
 export type Page =
+  | 'gates'
   | 'terminal'
   | 'stories'
   | 'traveler'
@@ -163,7 +165,15 @@ export function Flight({ p }: { p: Plane }) {
   const { s } = useUI(),
     q = stats(s, p),
     ground = p.sec >= q.air,
-    stage = ground ? (p.sec - q.air > q.turn * 0.44 ? 'Boarding' : 'Refueling') : 'In flight'
+    stage = ground
+      ? {
+          approach: 'In flight',
+          unload: 'Unloading',
+          service: 'Servicing',
+          board: 'Boarding',
+          depart: 'Taxi out',
+        }[turnaround(s, p, q).phase]
+      : 'In flight'
   return (
     <>
       <div className="row between">

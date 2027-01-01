@@ -9,6 +9,9 @@ import {
   idlePlan,
   limits,
   models,
+  catalog,
+  defaultModel,
+  licensed,
   network,
   onDuty,
   opportunities,
@@ -165,12 +168,7 @@ function OrderForm() {
   const [a, origin] = useState(
       () => s.visited.find((c) => (net.use[c] || 0) < capacity(s, c)) || s.visited[0],
     ),
-    [m, model] = useState(() =>
-      Math.max(
-        0,
-        models.findLastIndex((_, i) => i <= level && price(s, i) <= s.cash),
-      ),
-    ),
+    [m, model] = useState(() => defaultModel(s)),
     [mode, select] = useState(idle ? 0 : 1),
     [count, quantity] = useState(1),
     [filter, setFilter] = useState(0),
@@ -213,11 +211,13 @@ function OrderForm() {
           <label>
             New aircraft
             <select value={m} onChange={(e) => model(+e.target.value)}>
-              {models.slice(0, level + 1).map((M, i) => (
-                <option key={i} value={i}>
-                  {M.name}
-                </option>
-              ))}
+              {catalog
+                .filter((i) => licensed(s, i))
+                .map((i) => (
+                  <option key={i} value={i}>
+                    {models[i].name} · {models[i].maker}
+                  </option>
+                ))}
             </select>
           </label>
         )}
@@ -325,15 +325,9 @@ function OrderForm() {
 
 export function Suggestions() {
   const { s, go } = useUI(),
-    level = tier(s),
     parked = s.planes.find((p) => !p.a),
     net = network(s)
-  const m =
-    parked?.m ??
-    Math.max(
-      0,
-      models.findLastIndex((_, i) => i <= level && price(s, i) <= s.cash),
-    )
+  const m = parked?.m ?? defaultModel(s)
   const ready = parked || hangar(s)
   const [base, select] = useState(
     () => s.visited.find((c) => (net.use[c] || 0) < capacity(s, c)) || s.visited[0],
@@ -424,7 +418,9 @@ export function Exchange() {
           <Aircraft model={m} color={s.color} />
         </div>
         <div>
-          <h3>{M.name}</h3>
+          <h3>
+            {M.maker} {M.name}
+          </h3>
           <small>
             {M.seats ? `${M.seats} seats` : `${M.cargo} t`} · {num(M.range)} km
           </small>

@@ -18,6 +18,10 @@ const cloud = [0, 1, 2].map((i) => {
 const jet = new Path2D(
   'M0 -27 Q4 -27 4 -17 L4 -7 L23 6 L23 10 L4 5 L3 16 L10 22 L10 25 L0 22 L-10 25 L-10 22 L-3 16 L-4 5 L-23 10 L-23 6 L-4 -7 L-4 -17 Q-4 -27 0 -27',
 )
+const single = new Path2D(
+  'M0 -18 Q4 -18 4 -10 L22 -8 L22 -2 L4 -2 L2 11 L9 14 L9 17 L0 16 L-9 17 L-9 14 L-2 11 L-4 -2 L-22 -2 L-22 -8 L-4 -10 Q-4 -18 0 -18Z',
+)
+const trim = new Path2D('M-3 8H3L2 11L9 14V17L0 16L-9 17V14L-2 11Z M-22 -8H-18V-2H-22Z M18 -8H22V-2H18Z')
 const star = new Path2D('M0 -9 L2.8 -3 L9 -2.7 L4 2 L5.6 8 L0 5 L-5.6 8 L-4 2 L-9 -2.7 L-2.8 -3Z')
 export type Hit = { x: number; y: number; w: number; h: number; code?: string; id?: number; event?: boolean }
 // A route draft borrows the live atlas, camera and gestures. No second
@@ -527,7 +531,8 @@ export function createWorld(
       c.translate(x, y)
       c.rotate(angle)
       c.scale(scale, scale)
-      if (scale > 0.65) {
+      const piston = p.m === 8 || p.m === 9 || p.m === 10
+      if (scale > 0.65 && !piston) {
         const trail = c.createLinearGradient(0, 7, 0, 80)
         trail.addColorStop(0, '#ffffffee')
         trail.addColorStop(1, '#ffffff00')
@@ -541,12 +546,22 @@ export function createWorld(
       c.shadowBlur = 6 * dpr
       c.shadowOffsetY = 4 * dpr
       c.shadowOffsetX = 1 * dpr
-      c.fill(jet)
+      c.fill(piston ? single : jet)
       c.shadowColor = 'transparent'
       c.strokeStyle = '#193c72'
       c.lineWidth = 1.6
-      c.stroke(jet)
+      c.stroke(piston ? single : jet)
       c.fillStyle = p.paint ?? s.color
+      if (piston) {
+        c.fill(trim)
+        c.fillRect(-1.5, -20, 3, 3)
+        c.fillStyle = '#193c72'
+        c.fillRect(-9, -19, 18, 1.7)
+        c.fillRect(-3, -12, 6, 3)
+        c.fillRect(-2, -4, 4, 4)
+        c.restore()
+        continue
+      }
       c.fill(
         new Path2D(
           'M-3 12 L3 12 L3 17 L10 22 L10 25 L0 22 L-10 25 L-10 22 L-3 17Z M-23 6 L-19 3 L-19 9 L-23 10 Z M23 6 L19 3 L19 9 L23 10Z',

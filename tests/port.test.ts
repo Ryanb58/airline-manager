@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { advance, claim, fresh, openRoute, preset, stats, type Game } from '../src/engine'
+import { advance, claim, commuterStart, openRoute, preset, stats, type Game } from '../src/engine'
 import { parseSave } from '../src/store'
 import {
   automate,
@@ -34,7 +34,7 @@ function full(s: Game) {
   for (let i = 0; i < 10; i++) expect(recruit(s, i)).toBe(true)
 }
 test('café opens after the second route; no reward on purchase, only sales on touching SFO', () => {
-  const s = fresh()
+  const s = commuterStart()
   expect(develop(s, 'cafe')).toBe(false)
   expect(validatePort(s)).toBe(true)
   advance(s, 29)

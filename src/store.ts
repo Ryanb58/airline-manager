@@ -7,6 +7,7 @@ import { validateWorld } from './festivals'
 import { validatePatches } from './patches'
 import { validateLinks } from './links'
 import { validateParade } from './parade'
+import { validateGround } from './ground'
 
 import { legMiles } from './reach'
 import { airlineYear, blocked, distance, fresh, limits, models, onDuty, stats, type Game } from './engine'
@@ -187,7 +188,7 @@ export function parseSave(text: string): Game {
       0,
     )
   check(count(s.miles))
-  check(validateStory(s) && validatePatches(s) && validateLinks(s) && validateParade(s))
+  check(validateStory(s) && validatePatches(s) && validateLinks(s) && validateParade(s) && validateGround(s))
   // Even optional extension fields must round-trip within the import limit.
   check(JSON.stringify(s).length <= 1_000_000)
   return s

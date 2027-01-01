@@ -63,7 +63,7 @@ it('other airports get only their own flights and the opposite direction on a sh
   const s = fresh(),
     p = s.planes[0],
     { duration, air } = stats(s, p)
-  s.planes.push({ ...p, id: 2, a: 'SFO', b: 'LAS' }, { ...p, id: 3, a: 'LAX', b: 'SAN' })
+  s.planes.push({ ...p, id: 2, sec: 0, a: 'SFO', b: 'LAS' }, { ...p, id: 3, sec: 0, a: 'LAX', b: 'SAN' })
   expect(movements(s, 'LAX').map((f) => f.p.id)).toEqual([1, 3])
   expect(movements(s, 'LAX')[0]).toMatchObject({
     inbound: true,

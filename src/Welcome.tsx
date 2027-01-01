@@ -116,7 +116,16 @@ export function Welcome() {
             <p>
               {s.planes.length === 1 ? (
                 <>
-                  <b>{active.name}</b> is flying your first route. You’ll keep earning even while you’re away.
+                  {active.m === 8 ? (
+                    <>
+                      You’re flying three guests on <b>{active.name}</b>.
+                    </>
+                  ) : (
+                    <>
+                      <b>{active.name}</b> is airborne.
+                    </>
+                  )}{' '}
+                  Tap <b>Gates</b> to help at landing. Your crew covers you while you’re away.
                 </>
               ) : (
                 'Your fleet flies automatically, even while you’re away.'

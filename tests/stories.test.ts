@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { advance, assign, fresh, openRoute, preset, retire, stats } from '../src/engine'
+import { advance, assign, commuterStart, fresh, openRoute, preset, retire, stats } from '../src/engine'
 import { parseSave } from '../src/store'
 import {
   book,
@@ -18,8 +18,7 @@ import {
   storyPaints,
   validateStory,
 } from '../src/stories'
-function start() {
-  const s = fresh()
+function start(s = fresh()) {
   s.flights = 4
   s.miles = 3000
   s.cash = 1e8
@@ -58,7 +57,7 @@ describe('real passenger stories', () => {
     expect(journey(s)?.leg).toBe(1)
   })
   it('never transfers to an airborne or simultaneously arriving flight', () => {
-    const s = start(),
+    const s = start(commuterStart()),
       [a, b] = s.planes,
       air = stats(s, a).air
     a.back = true
@@ -142,7 +141,7 @@ describe('real passenger stories', () => {
     }
   })
   it('flies for a missed seal once, retaining the original note and route after reload', () => {
-    const s = start()
+    const s = start(commuterStart())
     book(s, options(s, 0)[0])
     advance(s, 500)
     const missed = options(s, 0).find((t) => !t.gold)!

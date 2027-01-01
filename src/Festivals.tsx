@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ArrowRight, Check, ChevronRight, Clock3, Plane, Trophy } from 'lucide-react'
 import { city } from './cities'
-import { models, stats, tier, windowSec } from './engine'
+import { models, stats, tier, windowSec, isProp } from './engine'
 import { Bar, money, num, short, time, useUI } from './ui'
 import { Aircraft } from './Aircraft'
 import {
@@ -109,7 +109,7 @@ export function Festivals() {
     (p) =>
       (p.a === e.code || p.b === e.code) &&
       stats(s, p).net > 0 &&
-      (e.kind !== 5 || p.m <= 1) &&
+      (e.kind !== 5 || isProp(p.m)) &&
       (models[p.m].seats || [1, 3, 7].includes(e.kind)),
   )
   const borrowed = e.loan && s.planes.find((p) => p.id === e.loan!.id && p.start === e.loan!.start)

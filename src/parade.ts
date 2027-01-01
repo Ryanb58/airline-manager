@@ -1,4 +1,4 @@
-import { type Game, tier } from './engine'
+import { type Game, tier, isProp } from './engine'
 
 export type ParadeState = { owned: number[]; flying: number | null }
 
@@ -29,8 +29,8 @@ export const works = [
   ]),
   ...series(
     'Balloon club',
-    'flights by active Pipits & Kestrels',
-    (s) => s.planes.reduce((total, p) => total + (p.a && p.m < 2 ? p.flights : 0), 0),
+    'flights by active propeller aircraft',
+    (s) => s.planes.reduce((total, p) => total + (p.a && isProp(p.m) ? p.flights : 0), 0),
     [
       ['County Fair', '#ca365a', 10000],
       ['Citrus Grove', '#149962', 50000],
