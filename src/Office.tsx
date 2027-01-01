@@ -940,7 +940,7 @@ export function Office() {
           {[
             [
               'Your first minute',
-              'Your first plane flies automatically. At Airport, follow the blue goal card. Amber jobs pay extra if you help before staff take over. When the plane departs, collect your grant and plan route two.',
+              'Your first plane flies automatically. Hold to drive the shuttle and release in the green zone. Missed the gate? Hold again to adjust. Staff take over if time runs out. When the plane departs, collect your grant and plan route two.',
             ],
             [
               'Ground operations',

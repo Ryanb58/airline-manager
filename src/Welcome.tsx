@@ -115,8 +115,8 @@ export function Welcome() {
         ) : (
           <>
             <p>
-              Staff handle every flight, even while you’re away. Tap an <strong>amber button</strong> to help
-              for bonus pay.{' '}
+              Staff handle every flight, even while you’re away. For bonus pay, <strong>hold to drive</strong>{' '}
+              the shuttle and release at the marked gate.{' '}
               {s.goal === 0
                 ? 'Claim your $6,000 grant after the first departure to help buy a second plane.'
                 : 'Hire Ground crew to get planes back in the air faster.'}

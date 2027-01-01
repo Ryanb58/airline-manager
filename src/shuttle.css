@@ -1,0 +1,43 @@
+.shuttle-road {
+  position: relative;
+  margin: 6px 0;
+  height: 51px;
+  border-radius: 9px;
+  background: linear-gradient(#dceaf7 19px, #8299af 19px 22px, #3f556d 22px);
+}
+.shuttle-road::before {
+  content: '';
+  position: absolute;
+  inset: 36px 0 auto;
+  border-top: 2px dashed #b9cada;
+}
+.shuttle-road span {
+  position: absolute;
+  transform: translateX(-50%);
+  width: 22%;
+  height: 100%;
+  text-align: center;
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 900;
+  color: #819db5;
+}
+.shuttle-road .destination {
+  color: #073c35;
+  background: linear-gradient(#7cf4c2 19px, #0f8069 19px);
+  border-inline: 2px solid #abffdb;
+}
+.shuttle-road svg {
+  position: absolute;
+  bottom: 4px;
+  transform: translateX(-50%);
+  max-width: 14%;
+}
+.shuttle .gate-action {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.shuttle:has(.gate-action:active) .destination {
+  box-shadow: inset 0 0 0 2px #fff;
+}

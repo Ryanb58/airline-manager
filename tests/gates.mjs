@@ -46,13 +46,27 @@ async function open(width, height, lab = false) {
 
 try {
   const { p, tap, saved } = await open(375, 667)
-  await tap('Meet flight at SFO')
+  const shuttle = p.getByRole('button', { name: 'Drive shuttle to gate A1' })
+  await shuttle.tap()
+  await shuttle.getByText(/Try again/).waitFor()
+  assert.equal((await saved()).planes[0].turn?.starts.arrival, undefined)
+  const touch = await p.context().newCDPSession(p)
+  const box = await shuttle.boundingBox()
+  await touch.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+  })
+  await shuttle.getByText(/Release now/).waitFor()
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   await tap('Stage fuel truck')
   // Use the saved simulation time so startup and rendering time don't count twice.
   await p.clock.fastForward(Math.round(7300 - (await saved()).t * 1000))
   await tap(/^Clean/)
   await p.clock.fastForward(3200)
-  await tap('Escort guests')
+  await shuttle.focus()
+  await p.keyboard.down('Space')
+  await shuttle.getByText(/Release now/).waitFor()
+  await p.keyboard.up('Space')
   await p.clock.fastForward(3200)
   await tap('Request taxi clearance')
   await p.clock.fastForward(2100)

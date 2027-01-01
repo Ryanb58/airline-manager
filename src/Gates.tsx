@@ -41,6 +41,7 @@ import {
   type Task,
 } from './ground'
 import { GateScene } from './GateScene'
+import { GateShuttle } from './GateShuttle'
 import './flight-list.css'
 import { Aircraft } from './Aircraft'
 import './gateTurn.css'
@@ -191,6 +192,12 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
   // Give the first receipt and route recommendation priority until final approach.
   const handoff = approaching && serial === 1 && s.goal < 2 && q.air - p.sec > 10 && !prebooked
   const ready = approaching ? !handoff && (!prebooked || stageFuel) : current.available
+  const shuttle =
+    ready &&
+    !cargo &&
+    total > 0 &&
+    !stageFuel &&
+    (approaching || phase === 'unload' || (phase === 'board' && a.group > 0))
   const next = approaching
     ? stageFuel
       ? 'Stage fuel truck'
@@ -287,11 +294,18 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
       </div>
       <div className="gate-work turn-work">
         <h3>{status}</h3>
-        <p>
-          {canAssist || (a.issue && !reserve)
-            ? 'Help before staff take over to earn a cash bonus.'
-            : 'Staff handle every step automatically. No action needed.'}
-        </p>
+        {shuttle ? (
+          <p>
+            {phase === 'board' ? `Drive ${quantity(a.group)} to the plane.` : `Pick up ${quantity(total)}.`}{' '}
+            Release in the green zone.
+          </p>
+        ) : (
+          <p>
+            {canAssist || (a.issue && !reserve)
+              ? 'Help before staff take over to earn a cash bonus.'
+              : 'Staff handle every step automatically. No action needed.'}
+          </p>
+        )}
         {a.issue && (
           <div className="gate-alert">
             <span>
@@ -305,7 +319,23 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
             )}
           </div>
         )}
-        {phase === 'service' ? (
+        {shuttle ? (
+          <GateShuttle
+            key={`${p.id}:${serial}:${current.key}`}
+            gate={number}
+            bay={(number + serial + (phase === 'board' ? a.index + 1 : 0)) % 3}
+            boarding={phase === 'board'}
+            guests={phase === 'board' ? a.group : total}
+            seconds={(current.start - a.t) * q.turn}
+            bonus={a.unit}
+            onPark={() => {
+              if (dispatchGround(s, p, current.key, serial))
+                change(
+                  phase === 'board' ? `Gate A${number} · Boarding started` : `Shuttle ready at A${number}`,
+                )
+            }}
+          />
+        ) : phase === 'service' ? (
           <div className="gate-services">
             {a.services.map((j, i) => {
               if (j.skip) return null
