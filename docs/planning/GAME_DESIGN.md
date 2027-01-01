@@ -32,4 +32,4 @@ Hiring ($12,000) handles one booking every 45 minutes when passenger service is 
 
 After one guest or a fourth city, a local gate contest appears. Each completed leg earns one point at both ends; hosting earns five. Older saves start counting at upgrade rather than guessing past routes. Meridian Air and Sunfinch are simulated schedules, not autonomous fleets: local business and tourism ratings plus rotating 15-minute waves set their scores. Share is a percentage of points, not actual passengers. This is a finite contest: persistent service eventually wins and mature hubs will dominate. One permanent gate per airport uses the ordinary capacity checks. No displacement, price wars, or impact on existing demand.
 
-Repeat the gauntlet in GAUNTLET.md with `npm test`, `npm run build`, then `node tests/stations.mjs` against the running production server on port 8000 (Node 22). Phone checks use isolated browser saves.
+Repeat the gauntlet in [GAUNTLET.md](GAUNTLET.md) with `npm test`, `npm run build`, then `node tests/stations.mjs` against the running production server on port 8000 (Node 22). Phone checks use isolated browser saves.

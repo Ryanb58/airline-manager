@@ -63,9 +63,15 @@ QA creates viewport captures in `/tmp/airline-manager-audit`; run `node scripts/
 
 In a separate profile, append `#lab` to the URL and reload, or tap **Airline Manager · 1.0.0** seven times in Settings. Flight lab can advance, pause, accelerate, inspect routes, set funds, change markets, unlock range classes, spawn, export diagnostics or replace saves. Overrides affect your actual save. Export a file before using. Test preset loading creates a restore point but overwrites the previous manual backup.
 
-`GAME_DESIGN.md`, `DECISIONS.md`, `ECONOMY.md`, `PLAYTEST.md`, `ROADMAP.md` document scope and tradeoffs. Map sources in `scripts/atlas.md`; locations rounded from OurAirports public-domain coordinates. DM Sans is distributed under the included SIL Open Font License.
+Map sources are listed in [the atlas notes](scripts/atlas.md); locations rounded from OurAirports public-domain coordinates. DM Sans is distributed under the included SIL Open Font License.
 
 To retest the postcard route chain, valid and invalid import, bulk automation, touch input and focus at scale, run `node tests/workflows.mjs`. See [third-party notices](THIRD-PARTY-NOTICES.txt) for dependencies. Source is provided for editing; no external infrastructure is needed after installation.
+
+## Planning
+
+- **Design:** [Game design](docs/planning/GAME_DESIGN.md), [economy](docs/planning/ECONOMY.md), and [decisions](docs/planning/DECISIONS.md)
+- **Roadmaps:** [Gameplay progression](docs/planning/FUN_ROADMAP.md) and [prioritized follow-up](docs/planning/ROADMAP.md)
+- **Testing:** [Playtest log](docs/planning/PLAYTEST.md) and [airport stories checklist](docs/planning/GAUNTLET.md)
 
 ## License
 
