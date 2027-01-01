@@ -1492,3 +1492,11 @@ main {
 .colors button {
   flex: none;
 }
+.vip-bell {
+  font-size: 13px;
+  font-weight: 900;
+  color: #935509;
+  background: #ffedb9;
+  padding: 5px 3px;
+  border-radius: 6px;
+}

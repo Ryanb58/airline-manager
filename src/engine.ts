@@ -1,3 +1,4 @@
+import { type Desk, record, claimGate, runDesk } from './stations'
 import { cities, city } from './cities'
 import { sampler, type Reading } from './logbook'
 import { accessible, legMiles, zone } from './reach'
@@ -176,6 +177,9 @@ export type Plane = {
   earned: number
 }
 export type Game = {
+  desks?: Record<string, Desk>
+  guestAt?: number
+  guestCount?: number
   miles: number
   trace?: Reading[]
   guide?: 'welcome' | 'first-route'
@@ -257,7 +261,8 @@ export const traffic = (s: Game) => s.pax + 6 * s.tons
 export const tier = (s: Game) =>
   s.unlock ? 7 : thresholds.findLastIndex((n, i) => n <= s.flights && trafficGoals[i] <= traffic(s))
 export const period = (s: Game) => Math.floor(s.t / windowSec) % events.length
-export const capacity = (s: Game, c: string) => city[c].size * 2 + 4 * (s.hubs[c] || 0)
+export const capacity = (s: Game, c: string) =>
+  city[c].size * 2 + 4 * (s.hubs[c] || 0) + Number(!!s.desks?.[c]?.gate)
 export const size = (s: Game, c: string) => Math.min(4, city[c].size + (s.hubs[c] || 0))
 export function network(s: Game) {
   const use: Record<string, number> = {},
@@ -645,6 +650,8 @@ export function redeem(s: Game) {
 }
 export const snapshot = (s: Game) => ({
   miles: s.miles,
+  tips: Object.values(s.desks ?? {}).reduce((n, d) => n + d.bonus, 0),
+  gates: Object.values(s.desks ?? {}).filter((d) => d.gate).length,
   manager: onDuty(s),
   opened: s.dispatch?.opened || 0,
   spent: s.dispatch?.spent || 0,
@@ -661,11 +668,15 @@ export function advance(s: Game, elapsed: number) {
   if (!Number.isFinite(elapsed) || elapsed <= 0) return
   const end = s.t + Math.min(elapsed, 366 * 86400)
   const samples = sampler(s, end)
+  const staff = Object.entries(s.desks ?? {}).filter(([, d]) => d.level)
+  const autoGate = staff.filter(([, d]) => d.level === 3 && !d.gate)
   while (s.t < end) {
     const market = (Math.floor(s.t / windowSec) + 1) * windowSec
     const first = (Math.floor(s.t / 60) + 1) * 60
     const check = s.order && end >= first ? Math.min(market, nextDispatch(s)) : Infinity
-    const until = Math.min(end, market, check, samples?.next ?? Infinity)
+    let until = Math.min(end, market, check, samples?.next ?? Infinity)
+    if (autoGate.some(([, d]) => !d.gate)) until = Math.min(until, (Math.floor(s.t / 900) + 1) * 900)
+
     const dt = until - s.t
     for (const p of s.planes) {
       if (!p.a) continue
@@ -678,6 +689,8 @@ export function advance(s: Game, elapsed: number) {
       if (n % 2) p.back = !p.back
       p.flights += n
       p.earned += n * q.net
+      record(s, p.a, n)
+      record(s, p.b, n)
       s.flights += n
       s.miles += legMiles(q.km) * n
       s.gross += n * q.gross
@@ -688,7 +701,12 @@ export function advance(s: Game, elapsed: number) {
       if (s.contract && [p.a, p.b].includes(s.contract.code))
         s.contract.done = Math.min(s.contract.target, s.contract.done + n)
     }
+    // Settle completed legs against the outgoing market before schedules rotate.
+    for (const [c, d] of autoGate) if (!d.gate) claimGate(s, c)
+    // Fleet and fares are constant up to each market/dispatch boundary.
+    for (const [c, d] of staff) runDesk(s, c, d, until)
     s.t = until
+    for (const [c, d] of autoGate) if (!d.gate) claimGate(s, c)
     if (s.t === samples?.next) samples.log()
     if (s.order && !onDuty(s)) delete s.order
     else if (s.t === check) dispatchOne(s)

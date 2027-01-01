@@ -1,3 +1,5 @@
+import { Station } from './Station'
+import { competition, localMarket } from './stations'
 import { useMemo, useState } from 'react'
 import {
   ArrowRight,
@@ -225,7 +227,7 @@ function Planner() {
     atCap = !hangar(s) && !p
   const opts = useMemo(
     () => opportunities(s, m, a, p),
-    [s, m, a, p, period(s), s.planes.length, s.hubs[a], reach(s)],
+    [s, m, a, p, period(s), s.planes.length, s.hubs[a], s.desks?.[a]?.gate, reach(s)],
   )
   const locked = useMemo(
     () =>
@@ -808,6 +810,7 @@ function Airport({ code }: { code: string }) {
       )}
       {has && (
         <>
+          <Station code={code} />
           <Line label="Gates in use">
             {links.length} / {capacity(s, code)}
           </Line>
@@ -866,7 +869,7 @@ function Hubs() {
                 ? accessible(s, c.code)
                   ? c.country
                   : `${c.country} · ${short(zone[c.code].miles)} mi required`
-                : `${n.use[c.code] || 0} / ${capacity(s, c.code)} gates · Class ${size(s, c.code)}`
+                : `${n.use[c.code] || 0} / ${capacity(s, c.code)} gates · Class ${size(s, c.code)}${competition(s) ? ` · ${localMarket(s, c.code).shares[0]}% share` : ''}`
             }
             click={() => go('airport', { code: c.code })}
           />

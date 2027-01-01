@@ -23,3 +23,13 @@ New airlines get a skippable boarding pass and live livery preview. The first ai
 
 ### Flight operations
 Piper, a headset-wearing jay, lives on the map and under Routes. Select a base for three free, profit-ranked suggestions; tap one to review in the ordinary planner. The Fleet overview filters in-service, idle and held aircraft. A paid-in-game manager contract unlocks multi-plane idle assignment plus a cancellable list of approved aircraft purchases. Manual play, recommendations and existing flights never require the contract. No ads or real-money purchases.
+
+## Airport stories
+
+Five flights and three airports leave the opening lesson alone. Briefing then offers one guest, with a suggested station and the option to choose another profitable passenger airport. Only booking starts the next 15-minute cooldown. No reminders, expiration or penalty. Local hiring follows a successful visit; Piper still handles fleet expansion separately.
+
+Hiring ($12,000) handles one booking every 45 minutes when passenger service is profitable. Promotions ($38,000 / $95,000) double then triple the $2,500–4,000 tip. Top rank also files for the extra gate. A skipped interval creates no debt or backlog. Tips are gross revenue, not aircraft earnings. The longer automated interval keeps manual hosting worthwhile while allowing many desks to work in parallel.
+
+After one guest or a fourth city, a local gate contest appears. Each completed leg earns one point at both ends; hosting earns five. Older saves start counting at upgrade rather than guessing past routes. Meridian Air and Sunfinch are simulated schedules, not autonomous fleets: local business and tourism ratings plus rotating 15-minute waves set their scores. Share is a percentage of points, not actual passengers. This is a finite contest: persistent service eventually wins and mature hubs will dominate. One permanent gate per airport uses the ordinary capacity checks. No displacement, price wars, or impact on existing demand.
+
+Repeat the gauntlet in GAUNTLET.md with `npm test`, `npm run build`, then `node tests/stations.mjs` against the running production server on port 8000 (Node 22). Phone checks use isolated browser saves.

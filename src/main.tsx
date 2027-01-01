@@ -1,3 +1,4 @@
+import { vip } from './stations'
 import { useEffect, useRef, useState, useReducer } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -163,6 +164,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
     p = s.planes.find((p) => p.id === focus && p.a) || s.planes.find((p) => p.a)!,
     q = stats(s, p)
   const coaching = s.guide === 'first-route' && s.goal < 2 && s.planes.filter((x) => x.a).length === 1
+  const guest = vip(s)
   const planning = coaching && s.goal === 1
   const firstTip = planning
     ? 'Choose a city for your next plane'
@@ -421,7 +423,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
           </button>
           <div className="tools">
             <button className="icon glass" aria-label="Briefing" onClick={() => go('news')}>
-              <Bell />
+              {guest ? <span className="vip-bell">VIP</span> : <Bell />}
               {(!s.contract || s.contract.done === s.contract.target) && <i />}
             </button>
             <button className="icon glass" aria-label="Settings" onClick={() => go('settings')}>

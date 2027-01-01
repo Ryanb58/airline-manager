@@ -1,4 +1,5 @@
 import { ArrowRight, BadgeCheck, BriefcaseBusiness, ChevronDown, Crown, Trophy } from 'lucide-react'
+import { city } from './cities'
 import { stats } from './engine'
 import { claimGate, competition, desk, host, localMarket, prices, promote, unlocked, vip } from './stations'
 import { income, money, num, time, useUI } from './ui'
@@ -9,7 +10,7 @@ export function Station({ code }: { code: string }) {
   if (!s.visited.includes(code) || !unlocked(s)) return null
 
   const { vips, bonus, level, gate, next } = desk(s, code)
-  const guest = vip(s)
+  const guest = vip(s, code)
   const service = s.planes.some((p) => {
     if (p.a !== code && p.b !== code) return false
     const q = stats(s, p)
@@ -20,7 +21,7 @@ export function Station({ code }: { code: string }) {
 
   return (
     <section className="station" key={code} aria-label={`${code} station`}>
-      <div className="station-desk" aria-live="polite">
+      <div className="station-desk">
         <div className="row">
           <i className="tile">
             <Crown />
@@ -29,7 +30,7 @@ export function Station({ code }: { code: string }) {
             <small>{code} · VIP lounge</small>
             <h3>
               {guest?.code === code
-                ? `${guest.name} is waiting`
+                ? `${guest.name} needs a seat`
                 : vips
                   ? `${num(vips)} hosted · ${money(bonus)} in tips`
                   : 'Your first guest'}
@@ -38,21 +39,37 @@ export function Station({ code }: { code: string }) {
         </div>
         {guest?.code === code ? (
           <>
-            <p>Book them on the next flight for a tip. They’ll wait until you’re ready.</p>
+            <p>“{guest.line}”</p>
             <button
               className="btn"
               onClick={() => {
-                if (host(s, code)) change()
+                if (host(s, code, true)) change(`VIP booked · ${income(guest.reward)}`, true)
               }}
             >
               Host VIP · {income(guest.reward)}
             </button>
+            {guest.options.length > 1 && (
+              <details>
+                <summary>Host at a different airport</summary>
+                <select
+                  aria-label="VIP airport"
+                  value={code}
+                  onChange={(e) => go('airport', { code: e.target.value })}
+                >
+                  {guest.options.map((c) => (
+                    <option key={c} value={c}>
+                      {c} · {city[c].name}
+                    </option>
+                  ))}
+                </select>
+              </details>
+            )}
           </>
         ) : (
           !level &&
           (guest ? (
             <button className="station-link row" onClick={() => go('airport', { code: guest.code })}>
-              VIP waiting at {guest.code} <ArrowRight size={16} />
+              VIP available at {guest.code} <ArrowRight size={16} />
             </button>
           ) : service ? (
             <p>
@@ -73,8 +90,8 @@ export function Station({ code }: { code: string }) {
             {level > 0 && <span>Rank {level}</span>}
           </div>
           <p>
-            {!level ? 'Hire a manager to host' : 'Your manager hosts'} one VIP every 45 min of local passenger
-            service, even offline.
+            {!level ? 'Your guest recommended a local manager. Hire once to host' : 'Your manager hosts'} one
+            VIP every 45 min if passenger service is running, even offline.
             {level === 1 && ' Rank 2 doubles future tips.'}
             {level === 2 &&
               ` Tips are doubled. Rank 3 triples them${!gate && rivals ? ' and claims your gate automatically' : ''}.`}
@@ -92,7 +109,7 @@ export function Station({ code }: { code: string }) {
               className="soft"
               disabled={s.cash < cost}
               onClick={() => {
-                if (promote(s, code)) change()
+                if (promote(s, code)) change(`${code} manager · Rank ${level + 1}`, true)
               }}
             >
               {level ? `Promote to rank ${level + 1}` : 'Hire manager'} · {money(cost)}
@@ -125,7 +142,8 @@ function Market({ code }: { code: string }) {
             ))}
           </div>
           <small>
-            {num(scores[0])} pts{!gate && !leading && ` · ${num(target)} needed to lead`} · Local standings
+            {shares[0]}% share · {num(scores[0])} pts{!gate && !leading && ` · ${num(target)} needed to lead`}{' '}
+            · Local standings
           </small>
         </summary>
         {names.map((name, i) => (
@@ -146,13 +164,16 @@ function Market({ code }: { code: string }) {
           <button
             className="btn"
             onClick={() => {
-              if (claimGate(s, code)) change()
+              if (claimGate(s, code)) change(`${code} awarded you a permanent gate`, true)
             }}
           >
             Claim extra gate
           </button>
         ) : (
-          <p>Lead both rivals to claim a permanent gate. Flights count for 1 point, VIPs for 5.</p>
+          <p>
+            The airport has one more gate. Beat both rivals to keep it for good. Flights count for 1 point,
+            VIPs for 5.
+          </p>
         ))}
     </div>
   )

@@ -1,3 +1,4 @@
+import { interval, prices } from './stations'
 import { city } from './cities'
 
 import { legMiles } from './reach'
@@ -58,6 +59,36 @@ export function parseSave(text: string): Game {
   check([s.cash, s.flights, s.pax, s.tons, s.gross, s.cost, s.jobs, s.goal, s.next].every(count))
   check([s.auto, s.unlock, s.sound, s.music, s.haptic].every((x) => typeof x === 'boolean'))
   check(Array.isArray(s.visited) && s.visited.every(airport) && new Set(s.visited).size === s.visited.length)
+  if (s.guestAt !== undefined || s.guestCount !== undefined)
+    check(
+      count(s.guestCount!) &&
+        s.guestCount! > 0 &&
+        Number.isFinite(s.guestAt) &&
+        s.guestAt! >= 0 &&
+        s.guestAt! <= s.t + 900,
+    )
+  if (s.desks !== undefined) {
+    check(s.desks && typeof s.desks === 'object' && !Array.isArray(s.desks))
+    for (const [code, d] of Object.entries(s.desks)) {
+      check(
+        s.visited.includes(code) &&
+          d &&
+          count(d.flights) &&
+          d.flights <= s.flights &&
+          count(d.vips) &&
+          count(d.bonus) &&
+          d.bonus <= s.gross &&
+          typeof d.gate === 'boolean' &&
+          count(d.level) &&
+          d.level <= prices.length,
+      )
+      check(
+        d.level
+          ? d.vips > 0 && Number.isFinite(d.next) && d.next! > s.t && d.next! <= s.t + interval
+          : d.next === undefined,
+      )
+    }
+  }
   if (s.exchangeDay !== undefined) check(count(s.exchangeDay) && s.exchangeDay <= Math.floor(s.t / 86400))
   if (s.manager !== undefined)
     check(

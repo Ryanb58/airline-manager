@@ -1,3 +1,4 @@
+import { vip, competition } from './stations'
 import { ToursPanel } from './ToursPanel'
 import { Tower, Honors } from './Tower'
 import { WorldLevels } from './WorldLevels'
@@ -230,6 +231,7 @@ function SettingsPage() {
 }
 function Briefing() {
   const { s, change, go } = useUI(),
+    guest = vip(s),
     codes = Object.keys(network(s).use),
     [a, choose] = useState(codes[0]),
     c = s.contract || offer(s, a),
@@ -241,6 +243,22 @@ function Briefing() {
         <h2>{name}</h2>
         <p>{desc} · Applied automatically</p>
       </div>
+      {guest && (
+        <Menu
+          icon={<Ticket />}
+          title={`VIP at ${guest.code}`}
+          sub={`${guest.name} · ${money(guest.reward)} here or choose another airport`}
+          click={() => go('airport', { code: guest.code })}
+        />
+      )}
+      {competition(s) && (
+        <Menu
+          icon={<Ticket />}
+          title="Airport gate race"
+          sub="Beat both local rivals to earn a permanent gate. Choose any airport."
+          click={() => go('hubs')}
+        />
+      )}
       <h3>Service contract</h3>
       <p>Run scheduled flights in either direction at one airport. No deadline, no penalties.</p>
       {!s.contract && (
@@ -501,6 +519,8 @@ function Report() {
       </div>
       <div className="ledger">
         <Line label="Revenue">{money(rev)}</Line>
+        {now.tips > before.tips && <Line label="VIP tips included">{money(now.tips - before.tips)}</Line>}
+        {now.gates > before.gates && <Line label="Gates won by managers">{now.gates - before.gates}</Line>}
         <Line label="Expenses">{money(cost)}</Line>
         <Line label="Fleet miles flown">{num(now.miles - before.miles)} mi</Line>
         {spent > 0 && (
