@@ -49,6 +49,8 @@ Open `http://localhost:8000/` (or set `PORT`). To install on a phone, deploy ove
 
 **Saves stay on your device.** Different ports, browsers, and home-screen apps may have separate saves. Export from **Settings & saves** before switching or clearing browser data, then import in the new location.
 
+To start over, choose **Airline → Settings & saves → Reset game** and confirm **Start over**. Your current airline replaces the manual backup. Use **Restore backup** in the same menu to bring it back.
+
 ## Deploy to a static host
 
 Copy the entire contents of `dist/` to the **root** of an HTTPS origin. Serve JS, WOFF2, WebP and `application/manifest+json` with normal MIME types. Keep `sw.js` and HTML revalidating. Avoid HTML rewriting, image optimizers or redirects on asset paths: the offline cache checks file integrity. Publish as one release. Close all existing windows to pick up a waiting update.

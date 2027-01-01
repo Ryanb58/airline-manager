@@ -139,6 +139,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
     canvas = useRef<HTMLCanvasElement>(null),
     swipe = useRef<number | null>(null),
     timer = useRef(0),
+    pendingProfit = useRef(0),
     rate = useRef(1)
   const [stack, stackSet] = useState<View[]>(() => {
       const away = initial.t - initialBefore.t >= 60
@@ -228,17 +229,26 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
   async function replace(next: Game) {
     try {
       await backup(game.current)
-      next.wall = Date.now()
-      game.current = next
-      rate.current = 1
-      setFocus(next.planes[0].id)
-      if (next.guide === 'welcome') stackSet([{ page: 'welcome' }])
-      else home()
-      world.current?.fit()
-      change('Airline loaded')
     } catch {
       notify('Backup failed. Kept your current airline.')
+      return
     }
+    next.wall = Date.now()
+    game.current = next
+    rate.current = 1
+    pendingProfit.current = 0
+    setProfit({ val: 0, key: 0 })
+    setBefore(snapshot(next))
+    setFocus(next.planes[0].id)
+    enable(next)
+    const opening = next.guide === 'welcome'
+    if (opening) {
+      setLayer(0)
+      setToast('')
+      stackSet([{ page: 'welcome' }])
+    } else home()
+    world.current?.fit(undefined, opening)
+    change(opening ? '' : 'Airline loaded')
   }
   useEffect(() => {
     if (location.hash === '#welcome') history.replaceState(null, '', location.pathname + location.search)
@@ -269,7 +279,6 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
     let last = performance.now(),
       lastWrite = last,
       lastPop = -3000,
-      pending = 0,
       lastUI = last
     function step() {
       if (document.hidden) return
@@ -316,10 +325,10 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
         lastWrite = now
       }
       if (balance < state.cash && dt < 5) {
-        pending += state.cash - balance
+        pendingProfit.current += state.cash - balance
         if (now - lastPop > 4300) {
-          setProfit({ val: pending, key: now })
-          pending = 0
+          setProfit({ val: pendingProfit.current, key: now })
+          pendingProfit.current = 0
           lastPop = now
         }
         if (!snap.flights) ding(state, true)

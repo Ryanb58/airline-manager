@@ -13,6 +13,7 @@ import { tours, progress } from './tours'
 import { Postcard } from './Postcard'
 import { useRef, useState } from 'react'
 import {
+  AlertTriangle,
   ArrowRight,
   ChartNoAxesCombined,
   Check,
@@ -30,10 +31,12 @@ import {
   Warehouse,
   Globe2,
   HardDrive,
+  RefreshCcw,
   RotateCcw,
   Ticket,
 } from 'lucide-react'
 import {
+  fresh,
   Game,
   models,
   tier,
@@ -108,6 +111,7 @@ function Identity() {
 function SettingsPage() {
   const { s, change, notify, replace, go } = useUI(),
     input = useRef<HTMLInputElement>(null),
+    reset = useRef<HTMLDialogElement>(null),
     [pending, ask] = useState<Game>(),
     [guide, setGuide] = useState(false),
     taps = useRef(0)
@@ -230,7 +234,49 @@ function SettingsPage() {
             else notify('No valid restore point found')
           }}
         />
+        <button className="menu reset-game" aria-haspopup="dialog" onClick={() => reset.current?.showModal()}>
+          <i className="tile">
+            <RefreshCcw />
+          </i>
+          <span className="grow">Reset game</span>
+          <ChevronRight size={18} />
+        </button>
       </div>
+      <dialog
+        ref={reset}
+        className="boarding reset-warning"
+        aria-labelledby="reset-title"
+        aria-describedby="reset-progress reset-backup"
+      >
+        <div className="stack">
+          <div className="row">
+            <AlertTriangle className="red" aria-hidden="true" />
+            <h2 id="reset-title">Reset game?</h2>
+          </div>
+          <p id="reset-progress">
+            All progress and game settings will reset. You’ll start with one plane flying from San Francisco
+            to Los Angeles.
+          </p>
+          <p id="reset-backup">
+            We’ll save <strong>{s.name}</strong> as your manual backup first. This replaces any previous
+            backup.
+          </p>
+          <div className="row">
+            <button className="soft grow" onClick={() => reset.current?.close()}>
+              Cancel
+            </button>
+            <button
+              className="btn grow"
+              onClick={() => {
+                reset.current?.close()
+                replace(fresh())
+              }}
+            >
+              Start over
+            </button>
+          </div>
+        </div>
+      </dialog>
       <section aria-labelledby="about-title">
         <h3 id="about-title">About</h3>
         <a className="menu" href="https://taylorbrazelton.com" target="_blank" rel="noopener noreferrer">
