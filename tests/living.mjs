@@ -67,6 +67,7 @@ try {
   await away(33)
   await page.locator('.mission.ready').tap()
   await btn('New route')
+  await btn('Airport list')
   await page.getByLabel('Destination').selectOption('LAS')
   await btn(/Buy & launch/)
   await btn('Watch flight')

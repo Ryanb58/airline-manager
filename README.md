@@ -20,13 +20,14 @@ Open the **Local** URL printed by Vite (usually `http://localhost:5173`). Name y
 ### Your first challenge: open a second route
 
 1. **Follow the Pipit.** Watch your first flight land at LAX. After turnaround, tap the trophy to collect your $6,000 grant.
-2. **Put the grant to work.** Tap **New route** and pick a destination. Compare projected net income at Value and Premium fares before buying the second plane. A higher ticket price can mean more empty seats.
+2. **Put the grant to work.** Tap **New route**, then a blue airport or its label. Try LAS. Tap **From** to pick a different departure airport. Compare the flight path and projected income, then choose **Review** to set fares and launch. Nothing is purchased by tapping the map.
 3. **Race to Nevada.** Tap the miles counter on the map. At 300 fleet miles, Nevada opens automatically. Check the **Control tower** to see how your new route affected profit.
 4. **Enter My airport.** Tap a traveler, a plane or the blue sign above a vacant lot. Fog Bell Café costs $4,000 after you open two routes. Putting it at SFO means it depends on actual traffic there.
 5. **Watch for a red violin case.** Fly four legs with two linked passenger routes. With SFO–LAS as the second service, book Mira from LAX to LAS via SFO. Follow her flight or let her travel while away. Open her keepsake and choose **Make a postcard** to save an image.
 
 ### Choose your next project
 
+- **[Route planner](evidence/route-planner.jpg):** Pinch to separate crowded airports or use **Airport list** to compare returns by name and dispatch groups of aircraft. From an airport, **Plan route from** starts there. Gray pins show why a flight is unavailable. **Edit on map** lets you adjust a proposal before you commit.
 - **Collector:** Open **Airline → Route patches**. Pin one to your map. The six original tours are still under **Airline → World passport → Postcard tours**. Close the LAX–LAS side of the triangle for your first one.
 - **Network builder:** At National, open **Routes → Connecting flights**. A teal ring marks passengers waiting at a hub. Build Operations to preview alternative seat priorities. Try comparing the same hub before and after adding a regional feeder.
 - **Airport builder:** Switch between Concourse, Airfield and Campus in **My airport → Build**. Recruit specialists under **Crew**. Leave assignments on network auto, or focus a specialist on one city.
@@ -67,6 +68,7 @@ npm run campus
 npm run qa
 npm run session
 node tests/workflows.mjs
+node tests/route-map.mjs
 node tests/tower.mjs
 node scripts/atlas-check.mjs
 npm run perf

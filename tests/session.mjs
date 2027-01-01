@@ -36,6 +36,7 @@ try {
   record('Fresh flight on map')
   await p.screenshot({ path: 'evidence/first-flight.png' })
   await btn('New route')
+  await btn('Airport list')
   await p.getByText(/Need .* more/).waitFor()
   await p.locator('[aria-label=Destination]').selectOption('LAS')
   assert(await p.locator('.sheet').getByText('World level 2').isDisabled())

@@ -41,6 +41,7 @@ try {
     await p.getByText(/World level 2/).waitFor()
     await btn('Close')
     await btn('New route')
+    await btn('Airport list')
     await p.locator('[aria-label=Destination]').selectOption('LAS')
     assert(await p.getByText('World level 2').isDisabled())
     await btn('Close')

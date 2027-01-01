@@ -103,6 +103,8 @@ try {
   })
   await p.locator('.first-tip.ready').click()
   await p.getByRole('button', { name: /Open a second route/ }).click()
+  await p.getByRole('button', { name: /Best return ·/ }).click()
+  await p.getByRole('button', { name: /Review/ }).click()
   await p.getByRole('button', { name: /Buy & launch/ }).click()
   await p.getByRole('button', { name: 'Watch flight' }).click()
   assert.equal(await p.locator('.first-tip').count(), 0)
