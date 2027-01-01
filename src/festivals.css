@@ -1,0 +1,247 @@
+.sheet .fe {
+  gap: 12px;
+}
+.fe-poster,
+.fe-team {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 33%;
+  position: relative;
+  align-items: center;
+  overflow: hidden;
+  background: #243363;
+  color: white;
+  border-radius: 19px;
+  text-align: left;
+  padding: 13px 12px 13px 17px;
+  min-height: 123px;
+  isolation: isolate;
+  gap: 6px;
+}
+.fe-sky {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+  inset: 0;
+}
+.fe-poster:before {
+  position: absolute;
+  content: '';
+  inset: 0;
+  background: linear-gradient(90deg, #11254cef, transparent 80%);
+  z-index: -1;
+}
+.fe-poster > svg:last-child {
+  width: 100%;
+  max-width: 115px;
+  justify-self: center;
+  transform: rotate(-9deg);
+  filter: drop-shadow(0 4px 3px #1826634d);
+}
+.fe-poster strong,
+.fe-team strong {
+  display: block;
+  font-size: clamp(22px, 6.9vw, 29px);
+  font-weight: 900;
+  letter-spacing: -0.9px;
+  line-height: 1.02;
+  margin: 5px 0 9px;
+  text-wrap: balance;
+}
+.fe-poster b,
+.fe-team b {
+  display: flex;
+  align-items: center;
+  color: #ffe69c;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.05;
+}
+.fe-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 750;
+}
+.fe-meter {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.fe-meter > div:first-child {
+  margin-bottom: 6px;
+}
+.fe-meter + .fe-meter,
+.fe-meter + small {
+  margin-top: 10px;
+}
+.fe-meter .bar {
+  height: 9px;
+}
+.fe-met .bar i {
+  background: #0ba36d;
+}
+.fe-prize,
+.fe-paint {
+  background: #fff5da;
+  border-radius: 15px;
+}
+.fe-prize {
+  padding: 10px 13px 0;
+}
+.fe-prize > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #724516;
+  font-size: 14px;
+  font-weight: 800;
+  border-bottom: 1px dashed #e5cda1;
+  padding-bottom: 8px;
+}
+.fe-paint {
+  min-height: 64px;
+  text-align: left;
+  width: 100%;
+  padding: 5px 11px;
+}
+.fe-prize .fe-paint {
+  padding: 4px 0;
+}
+.fe .fe-paint:disabled {
+  opacity: 1;
+}
+.fe-paint .art {
+  width: 28%;
+  max-width: 110px;
+}
+.sheet .fe-paint small {
+  font-size: 12px;
+  color: #795622;
+}
+.fe-boost {
+  font-size: 15px;
+  color: #087657;
+}
+.fe-offer {
+  padding: 14px;
+  border-radius: 15px;
+  background: #eff6fc;
+}
+.fe-offer button,
+.fe-offer small {
+  width: 100%;
+  margin-top: 10px;
+}
+.sheet .fe details {
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+}
+.sheet .fe summary {
+  padding: 11px 0;
+  color: var(--ink);
+  font-weight: 760;
+  min-height: 45px;
+  cursor: pointer;
+  font-size: 15px;
+}
+.fe details > .stack {
+  padding-bottom: 15px;
+}
+.fe-album,
+.fe-picker {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.fe-album button,
+.fe-picker button {
+  display: grid;
+  justify-items: center;
+  position: relative;
+  font-size: clamp(10px, 3vw, 13px);
+  border-radius: 13px;
+  align-content: start;
+  padding: 5px 2px;
+  border: 2px solid transparent;
+}
+.fe-picker button {
+  gap: 4px;
+  letter-spacing: -0.35px;
+}
+.fe-album button[aria-pressed='true'],
+.fe-picker button[aria-pressed='true'] {
+  border-color: var(--blue);
+  background: #edf6ff;
+}
+.fe-album svg {
+  width: 100%;
+}
+.fe-album b {
+  background: #163657;
+  color: white;
+  border-radius: 50px;
+  padding: 2px 6px;
+  position: absolute;
+  bottom: 1px;
+  right: 0;
+}
+.fe-faded svg {
+  opacity: 0.63;
+  filter: saturate(0.1);
+}
+.sheet .fe-picker small {
+  font-size: 11px;
+}
+.fe-team {
+  min-height: 98px;
+  grid-template-columns: minmax(0, 1fr) 39%;
+  font-size: 12px;
+  padding: 14px;
+}
+.fe-team .art {
+  width: 118%;
+  transform: rotate(9deg);
+  translate: -5% 0;
+  filter: drop-shadow(0 5px 3px #0a193d55);
+}
+.fe-team strong {
+  font-size: clamp(20px, 5.8vw, 27px);
+}
+.fe-split {
+  height: 12px;
+  border-radius: 8px;
+  background: #dceaf7;
+  overflow: hidden;
+  margin: 7px 0;
+}
+.fe-split i {
+  display: block;
+  height: 100%;
+  background: #0bbcdc;
+  box-shadow: 2px 0 white;
+  transition: width 0.3s;
+}
+.fe .track {
+  margin: 0 8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fe-glints {
+    animation: fe-twinkle 2s infinite alternate ease-in-out;
+  }
+}
+@keyframes fe-twinkle {
+  0% {
+    opacity: 0.3;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.fe-forecast {
+  display: block;
+  color: var(--blue);
+  font-size: 14px;
+  margin-top: 5px;
+}
