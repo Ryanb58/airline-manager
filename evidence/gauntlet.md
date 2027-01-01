@@ -8,38 +8,38 @@ SFO–LAX first landing: **29s**, $2.585K before the grant. The visits below sch
 
 | Policy | First spend | Plane 2 | Airport upgrade | New: HQ build | Last fleet growth | Max spend gap | Idle returns |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Casual | 53s | 53s | 1.00d → 145s | 145s | 72.00d → 68.42d | 14.0h | 0 |
-| Optimizer | 53s | 53s | 30.0m → 145s | 145s | 53.08d → 46.54d | 3.92d → 10.33d | 125 → 146 |
-| Regional | 53s | 53s | 30.0m → 145s | 145s | 43.00d → 38.42d | 4.58d → 11.00d | 91 → 79 |
+| Casual | 53s | 53s | 1.00d → 145s | 145s | 72.00d → 66.42d | 14.0h → 1.00d | 0 |
+| Optimizer | 53s | 53s | 30.0m → 145s | 145s | 53.08d → 45.00d | 3.92d → 3.71d | 125 → 143 |
+| Regional | 53s | 53s | 30.0m → 145s | 145s | 43.00d → 41.17d | 4.58d → 8.00d | 91 → 77 |
 | Long-haul | 53s | 53s | 30.0m → 145s | 145s | 65.00d → 63.67d | 8.0h | 0 |
-| Cargo | 53s | 53s | 30.0m → 145s | 145s | 40.00d → 36.17d | 30.33d → 33.58d | 105 → 118 |
-| Developer | 53s | 53s | 7.0m → 145s | 145s | 56.42d → 53.00d | 8.0h → 12.0h | 0 |
-| Explorer | 53s | 53s | 30.0m | 30.0m | 53.42d → 52.42d | 8.0h → 12.0h | 0 |
-| Balanced | 53s | 53s | 30.0m → 145s | 145s | 55.67d → 50.00d | 8.0h → 12.0h | 0 |
+| Cargo | 53s | 53s | 30.0m → 145s | 145s | 40.00d → 37.00d | 30.33d → 14.50d | 105 → 92 |
+| Developer | 53s | 53s | 7.0m → 145s | 145s | 56.42d → 53.42d | 8.0h | 0 |
+| Explorer | 53s | 53s | 30.0m | 30.0m | 53.42d → 52.00d | 8.0h → 12.0h | 0 |
+| Balanced | 53s | 53s | 30.0m → 145s | 145s | 55.67d → 50.42d | 8.0h → 12.0h | 0 |
 
 Airport upgrade = any hub expansion or HQ construction. Spending gaps include time to first and since last net purchase, not free decisions. Idle = return at 30m or later with no chosen action. These are cadence-sensitive, not mandatory waits.
 
 | Day 90 | Fleet | Cities | Net/min, days 30–90 | Change | Cash | Net invested |
 | --- | --- | --- | --- | --- | --- | --- |
-| Casual | 300 | 140 → 138 | $51.39M → $72.97M | +42.0% | $1.28T → $2.726T | $3.661T → $4.137T |
-| Optimizer | 300 | 154 → 151 | $58.67M → $111.7M | +90.4% | $12.57B → $3.056T | $5.933T → $7.861T |
-| Regional | 300 | 72 → 83 | $7.434M → $13.44M | +80.8% | $55.78B → $229.1B | $757.9B → $1.199T |
-| Long-haul | 300 | 140 | $55.85M → $85.03M | +52.2% | $283.1B → $1.928T | $5.204T → $6.269T |
-| Cargo | 300 | 125 → 99 | $33.87M → $70.78M | +109.0% | $2.004T → $5.606T | $1.554T → $1.673T |
-| Developer | 300 | 141 → 140 | $53.31M → $87.53M | +64.2% | $630.1B → $2.401T | $4.545T → $5.934T |
-| Explorer | 300 | 210 → 209 | $27.94M → $48.51M | +73.6% | $414.8B → $1.456T | $2.395T → $3.246T |
-| Balanced | 300 | 141 | $61.03M → $106.4M | +74.3% | $440.9B → $3.423T | $5.532T → $6.763T |
+| Casual | 300 | 140 → 111 | $51.39M → $73.11M | +42.3% | $1.28T → $937.6B | $3.661T → $5.928T |
+| Optimizer | 300 | 154 → 130 | $58.67M → $108.1M | +84.3% | $12.57B → $968.9B | $5.933T → $9.637T |
+| Regional | 300 | 72 → 83 | $7.434M → $13.43M | +80.7% | $55.78B → $144.5B | $757.9B → $1.297T |
+| Long-haul | 300 | 140 → 130 | $55.85M → $79.64M | +42.6% | $283.1B → $574.4B | $5.204T → $7.153T |
+| Cargo | 300 | 125 → 113 | $33.87M → $70.46M | +108.0% | $2.004T → $1.435T | $1.554T → $5.809T |
+| Developer | 300 | 141 → 113 | $53.31M → $91.27M | +71.2% | $630.1B → $744.7B | $4.545T → $8.01T |
+| Explorer | 300 | 210 → 209 | $27.94M → $47.38M | +69.6% | $414.8B → $413.5B | $2.395T → $4.195T |
+| Balanced | 300 | 141 → 115 | $61.03M → $100.6M | +64.8% | $440.9B → $1.357T | $5.532T → $8.329T |
 
 | After 90d | Fleet, catalog order | Museum types | Freight (t) | Crew | Stories | Postcards | Event wins | Takeovers | Transfer pax | Port sales |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Casual | 1 / 0 / 0 / 0 / 0 / 0 / 125 / 174 | 6 | 117.8M | 10 | 0 | 0 | 391 | 3 | 238.9M | $27.8B |
-| Optimizer | 1 / 0 / 0 / 0 / 0 / 0 / 0 / 299 | 5 | 193.2M | 10 | 0 | 0 | 347 | 2 | 448.2M | $39.57B |
-| Regional | 1 / 0 / 299 / 0 / 0 / 0 / 0 / 0 | 3 | 241.6M | 10 | 0 | 0 | 356 | 4 | 978.2M | $65.52B |
-| Long-haul | 1 / 0 / 0 / 0 / 0 / 0 / 45 / 254 | 6 | 110.8M | 10 | 0 | 0 | 366 | 3 | 236M | $23.48B |
-| Cargo | 1 / 0 / 0 / 0 / 299 / 0 / 0 / 0 | 4 | 1.596B | 10 | 0 | 0 | 115 | 2 | 722.7K | $9.804B |
-| Developer | 1 / 0 / 0 / 0 / 0 / 0 / 109 / 190 | 6 | 142.8M | 10 | 0 | 0 | 353 | 2 | 460M | $33.82B |
-| Explorer | 14 / 16 / 6 / 69 / 0 / 112 / 60 / 23 | 7 | 131.8M | 10 | 30 | 6 | 416 | 4 | 426.7M | $29.3B |
-| Balanced | 1 / 0 / 0 / 0 / 0 / 0 / 0 / 299 | 6 | 142.7M | 10 | 0 | 0 | 366 | 2 | 425.6M | $38.88B |
+| Casual | 1 / 0 / 0 / 0 / 0 / 0 / 138 / 161 | 6 | 127.5M | 10 | 0 | 0 | 385 | 3 | 281M | $31.18B |
+| Optimizer | 1 / 0 / 0 / 0 / 0 / 0 / 0 / 299 | 5 | 194.9M | 10 | 0 | 0 | 346 | 2 | 471.8M | $43.59B |
+| Regional | 1 / 0 / 299 / 0 / 0 / 0 / 0 / 0 | 3 | 240.3M | 10 | 0 | 0 | 355 | 4 | 988M | $65.57B |
+| Long-haul | 1 / 0 / 0 / 0 / 0 / 0 / 85 / 214 | 6 | 115.7M | 10 | 0 | 0 | 363 | 3 | 245.1M | $23.77B |
+| Cargo | 1 / 0 / 0 / 0 / 299 / 0 / 0 / 0 | 4 | 1.618B | 10 | 0 | 0 | 116 | 2 | 722.7K | $9.923B |
+| Developer | 1 / 0 / 0 / 0 / 0 / 0 / 56 / 243 | 6 | 139.1M | 10 | 0 | 0 | 344 | 2 | 441.9M | $36.71B |
+| Explorer | 14 / 16 / 6 / 69 / 0 / 115 / 59 / 21 | 7 | 131.5M | 10 | 30 | 6 | 413 | 4 | 429.6M | $30.93B |
+| Balanced | 1 / 0 / 0 / 0 / 0 / 0 / 33 / 266 | 6 | 145.9M | 10 | 0 | 0 | 361 | 2 | 427M | $38.97B |
 
 ## Matched budgets · 24 hours
 
@@ -92,8 +92,8 @@ Tuning: the first transfer model shifted bookings enough that the first internat
 | Airport hotel | 2 | $1M | $4.469M | 5.4h |
 | Airport hotel | 3 | $8M | $5.745M | 1.39d |
 | Sky deck | 1 | $2M | $8.363M | 5.7h |
-| Sky deck | 2 | $16M | $646.1K | 24.76d |
-| Sky deck | 3 | $72M | $849.3K | 84.78d |
+| Sky deck | 2 | $16M | $2.239M | 7.15d |
+| Sky deck | 3 | $72M | $4.461M | 16.14d |
 | Baggage belts | 1 | $32K | $14.32M | 193s |
 | Baggage belts | 2 | $240K | $19.29M | 17.9m |
 | Baggage belts | 3 | $2M | $10.87M | 4.4h |
@@ -105,10 +105,10 @@ Tuning: the first transfer model shifted bookings enough that the first internat
 | Intl. terminal | 3 | $360M | $41.16M | 8.75d |
 | Cargo depot | 1 | $90M | $48.99M | 1.84d |
 | Cargo depot | 2 | $550M | $56.13M | 9.80d |
-| Cargo depot | 3 | $2.9B | $41.8M | 69.38d |
-| Air museum | 1 | $1B | $2.32M | 431.03d |
-| Air museum | 2 | $12B | $2.32M | 5172.32d |
-| Air museum | 3 | $85B | $2.32M | 36637.30d |
+| Cargo depot | 3 | $1.2B | $41.8M | 28.71d |
+| Air museum | 1 | $1B | $10.4M | 96.16d |
+| Air museum | 2 | $12B | $10.42M | 1152.13d |
+| Air museum | 3 | $85B | $10.42M | 8156.83d |
 
 ## Offline control
 
@@ -134,9 +134,9 @@ Post-visit. Level = unlocked geographic band; cities = ever connected. Hubs = to
 | 30m | National | 2 | 9 | 3 | 1 | 2 | 5 | $9.507K → $9.796K | $278.3K → $279.6K |
 | 2h | National | 2 | 12 | 3 | 1 | 2 | 5 | $9.448K → $11.66K | $1.129M → $1.329M |
 | 1d | International | 8 | 17 | 9 | 2 | 2 | 13 | $64.72K → $73.62K | $62.86M → $74.82M |
-| 7d | Transoceanic | 55 → 53 | 24 | 39 → 30 | 17 → 12 | 12 | 61 | $1.808M → $2.293M | $11.62B → $13.95B |
-| 30d | Global | 150 | 27 | 67 → 71 | 51 → 15 | 37 | 245 | $14.06M → $15.61M | $249.6B → $267.3B |
-| 90d | Pioneer | 300 | 27 | 140 → 138 | 137 → 63 | 38 | 725 | $51.39M → $72.97M | $1.28T → $2.726T |
+| 7d | Transoceanic | 55 → 53 | 24 | 39 → 30 | 17 → 12 | 12 | 61 | $1.808M → $2.294M | $11.62B → $13.96B |
+| 30d | Global | 150 | 27 | 67 → 71 | 51 → 15 | 37 | 245 | $14.06M → $15.28M | $249.6B → $160.3B |
+| 90d | Pioneer | 300 | 27 | 140 → 111 | 137 → 64 | 38 | 725 | $51.39M → $73.11M | $1.28T → $937.6B |
 
 ### Optimizer
 
@@ -146,9 +146,9 @@ Post-visit. Level = unlocked geographic band; cities = ever connected. Hubs = to
 | 30m | National | 5 | 10 | 5 | 2 | 1 | 13 | $18.15K → $20.02K | $431.4K → $378.8K |
 | 2h | National | 10 → 9 | 13 | 9 → 8 | 2 | 1 | 25 | $79.96K → $76.91K | $6.259M → $6.194M |
 | 1d | Continental | 44 → 48 | 20 | 30 | 13 → 7 | 6 | 61 | $1.724M → $1.848M | $1.7B → $1.654B |
-| 7d | Transoceanic | 85 | 26 | 96 → 82 | 33 → 15 | 35 | 349 | $8.031M → $8.993M | $14.62B → $33.26B |
-| 30d | Global | 150 | 27 | 113 → 90 | 496 → 417 | 37 | 1453 → 1450 | $22.76M → $33.93M | $3.119B → $1.496B |
-| 90d | Pioneer | 300 | 27 | 154 → 151 | 770 → 755 | 38 | 2825 → 3174 | $58.67M → $111.7M | $12.57B → $3.056T |
+| 7d | Transoceanic | 85 | 26 | 96 → 82 | 33 → 15 | 35 | 349 | $8.031M → $9.002M | $14.62B → $35.04B |
+| 30d | Global | 150 | 27 | 113 → 92 | 496 → 391 | 37 | 1453 | $22.76M → $33.83M | $3.119B → $10.37B |
+| 90d | Pioneer | 300 | 27 | 154 → 130 | 770 → 650 | 38 | 2825 → 3106 | $58.67M → $108.1M | $12.57B → $968.9B |
 
 ### Regional
 
@@ -158,9 +158,9 @@ Post-visit. Level = unlocked geographic band; cities = ever connected. Hubs = to
 | 30m | National | 5 | 10 | 5 | 2 | 2 | 13 | $18.15K → $19.23K | $431.4K → $452.5K |
 | 2h | National | 5 | 13 | 5 | 2 | 2 | 13 | $36.79K → $42.13K | $3.743M → $4.244M |
 | 1d | Continental → International | 12 → 8 | 17 | 11 → 6 | 4 → 2 | 6 | 33 | $86.17K → $75.27K | $105.7M → $101.2M |
-| 7d | Transoceanic | 74 | 24 | 59 → 56 | 35 → 15 | 21 | 153 | $957.4K → $1.146M | $5.208B → $7.426B |
-| 30d | Pioneer | 176 → 223 | 27 | 71 | 191 → 82 | 35 | 613 | $3.443M → $6.185M | $994.7M → $23.49B |
-| 90d | Pioneer | 300 | 27 | 72 → 83 | 360 → 415 | 37 | 1143 → 1325 | $7.434M → $13.44M | $55.78B → $229.1B |
+| 7d | Transoceanic | 74 | 24 | 59 → 56 | 35 → 15 | 21 | 153 | $957.4K → $1.15M | $5.208B → $7.462B |
+| 30d | Pioneer | 176 → 227 | 27 | 71 | 191 → 81 | 35 | 613 | $3.443M → $6.237M | $994.7M → $8.165B |
+| 90d | Pioneer | 300 | 27 | 72 → 83 | 360 → 415 | 37 | 1143 → 1359 | $7.434M → $13.43M | $55.78B → $144.5B |
 
 ### Long-haul
 
@@ -170,9 +170,9 @@ Post-visit. Level = unlocked geographic band; cities = ever connected. Hubs = to
 | 30m | National | 5 | 10 | 6 | 2 | 2 | 13 | $17.47K → $18.45K | $414.4K → $432.9K |
 | 2h | National | 5 | 13 | 6 | 2 | 2 | 13 | $35.45K → $39.92K | $3.605M → $4.025M |
 | 1d | International | 17 → 18 | 18 → 17 | 17 | 7 → 2 | 5 | 33 | $196K → $143.3K | $175.8M → $102.4M |
-| 7d | Transoceanic | 85 | 25 | 64 → 63 | 42 → 15 | 31 | 153 | $4.252M → $4.144M | $10.18B → $9.836B |
-| 30d | Global | 150 | 27 | 100 → 91 | 107 → 69 | 37 | 613 | $17.94M → $23.44M | $208.6B → $276.6B |
-| 90d | Pioneer | 300 | 27 | 140 | 457 → 385 | 38 | 1813 | $55.85M → $85.03M | $283.1B → $1.928T |
+| 7d | Transoceanic | 85 | 25 | 64 → 63 | 42 → 15 | 31 | 153 | $4.252M → $4.15M | $10.18B → $11.59B |
+| 30d | Global | 150 | 27 | 100 → 90 | 107 → 66 | 37 | 613 | $17.94M → $23.4M | $208.6B → $93.35B |
+| 90d | Pioneer | 300 | 27 | 140 → 130 | 457 → 398 | 38 | 1813 | $55.85M → $79.64M | $283.1B → $574.4B |
 
 ### Cargo
 
@@ -182,9 +182,9 @@ Post-visit. Level = unlocked geographic band; cities = ever connected. Hubs = to
 | 30m | National | 5 | 10 | 5 | 2 | 2 | 13 | $18.15K → $19.23K | $431.4K → $452.5K |
 | 2h | National | 5 | 13 | 5 | 2 | 2 | 13 | $36.79K → $42.13K | $3.743M → $4.244M |
 | 1d | Continental | 20 → 14 | 18 | 15 → 12 | 6 → 2 | 6 | 33 | $360K → $209.8K | $255.3M → $5.833M |
-| 7d | Transoceanic | 85 | 25 | 64 → 47 | 45 → 15 | 35 | 153 | $6.806M → $8.026M | $13.47B → $33.38B |
-| 30d | Global | 150 | 27 | 90 → 59 | 292 → 244 | 37 | 613 | $16.27M → $31.8M | $7.672B → $246.2B |
-| 90d | Pioneer | 300 | 27 | 125 → 99 | 625 → 495 | 37 | 1222 → 1157 | $33.87M → $70.78M | $2.004T → $5.606T |
+| 7d | Transoceanic | 85 | 25 | 64 → 47 | 45 → 15 | 35 | 153 | $6.806M → $8.029M | $13.47B → $35.11B |
+| 30d | Global | 150 | 27 | 90 → 61 | 292 → 236 | 37 | 613 | $16.27M → $31.4M | $7.672B → $149.5B |
+| 90d | Pioneer | 300 | 27 | 125 → 113 | 625 → 565 | 37 | 1222 → 1266 | $33.87M → $70.46M | $2.004T → $1.435T |
 
 ### Developer
 
@@ -194,9 +194,9 @@ Post-visit. Level = unlocked geographic band; cities = ever connected. Hubs = to
 | 30m | National | 3 → 2 | 9 | 4 → 3 | 3 → 1 | 4 | 11 → 12 | $9.507K → $9.993K | $16.27K → $8.54K |
 | 2h | National | 3 → 2 | 12 | 4 → 3 | 3 → 1 | 4 | 11 → 12 | $26.84K → $13.39K | $2.432M → $1.214M |
 | 1d | International | 12 | 18 | 12 | 6 → 2 | 9 | 31 → 32 | $280.2K → $197.9K | $308.9M → $98.2M |
-| 7d | Transoceanic | 76 → 85 | 25 | 52 → 49 | 62 → 15 | 34 | 151 → 152 | $3.061M → $4.081M | $12.6B → $9.023B |
-| 30d | Global | 150 | 27 | 80 → 76 | 321 → 254 | 35 | 611 → 612 | $15.17M → $20.99M | $20.08B → $8.935B |
-| 90d | Pioneer | 300 | 27 | 141 → 140 | 705 → 700 | 38 | 1811 → 1812 | $53.31M → $87.53M | $630.1B → $2.401T |
+| 7d | Transoceanic | 76 → 85 | 25 | 52 → 53 | 62 → 15 | 34 | 151 → 152 | $3.061M → $4.019M | $12.6B → $10.41B |
+| 30d | Global | 150 | 27 | 80 → 78 | 321 → 221 | 36 | 611 → 612 | $15.17M → $23.83M | $20.08B → $5.368B |
+| 90d | Pioneer | 300 | 27 | 141 → 113 | 705 → 565 | 38 | 1811 → 1812 | $53.31M → $91.27M | $630.1B → $744.7B |
 
 ### Explorer
 
@@ -206,9 +206,9 @@ Post-visit. Level = unlocked geographic band; cities = ever connected. Hubs = to
 | 30m | National | 5 → 4 | 10 | 5 → 4 | 2 → 1 | 1 | 13 | $14.07K → $15.24K | $97.43K → $290.1K |
 | 2h | National | 5 → 4 | 13 | 5 → 4 | 2 → 1 | 1 | 13 | $48.32K → $35.32K | $4.447M → $3.469M |
 | 1d | Continental → International | 13 → 12 | 18 | 13 → 11 | 6 → 2 | 1 | 33 | $219.7K → $218K | $235.2M → $263.4M |
-| 7d | Transoceanic | 78 → 59 | 24 | 75 → 56 | 36 → 15 | 14 | 153 | $2.267M → $1.752M | $9.464B → $8.662B |
-| 30d | Global | 150 | 27 | 146 | 219 → 126 | 36 | 613 | $9.744M → $12.99M | $6.507B → $3.457B |
-| 90d | Pioneer | 300 | 27 | 210 → 209 | 1025 → 878 | 38 | 1813 | $27.94M → $48.51M | $414.8B → $1.456T |
+| 7d | Transoceanic | 78 → 59 | 24 | 75 → 56 | 36 → 15 | 14 | 153 | $2.267M → $1.757M | $9.464B → $8.711B |
+| 30d | Global | 150 | 27 | 146 | 219 → 126 | 36 | 613 | $9.744M → $13.07M | $6.507B → $710.5M |
+| 90d | Pioneer | 300 | 27 | 210 → 209 | 1025 → 866 | 38 | 1813 | $27.94M → $47.38M | $414.8B → $413.5B |
 
 ### Balanced
 
@@ -218,9 +218,9 @@ Post-visit. Level = unlocked geographic band; cities = ever connected. Hubs = to
 | 30m | National | 5 | 10 | 5 | 2 | 2 | 13 | $18.15K → $19.23K | $431.4K → $452.5K |
 | 2h | National | 5 | 13 | 5 | 2 | 2 | 13 | $36.79K → $42.13K | $3.743M → $4.244M |
 | 1d | Continental | 20 → 16 | 18 | 17 → 13 | 6 → 2 | 6 | 33 | $360K → $209.8K | $379.4M → $65.83M |
-| 7d | Transoceanic | 85 | 26 → 25 | 59 → 61 | 34 → 15 | 25 | 153 | $4.966M → $5.616M | $2.799B → $23.9B |
-| 30d | Global | 150 | 27 | 86 → 79 | 105 → 55 | 37 | 613 | $18.95M → $27.42M | $234.6B → $433.3B |
-| 90d | Pioneer | 300 | 27 | 141 | 428 → 284 | 38 | 1813 | $61.03M → $106.4M | $440.9B → $3.423T |
+| 7d | Transoceanic | 85 | 26 → 25 | 59 → 61 | 34 → 15 | 25 | 153 | $4.966M → $5.62M | $2.799B → $23.93B |
+| 30d | Global | 150 | 27 | 86 → 77 | 105 → 57 | 37 | 613 | $18.95M → $27.5M | $234.6B → $128.2B |
+| 90d | Pioneer | 300 | 27 | 141 → 115 | 428 → 321 | 38 | 1813 | $61.03M → $100.6M | $440.9B → $1.357T |
 
 ## Reproduce
 
@@ -229,5 +229,5 @@ Post-visit. Level = unlocked geographic band; cities = ever connected. Hubs = to
 - Eight independent `fresh()` saves, seed 20261231 per policy for economic decisions. No unlock override outside the labs. Intro decisions at 35, 53, 92, 145, 225, 310, 420, 545 seconds (casual stops after five); then a 30m visit except casual. Casual returns at daily hour 0/10 with 4 decisions; optimizer 0/1/2/4/7/10/13/16 with 6; others 0/4/10/16 with 5. Day zero’s first visit replaces hour zero. Batch = one action, swap = two, no extra visits at checkpoints.
 - All claim, use smart pricing from National, keep the starter, and may sign contracts, fit kits and invest in hubs. New opportunities compete for those same actions: development, crew and eventually partner acquisitions. Developer weights SFO and prioritizes construction on 60% of discretionary rolls vs 10% optimizer and 22% others. Optimizer compares sampled menus across affordable types, discounting rate by price^0.15 with spare slots; not a global solver.
 - Regional buys only the first three types on ≤1,600 km routes. Cargo buys only freighters from Continental. Long-haul weights rates by route length, doubled from 6,000 km. Explorer favors new cities, attempts the six circuits, books stories and avoids substitutions and batches. Balanced favors the strongest affordable passenger type with occasional development and retrofits.
-- Only the new 90-day replays suppress optional chart sampling; the settlement engine still splits at markets and feature unlocks. The labs and offline control run with the chart sampler enabled.
+- From Global, a development visit can commission a qualifying air parade if its price is at most 60% of cash and the player has over $50B. Only the new 90-day replays suppress optional chart sampling; the settlement engine still splits at markets and feature unlocks. The labs and offline control run with the chart sampler enabled.
 - These are heuristic paths, not optimal networks or tests of retention. A changed purchase can alter all later choices. A high bank balance may reflect finite fleet slots, missed opportunities, or lack of a suitable sink. The simulation does not estimate time spent navigating or account for every optional activity.

@@ -8,6 +8,9 @@
     "build": "tsc --noEmit && vite build && node scripts/sw.mjs",
     "start": "node scripts/server.mjs",
     "sim": "tsx scripts/sim.ts",
+    "gauntlet": "tsx scripts/gauntlet.ts",
+    "living": "node tests/living.mjs",
+    "campus": "node --import tsx tests/campus.mjs",
     "qa": "node tests/qa.mjs",
     "session": "node tests/session.mjs",
     "perf": "node tests/performance.mjs"

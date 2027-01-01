@@ -47,6 +47,7 @@ assert(
 const port = baseline ? undefined : await import('../src/port')
 const links = baseline ? undefined : await import('../src/links')
 const world = baseline ? undefined : await import('../src/festivals')
+const parade = baseline ? undefined : await import('../src/parade')
 const stories = baseline ? undefined : await import('../src/stories')
 const day = 86400
 const checkpoints = {
@@ -249,6 +250,10 @@ function replay(name: Policy) {
     }
     function develop() {
       if (!port) return
+      if (parade && tier(s) >= 6 && s.cash > 50e9) {
+        for (const [i, w] of parade.works.entries())
+          if (w.price <= s.cash * 0.6 && parade.commission(s, i)) return 'parade'
+      }
       if ((regional || cargo) && port.specialize(s, regional ? 2 : 1)) return 'research'
       const order = cargo ? ['cargo', ...keys] : keys
       for (const key of [...order].sort((a, b) => port.level(s, a) - port.level(s, b))) {
@@ -760,6 +765,6 @@ line(`
 - Eight independent \`fresh()\` saves, seed 20261231 per policy for economic decisions. No unlock override outside the labs. Intro decisions at 35, 53, 92, 145, 225, 310, 420, 545 seconds (casual stops after five); then a 30m visit except casual. Casual returns at daily hour 0/10 with 4 decisions; optimizer 0/1/2/4/7/10/13/16 with 6; others 0/4/10/16 with 5. Day zero’s first visit replaces hour zero. Batch = one action, swap = two, no extra visits at checkpoints.
 - All claim, use smart pricing from National, keep the starter, and may sign contracts, fit kits and invest in hubs. New opportunities compete for those same actions: development, crew and eventually partner acquisitions. Developer weights SFO and prioritizes construction on 60% of discretionary rolls vs 10% optimizer and 22% others. Optimizer compares sampled menus across affordable types, discounting rate by price^0.15 with spare slots; not a global solver.
 - Regional buys only the first three types on ≤1,600 km routes. Cargo buys only freighters from Continental. Long-haul weights rates by route length, doubled from 6,000 km. Explorer favors new cities, attempts the six circuits, books stories and avoids substitutions and batches. Balanced favors the strongest affordable passenger type with occasional development and retrofits.
-- Only the new 90-day replays suppress optional chart sampling; the settlement engine still splits at markets and feature unlocks. The labs and offline control run with the chart sampler enabled.
+- From Global, a development visit can commission a qualifying air parade if its price is at most 60% of cash and the player has over $50B. Only the new 90-day replays suppress optional chart sampling; the settlement engine still splits at markets and feature unlocks. The labs and offline control run with the chart sampler enabled.
 - These are heuristic paths, not optimal networks or tests of retention. A changed purchase can alter all later choices. A high bank balance may reflect finite fleet slots, missed opportunities, or lack of a suitable sink. The simulation does not estimate time spent navigating or account for every optional activity.`)
 writeFileSync(new URL('../evidence/gauntlet.md', import.meta.url), report.join('\n') + '\n')
