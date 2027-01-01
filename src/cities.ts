@@ -3,6 +3,18 @@ export type City = {
   lat: number; lon: number; size: number; biz: number; tour: number; cargo: number
 }
 
+// Airport location, not the metro area served (e.g. Dulles is in Virginia).
+// Puerto Rico (SJU) is a territory and does not count toward state goals.
+export const usState: Partial<Record<string, string>> = {
+  SFO: 'CA', LAX: 'CA', SAN: 'CA', SMF: 'CA', SJC: 'CA', FAT: 'CA', PSP: 'CA', SNA: 'CA',
+  BUR: 'CA', OAK: 'CA', SBA: 'CA', MRY: 'CA', BFL: 'CA', ACV: 'CA', SBP: 'CA', STS: 'CA', RDD: 'CA',
+  LAS: 'NV', RNO: 'NV', PDX: 'OR', EUG: 'OR', MFR: 'OR', SEA: 'WA', GEG: 'WA',
+  PHX: 'AZ', TUS: 'AZ', SLC: 'UT', BOI: 'ID', DEN: 'CO', ABQ: 'NM', BZN: 'MT', JAC: 'WY',
+  ELP: 'TX', DFW: 'TX', IAH: 'TX', AUS: 'TX', MSY: 'LA', MCI: 'MO', MSP: 'MN', ORD: 'IL',
+  DTW: 'MI', MEM: 'TN', BNA: 'TN', ATL: 'GA', MCO: 'FL', MIA: 'FL', CLT: 'NC', IAD: 'VA',
+  PHL: 'PA', JFK: 'NY', BOS: 'MA', ANC: 'AK', JNU: 'AK', HNL: 'HI', OGG: 'HI',
+}
+
 // Airport coordinates rounded from OurAirports (public domain). Market ratings are fictional.
 export const cities: City[] = [
   // North America

@@ -1,22 +1,32 @@
 import { useEffect } from 'react'
-import { ArrowRight, Bell, Check, Coffee, Newspaper, PlaneTakeoff, Target, UsersRound } from 'lucide-react'
-import { catalog, claim, goal, price, stats, type Game } from './engine'
+import {
+  ArrowRight,
+  Bell,
+  Check,
+  Coffee,
+  Newspaper,
+  PlaneTakeoff,
+  Target,
+  Trophy,
+  UsersRound,
+} from 'lucide-react'
+import { catalog, claim, claimStates, goal, milestones, price, stateGoal, stats, type Game } from './engine'
 import { canHireGround, teams } from './ground'
 import { projects, site } from './port'
 import { vip } from './stations'
-import { money, short, time, useUI } from './ui'
+import { Bar, Menu, money, short, time, useUI } from './ui'
 import './objective.css'
 
 // The airport and map share the same recommendation. Coaching is derived
 // from the save, so a player can take a shortcut or return after time away.
-function useObjective(hub: string, showCrew?: () => void, showDetails = false) {
+function useObjective(hub: string, showCrew?: () => void, showDetails = false, crewOpen = false) {
   const { s, go, change } = useUI()
   const g = goal(s)
   const reward = money(g.reward)
   let Icon = Target
-  let label = 'Next goal'
+  let label = `Next goal · ${short(g.current)}/${short(g.target)}`
   let title = g.title
-  let detail = `${short(g.current)} of ${short(g.target)} · ${reward} reward`
+  let detail = `${reward} reward`
   let action = 'View'
   let open = () => go('goal')
   let advice = 'Your scheduled flights count automatically. Check your progress and see what unlocks next.'
@@ -24,20 +34,19 @@ function useObjective(hub: string, showCrew?: () => void, showDetails = false) {
 
   if (g.ready) {
     Icon = Check
-    label = 'Milestone complete'
+    label = 'Reward ready'
     title = `Claim ${reward}`
-    detail = s.goal === 0 ? 'First flight complete' : s.goal === 1 ? 'Two routes open' : g.title
+    detail = s.goal === 0 ? 'Ground crew unlocked' : s.goal === 1 ? 'Terminal shops unlocked' : g.title
     if (s.goal === 0 && s.flights === 1) {
       const flight = s.planes.find((p) => p.flights === 1)
       if (flight) detail += ` · ${money(flight.earned)} earned`
     }
-    action = 'Collect'
     advice =
       s.goal === 0
         ? 'Your plane is already flying again. Collect the grant to help pay for a second plane.'
         : s.goal === 1
           ? 'Both routes run automatically. Collect your reward to invest in faster stops or airport shops.'
-          : 'Your reward is ready. Collect it to see your next milestone.'
+          : 'Claim your reward to add it to your airline balance.'
     next = title
     open = () => {
       if (claim(s)) change(`${reward} collected`, true)
@@ -88,9 +97,9 @@ function useObjective(hub: string, showCrew?: () => void, showDetails = false) {
         : 'Review the suggested destination first. Check how much cash you’ll have left, then buy and launch when you’re ready.'
     next = 'Plan second route'
     open = () => go('plan', { code: hub, id: idle?.id })
-  } else if (s.goal === 2 && canHireGround(s, 0)) {
+  } else if (s.goal === 2 && canHireGround(s, 0) && !crewOpen) {
     Icon = UsersRound
-    label = `Passengers · ${g.current} of ${g.target}`
+    label = `${g.title} · ${g.current}/${g.target}`
     title = `Hire arrivals · ${money(teams[0].price)}`
     detail = 'Cut ground time and crew costs by 6%'
     action = 'Crew'
@@ -98,11 +107,11 @@ function useObjective(hub: string, showCrew?: () => void, showDetails = false) {
       'Hire Sofia in Ground crew. She starts unloading as soon as planes arrive, even while you’re away.'
     next = 'View Ground crew'
     open = showCrew ?? (() => go('apron', { hub, teams: true }))
-  } else if (s.goal === 2) {
+  } else if (s.goal === 2 && !crewOpen) {
     const cafe = site(s, projects[0], hub)
     if (!cafe.l && !cafe.expand && !cafe.locked && s.cash >= cafe.next) {
       Icon = Coffee
-      label = `Passengers · ${g.current} of ${g.target}`
+      label = `${g.title} · ${g.current}/${g.target}`
       title = `Open ${hub} café · ${money(cafe.next)}`
       detail = 'Earn extra income from travelers'
       action = 'Build'
@@ -123,32 +132,50 @@ function useObjective(hub: string, showCrew?: () => void, showDetails = false) {
     open = () => go('hubs')
   }
 
-  return { Icon, label, title, detail, action, open, advice, next, ready: g.ready }
+  const upcoming = g.ready
+    ? milestones(s)
+        .slice(s.goal + 1)
+        .find((item) => !item.ready)
+    : undefined
+  return { Icon, label, title, detail, action, open, advice, next, ready: g.ready, upcoming }
 }
 
 export function Objective({
   compact = false,
   hub = 'SFO',
   showCrew,
+  crewOpen,
 }: {
   compact?: boolean
   hub?: string
   showCrew?: () => void
+  crewOpen?: boolean
 }) {
-  const { Icon, label, title, detail, action, open, ready } = useObjective(hub, showCrew, !compact)
+  const { Icon, label, title, detail, action, open, ready, upcoming } = useObjective(
+    hub,
+    showCrew,
+    !compact,
+    crewOpen,
+  )
   return (
     <button className={`objective${compact ? ' compact' : ''}${ready ? ' complete' : ''}`} onClick={open}>
       <span className="objective-copy">
         <small>
           <Icon size={14} />
-          {label}
+          {upcoming ? `Next goal · ${short(upcoming.current)}/${short(upcoming.target)}` : label}
         </small>
-        <strong>{title}</strong>
-        {!compact && <span>{detail}</span>}
+        <strong>{ready ? (upcoming?.title ?? detail) : title}</strong>
+        {!compact && (!ready || upcoming) && <span>{ready ? `Reward ready · ${detail}` : detail}</span>}
       </span>
       <span className="objective-action">
-        {!compact && action}
-        <ArrowRight size={16} />
+        {ready ? (
+          title
+        ) : (
+          <>
+            {!compact && action}
+            <ArrowRight size={16} />
+          </>
+        )}
       </span>
     </button>
   )
@@ -157,32 +184,75 @@ export function Objective({
 // Only flag the opening lesson and collectible rewards. Ordinary flight ticks,
 // optional jobs and changing recommendations should never re-light the bell.
 function noticeKey(s: Game) {
-  if (s.contract && s.contract.done >= s.contract.target) return `contract:${s.jobs}`
   if (goal(s).ready) return `reward:${s.goal}`
+  if (stateGoal(s).ready) return `states:${s.stateAwards ?? 0}`
+  if (s.contract && s.contract.done >= s.contract.target) return `contract:${s.jobs}`
   if (!s.flights) return 'welcome'
 }
 
 export function NotificationBell({ hub }: { hub?: string }) {
   const { s, go } = useUI()
   const key = noticeKey(s)
-  const unread = key && s.notificationRead !== key
+  const reward = key?.startsWith('reward:') || key?.startsWith('states:')
+  const unread = key && (reward || s.notificationRead !== key)
   return (
     <button
       className={`icon notification-bell${hub ? '' : ' glass'}`}
       aria-label="Notifications"
-      aria-description={unread ? 'New guidance available' : 'Your next step and briefing'}
+      aria-description={
+        reward ? 'Reward ready to claim' : unread ? 'New guidance available' : 'Your next step and briefing'
+      }
       aria-haspopup="dialog"
       onClick={() => go('notifications', { hub })}
     >
       <Bell />
-      {unread && <i aria-hidden="true" />}
+      {unread && (
+        <i className={reward ? 'reward' : ''} aria-hidden="true">
+          {reward && '$'}
+        </i>
+      )}
     </button>
+  )
+}
+
+export function StateChallenge() {
+  const { s, change, go } = useUI()
+  const { states, next, ready } = stateGoal(s)
+  if (!next) return <h3>All U.S. state rewards collected</h3>
+  return (
+    <div className={`coach-note stack${ready ? ' complete' : ''}`}>
+      <div>
+        <small>Bonus goal · {money(next.reward)}</small>
+        <h3>Connect {next.target} U.S. states</h3>
+        <small>
+          {states.size} of {next.target} · {[...states].sort().join(', ')}
+        </small>
+      </div>
+      <Bar n={states.size} max={next.target} />
+      {ready ? (
+        <button
+          className="btn"
+          onClick={() => {
+            if (claimStates(s)) change(`${money(next.reward)} collected`, true)
+          }}
+        >
+          Claim {money(next.reward)}
+        </button>
+      ) : (
+        <>
+          <p>Open a route to a new state. Each state counts once, even if you later move the plane.</p>
+          <button className="soft" onClick={() => go('plan')}>
+            Plan a route
+          </button>
+        </>
+      )}
+    </div>
   )
 }
 
 export function Notifications() {
   const { s, v, go, change } = useUI()
-  const { Icon, label, title, detail, advice, next, open, ready } = useObjective(v.hub ?? 'SFO')
+  const { Icon, label, title, detail, advice, next, open, ready, upcoming } = useObjective(v.hub ?? 'SFO')
   const key = noticeKey(s)
   const guest = vip(s)
   const contract = s.contract && s.contract.done >= s.contract.target ? s.contract : null
@@ -199,14 +269,22 @@ export function Notifications() {
           <div className="row">
             <Icon size={18} /> {label}
           </div>
-          <h3>{title}</h3>
-          <small>{detail}</small>
+          <h3>{ready ? detail : title}</h3>
+          {!ready && <small>{detail}</small>}
+          {upcoming && <small>Next goal · {upcoming.title}</small>}
         </div>
         <p>{advice}</p>
         <button className="btn" onClick={open}>
           {next} <ArrowRight size={17} />
         </button>
       </div>
+      {stateGoal(s).ready && <StateChallenge />}
+      <Menu
+        icon={<Trophy />}
+        title="Goals & unlocks"
+        sub="Milestones, state rewards and licenses"
+        click={() => go('goal')}
+      />
       <button className="menu" aria-label="Briefing" onClick={() => go('news')}>
         <i className="tile">
           <Newspaper />

@@ -1,5 +1,5 @@
 import { type Desk, record, claimGate, runDesk } from './stations'
-import { cities, city } from './cities'
+import { cities, city, usState } from './cities'
 import { randomAirlineName } from './airlineNames'
 import { sampler, type Reading } from './logbook'
 import { accessible, legMiles, zone } from './reach'
@@ -247,6 +247,10 @@ export const models = [
   }),
 )
 export const isProp = (m: number) => models[m].rank <= 1
+export function aircraftLabel(m: number) {
+  const { name, seats, cargo } = models[m]
+  return `${name} · ${seats ? `${seats} seats` : `${cargo} t cargo only`}`
+}
 export const catalog = models.map((_, i) => i).sort((a, b) => models[a].price - models[b].price)
 export const ranks = [
   'Local',
@@ -328,6 +332,7 @@ export type Game = {
   hubs: Record<string, number>
   visited: string[]
   goal: number
+  stateAwards?: number
   contract: null | { code: string; done: number; target: number; reward: number }
   jobs: number
   auto: boolean
@@ -335,6 +340,9 @@ export type Game = {
   sound: boolean
   music: boolean
   haptic: boolean
+}
+export function expandedAirport(s: Game) {
+  return s.goal >= 2 || s.planes.filter((p) => p.a).length >= 2 || Object.keys(s.hubs).length > 1
 }
 export function startScreen(s: Game) {
   if (s.startView) return s.startView
@@ -782,28 +790,70 @@ export function batch(s: Game, m: number, a: string, count: number) {
   for (const r of plan) openRoute(s, m, a, r.b, r.fare)
   return true
 }
-export function goal(s: Game) {
+// Parallel challenges keep the main milestone order stable for existing saves
+// and let international airlines keep progressing outside the US.
+export const stateTargets = [
+  { target: 3, reward: 15000 },
+  { target: 6, reward: 75000 },
+  { target: 12, reward: 500000 },
+  { target: 24, reward: 5000000 },
+]
+export function stateGoal(s: Game) {
+  const states = new Set<string>()
+  for (const code of s.visited) {
+    const state = usState[code]
+    if (state) states.add(state)
+  }
+  const next = stateTargets[s.stateAwards ?? 0]
+  return { states, next, ready: !!next && states.size >= next.target }
+}
+export function claimStates(s: Game) {
+  const { next, ready } = stateGoal(s)
+  if (!ready) return false
+  s.cash += next.reward
+  s.stateAwards = (s.stateAwards ?? 0) + 1
+  return true
+}
+export function milestones(s: Game) {
   const active = s.planes.filter((p) => p.a).length,
     hubs = Object.keys(s.hubs).length
   const list: [string, number, number, number, string][] = [
     ['Complete your first flight', s.flights, 1, 6000, 'flight'],
     ['Open a second route', active, 2, 12000, 'plan'],
     ['Fly 50 passengers', s.pax, 50, 20000, 'fleet'],
-    ['Connect 5 cities', s.visited.length, 5, 65000, 'plan'],
+    ['Connect 5 airports', s.visited.length, 5, 65000, 'plan'],
     ['Build a second hub', hubs, 2, 140000, 'hubs'],
     ['Operate 8 routes', active, 8, 380000, 'plan'],
     ['Carry 10,000 passengers', s.pax, 10000, 900000, 'fleet'],
-    ['Connect 15 cities', s.visited.length, 15, 2500000, 'plan'],
+    ['Connect 15 airports', s.visited.length, 15, 2500000, 'plan'],
     ['Develop 6 hubs', hubs, 6, 6000000, 'hubs'],
-    ['Reach 30 cities', s.visited.length, 30, 22000000, 'plan'],
+    ['Connect 30 airports', s.visited.length, 30, 22000000, 'plan'],
     ['Move 100,000 t of freight', s.tons, 100000, 40000000, 'fleet'],
     ['Build 15 hubs', hubs, 15, 120000000, 'hubs'],
-    ['Reach 75 cities', s.visited.length, 75, 350000000, 'plan'],
+    ['Connect 75 airports', s.visited.length, 75, 350000000, 'plan'],
     ['Operate 120 routes', active, 120, 1450000000, 'plan'],
     ['Connect the world', s.visited.length, cities.length, 10000000000, 'plan'],
   ]
-  const [title, current, target, reward, link] = list[s.goal] || ['Network complete', 1, 1, 0, 'hubs']
-  return { title, current, target, reward, link, ready: current >= target && reward > 0 }
+  return list.map(([title, current, target, reward, link]) => ({
+    title,
+    current,
+    target,
+    reward,
+    link,
+    ready: current >= target,
+  }))
+}
+export function goal(s: Game) {
+  return (
+    milestones(s)[s.goal] ?? {
+      title: 'Network complete',
+      current: 1,
+      target: 1,
+      reward: 0,
+      link: 'hubs',
+      ready: false,
+    }
+  )
 }
 export function claim(s: Game) {
   const g = goal(s)

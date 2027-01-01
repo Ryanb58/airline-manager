@@ -3,6 +3,7 @@ import { ArrowRight, ChevronLeft, ChevronRight, List, LocateFixed, Minus, Plus, 
 import { cities, city } from './cities'
 import {
   capacity,
+  aircraftLabel,
   goal,
   hangar,
   models,
@@ -242,7 +243,7 @@ export function RouteMap({
               </div>
               <div>
                 <b>
-                  {M.name} · {money(cost)}
+                  {aircraftLabel(m)} · {money(cost)}
                 </b>
                 <small>{money(s.cash - cost)} left after purchase</small>
               </div>
@@ -289,7 +290,7 @@ export function RouteMap({
               <div className="art">
                 <Aircraft model={m} color={plane?.paint ?? s.color} />
               </div>
-              {covered ? <b>{M.name}</b> : aircraft}
+              {covered ? <b>{aircraftLabel(m)}</b> : aircraft}
             </div>
             <div className="plot-action" aria-live="polite">
               {from ? (

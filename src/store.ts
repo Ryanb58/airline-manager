@@ -10,7 +10,18 @@ import { validateParade } from './parade'
 import { validateGround } from './ground'
 
 import { legMiles } from './reach'
-import { airlineYear, blocked, distance, fresh, limits, models, onDuty, stats, type Game } from './engine'
+import {
+  airlineYear,
+  blocked,
+  distance,
+  fresh,
+  limits,
+  models,
+  onDuty,
+  stateTargets,
+  stats,
+  type Game,
+} from './engine'
 
 function check(ok: unknown): asserts ok {
   if (!ok) throw new Error('Invalid or incomplete Airline Manager save.')
@@ -76,6 +87,7 @@ export function parseSave(text: string): Game {
   }
   check(s.cash <= 2e15 && s.next < 1e10)
   check([s.cash, s.flights, s.pax, s.tons, s.gross, s.cost, s.jobs, s.goal, s.next].every(count))
+  if (s.stateAwards !== undefined) check(count(s.stateAwards) && s.stateAwards <= stateTargets.length)
   if (s.regulars !== undefined)
     check(
       Array.isArray(s.regulars) &&

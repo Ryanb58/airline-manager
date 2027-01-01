@@ -11,7 +11,7 @@ import {
   Network,
 } from 'lucide-react'
 import { useUI, money, Menu } from './ui'
-import { network, hubPrice, capacity, tier } from './engine'
+import { expandedAirport, network, hubPrice, capacity, tier } from './engine'
 import { room, sales, terminal, wings } from './port'
 import { city } from './cities'
 import { cast, journey, storyLead } from './stories'
@@ -66,7 +66,8 @@ export function Terminal({ code = 'SFO', embedded = false }: { code?: string; em
   const { s, v, go, home } = useUI(),
     canvas = useRef<HTMLCanvasElement>(null),
     goto = useRef(go),
-    active = (v.page === 'terminal' || (embedded && v.page === 'apron')) && !!s.hubs[code],
+    active =
+      (v.page === 'terminal' || (embedded && v.page === 'apron' && expandedAirport(s))) && !!s.hubs[code],
     hub = !!s.hubs[code],
     preview = v.page === 'airport' || v.page === 'build'
   goto.current = go

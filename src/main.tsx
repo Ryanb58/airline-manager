@@ -97,7 +97,7 @@ const names: Record<Page, string> = {
   model: 'Aircraft details',
   news: 'Briefing',
   notifications: 'Notifications',
-  goal: 'Milestones',
+  goal: 'Goals & unlocks',
   identity: 'Airline identity',
   dev: 'Flight lab',
   settings: 'Settings',

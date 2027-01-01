@@ -6,6 +6,7 @@ import { cast, storyLead, invite } from './stories'
 import { sales } from './port'
 import { connectionIncome, linkBoard } from './links'
 import { ToursPanel } from './ToursPanel'
+import { StateChallenge } from './Objective'
 import { Tower, Honors } from './Tower'
 import { WorldLevels } from './WorldLevels'
 import { reach, zones } from './reach'
@@ -17,6 +18,7 @@ import {
   ArrowRight,
   ChartNoAxesCombined,
   Check,
+  LockKeyhole,
   ChevronRight,
   Download,
   ExternalLink,
@@ -45,6 +47,8 @@ import {
   trafficGoals,
   traffic,
   goal,
+  milestones,
+  expandedAirport,
   claim,
   offer,
   redeem,
@@ -419,6 +423,23 @@ function Goals() {
     g = goal(s),
     r = tier(s),
     next = r + 1
+  const future = milestones(s).slice(s.goal + 1)
+  const upcoming = future.find((item) => !item.ready)
+  const unlocks = [
+    { title: 'Ground crew hiring', need: 'Complete your first flight', open: s.flights > 0 },
+    { title: 'Flight list, terminal & shops', need: 'Open a second route', open: expandedAirport(s) },
+    ...ranks.slice(1).map((rank, i) => {
+      const level = i + 1
+      const extra =
+        level === 2 ? ' · Smart fares & connections' : level === 3 ? ' · Batch dispatch & retrofits' : ''
+      const trafficNeeded = trafficGoals[level] ? ` + ${num(trafficGoals[level])} traffic units` : ''
+      return {
+        title: `${models[level].name} · ${limits[level]} hangar spaces${extra}`,
+        need: `${rank} · ${num(thresholds[level])} flights${trafficNeeded}`,
+        open: r >= level,
+      }
+    }),
+  ]
   return (
     <div className="stack">
       <div className="ticket stack">
@@ -430,6 +451,7 @@ function Goals() {
         <Line label={`${short(Math.min(g.current, g.target))} of ${short(g.target)}`}>
           {g.ready || !g.reward ? 'Complete' : 'In progress'}
         </Line>
+        {g.ready && upcoming && <b>Up next · {upcoming.title}</b>}
       </div>
       {g.ready ? (
         <button
@@ -454,6 +476,35 @@ function Goals() {
           {g.link === 'plan' ? 'Plan a route' : g.link === 'fleet' ? 'View fleet' : 'Develop a hub'}
           <ArrowRight />
         </button>
+      )}
+      <div className="unlock-list">
+        <h3>
+          Unlocks · {unlocks.filter((item) => item.open).length} of {unlocks.length}
+        </h3>
+        {unlocks.map(({ title, need, open }) => (
+          <div className="row" key={title}>
+            {open ? <Check className="green" aria-label="Unlocked" /> : <LockKeyhole aria-label="Locked" />}
+            <span className="grow">
+              <b>{title}</b>
+              <small>{open ? 'Unlocked' : need}</small>
+            </span>
+          </div>
+        ))}
+      </div>
+      <StateChallenge />
+      {future.length > 0 && (
+        <div className="stack">
+          <h3>Upcoming milestones</h3>
+          {future.slice(0, 3).map((item) => (
+            <div key={item.title}>
+              <Line label={item.title}>{money(item.reward)}</Line>
+              <small>
+                {short(Math.min(item.current, item.target))} of {short(item.target)}
+              </small>
+              <Bar n={item.current} max={item.target} />
+            </div>
+          ))}
+        </div>
       )}
       {next < 8 && (
         <>
@@ -811,7 +862,7 @@ export function Office() {
             />
             <Menu
               icon={<Trophy />}
-              title="Milestones"
+              title="Milestones & unlocks"
               sub={g.ready ? `Collect ${money(g.reward)}` : g.title}
               click={() => go('goal')}
             />

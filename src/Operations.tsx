@@ -23,10 +23,11 @@ import {
   LocateFixed,
   Star,
 } from 'lucide-react'
-import { city, cities } from './cities'
+import { city, cities, usState } from './cities'
 import { accessible, zone, reach, legMiles } from './reach'
 import {
   models,
+  aircraftLabel,
   catalog,
   defaultModel,
   licensed,
@@ -55,6 +56,7 @@ import {
   period,
   blocked,
   goal,
+  milestones,
   claim,
   distance,
 } from './engine'
@@ -148,7 +150,7 @@ function DestinationSearch({
           <Menu
             key={b}
             title={`${city[b].name} · ${b}`}
-            sub={`${city[b].country} · ${income(rate)}/min estimated`}
+            sub={`${usState[b] ? `${usState[b]}, ` : ''}${city[b].country} · ${income(rate)}/min estimated`}
             click={() => select(b)}
           />
         ))}
@@ -279,6 +281,11 @@ function Delivery({ p }: { p: Plane }) {
   const [collected, setCollected] = useState(0)
   const g = goal(s)
   const milestone = !!p.a && s.goal === 1 && g.ready && g.current === g.target
+  const upcoming = milestone
+    ? milestones(s)
+        .slice(s.goal + 1)
+        .find((item) => !item.ready)
+    : undefined
   const returnToAirport = p.a && (v.hub || collected || (s.goal <= 1 && s.planes.length === 2))
   return (
     <div className="stack center delivery">
@@ -290,6 +297,7 @@ function Delivery({ p }: { p: Plane }) {
       <p>
         {p.a ? `Now connecting ${city[p.a].name} and ${city[p.b].name}.` : 'Choose a route to start earning.'}
       </p>
+      {milestone && <p>Terminal shops unlocked!{upcoming && ` Next goal · ${upcoming.title}`}</p>}
       {milestone && (
         <button
           className="btn"
@@ -452,7 +460,7 @@ export function Planner({
     >
       {(fixed ? [fixed] : parked).map((x) => (
         <option value={x.id} key={x.id}>
-          {tag(x)} · {models[x.m].name}
+          {tag(x)} · {aircraftLabel(x.m)}
         </option>
       ))}
       {!fixed &&
@@ -460,7 +468,7 @@ export function Planner({
           .filter((i) => licensed(s, i))
           .map((i) => (
             <option value={-i} key={`buy-${i}`}>
-              Buy {models[i].name} · {money(price(s, i))} · {models[i].maker}
+              Buy {aircraftLabel(i)} · {money(price(s, i))} · {models[i].maker}
             </option>
           ))}
     </select>
@@ -589,7 +597,8 @@ export function Planner({
                       )}
                       {list.map((x) => (
                         <option key={x.b} value={x.b}>
-                          {x.b} · {city[x.b].name} · {money(x.rate)}/min
+                          {x.b} · {city[x.b].name}
+                          {usState[x.b] && `, ${usState[x.b]}`} · {money(x.rate)}/min
                         </option>
                       ))}
                       {locked.length > 0 && (

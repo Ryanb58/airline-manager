@@ -4,6 +4,7 @@ import { city } from './cities'
 import { reach } from './reach'
 import {
   capacity,
+  aircraftLabel,
   dispatchIdle,
   hire,
   idlePlan,
@@ -215,7 +216,7 @@ function OrderForm() {
                 .filter((i) => licensed(s, i))
                 .map((i) => (
                   <option key={i} value={i}>
-                    {models[i].name} · {models[i].maker}
+                    {aircraftLabel(i)} · {models[i].maker}
                   </option>
                 ))}
             </select>

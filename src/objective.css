@@ -65,6 +65,64 @@
   padding: 5px;
   border-radius: 50%;
 }
+.objective.complete .objective-action {
+  border-radius: 10px;
+  text-align: center;
+  justify-content: center;
+  min-width: 78px;
+  min-height: 40px;
+}
+.objective.complete .objective-copy {
+  min-width: 0;
+}
+.apron-head .apron-link.roadmap {
+  display: grid;
+}
+.apron-head:has(+ .objective) {
+  margin-bottom: 0;
+}
+.notification-bell.icon i.reward {
+  display: grid;
+  place-content: center;
+  right: 1px;
+  top: 1px;
+  background: #007354;
+  color: white;
+  font-style: normal;
+  font-weight: 900;
+  font-size: 12px;
+  width: 19px;
+  height: 19px;
+}
+.unlock-list .row {
+  padding-block: 10px;
+  border-bottom: 1px solid #e0ebf6;
+  font-size: 14px;
+}
+.unlock-list small {
+  display: block;
+  margin-top: 2px;
+}
+.unlock-list svg {
+  width: 18px;
+  flex: none;
+  color: var(--sub);
+}
+@media (min-height: 540px) {
+  .gate-desk .objective {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  .gate-tabs + .objective {
+    top: 48px;
+  }
+}
+@media (min-height: 540px) and (max-height: 710px) {
+  .gate-tabs + .objective {
+    top: 40px;
+  }
+}
 .objective.compact strong {
   font-size: 13px;
 }

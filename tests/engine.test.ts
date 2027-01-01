@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { cities, city } from '../src/cities'
+import { cities, city, usState } from '../src/cities'
+import { parseSave } from '../src/store'
 import {
   advance, assign, batch, blocked, buy, capacity, claim, distance, events, expand,
   fit, fresh, goal, hangar, hubPrice, kitPrice, limits, models, network, offer,
   openRoute, opportunities, period, preset, price, quote, redeem, resume, retire,
   size, snapshot, stats, thresholds, tier, traffic, trafficGoals, windowSec,
-  type Fare, type Game,
+  claimStates, expandedAirport, stateGoal, stateTargets, type Fare, type Game,
 } from '../src/engine'
 
 const day = 86_400
@@ -22,6 +23,46 @@ function denied(s: Game, action: () => unknown) {
 }
 
 describe('the first session', () => {
+  it('introduces terminal controls on the second route and keeps them after collection', () => {
+    const s = fresh()
+    expect(expandedAirport(s)).toBe(false)
+    advance(s, 30)
+    expect(claim(s)).toBe(true)
+    expect(expandedAirport(s)).toBe(false)
+    s.cash = 100000
+    expect(openRoute(s, 8, 'SFO', 'LAS', 1)).toBeTruthy()
+    expect(expandedAirport(s)).toBe(true)
+    expect(claim(s)).toBe(true)
+    s.planes.pop()
+    expect(expandedAirport(s)).toBe(true)
+  })
+
+  it('counts distinct states, pays once across reloads and leaves the main grant available', () => {
+    const s = fresh()
+    advance(s, 30)
+    s.visited.push('SJU', 'LHR', 'RNO', 'LAS')
+    expect(stateGoal(s).states).toEqual(new Set(['CA', 'NV']))
+    denied(s, () => claimStates(s))
+    s.visited.push('SEA')
+    const balance = s.cash
+    expect(claimStates(s)).toBe(true)
+    const restored = parseSave(JSON.stringify(s))
+    expect(restored.cash).toBe(balance + 15000)
+    denied(restored, () => claimStates(restored))
+    expect(claim(restored)).toBe(true)
+    expect(restored.cash).toBe(balance + 21000)
+  })
+
+  it('covers every US state airport and makes every state challenge attainable', () => {
+    const s = fresh()
+    s.visited = cities.filter(c => c.country === 'United States' && c.code !== 'SJU').map(c => c.code)
+    expect(Object.keys(usState).sort()).toEqual(s.visited.sort())
+    for (const target of stateTargets) {
+      expect(stateGoal(s).next).toEqual(target)
+      expect(claimStates(s)).toBe(true)
+    }
+    denied(s, () => claimStates(s))
+  })
   it('pays the advertised net once, turns around, and finances a second service within a minute', () => {
     const s = fresh(), p = s.planes[0]
     expect(s.planes).toHaveLength(1)
