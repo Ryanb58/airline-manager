@@ -19,7 +19,7 @@ export function Sheet({
     start = useRef(0),
     ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    ref.current?.focus({ preventScroll: true })
+    if (!ref.current?.contains(document.activeElement)) ref.current?.focus({ preventScroll: true })
   }, [v])
   return (
     <div className="veil" onClick={collapse}>

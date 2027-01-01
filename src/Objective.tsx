@@ -59,7 +59,7 @@ function useObjective(hub: string, showCrew?: () => void, showDetails = false) {
       detail = `Automatic departure in ${time(remaining)}`
       action = 'Details'
       advice =
-        'Staff will get your plane ready. Amber jobs earn extra cash, but you can leave them to the team. After departure, hire Ground crew to shorten future stops.'
+        'Staff handle every step. Amber jobs earn extra cash. After departure, claim your grant for a second plane. Later, hire Ground crew to shorten stops.'
       next = 'Watch at the gate'
       open = showDetails
         ? () => go('notifications', { hub })

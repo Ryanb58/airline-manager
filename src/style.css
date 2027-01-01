@@ -1331,7 +1331,7 @@ select {
     box-shadow: 0 5px 18px #24496933;
   }
   .menu:hover,
-  .listing:hover {
+  button.listing:hover {
     color: var(--blue);
   }
   .btn:hover {
@@ -1356,6 +1356,10 @@ select {
   position: absolute;
   bottom: 12px;
   left: 13px;
+  right: 28px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   pointer-events: none;
   color: var(--ink);
   font-size: 17px;
@@ -1364,7 +1368,8 @@ select {
 .city-select select {
   color: transparent;
 }
-.city-select option {
+.city-select option,
+.city-select optgroup {
   color: var(--ink);
 }
 canvas {

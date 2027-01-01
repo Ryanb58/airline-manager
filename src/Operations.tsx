@@ -85,12 +85,91 @@ function Art({ m, hero = false, paint }: { m: number; hero?: boolean; paint?: st
     </div>
   )
 }
-function SearchBox({ search, set, hint }: { search: string; set: (s: string) => void; hint: string }) {
+function SearchBox({
+  search,
+  set,
+  hint,
+  autoFocus,
+}: {
+  search: string
+  set: (s: string) => void
+  hint: string
+  autoFocus?: boolean
+}) {
   return (
     <label className="search">
       <Search size={18} />
-      <input type="search" value={search} onChange={(e) => set(e.target.value)} placeholder={hint} />
+      <input
+        type="search"
+        aria-label={hint}
+        autoFocus={autoFocus}
+        value={search}
+        onChange={(e) => set(e.target.value)}
+        placeholder={hint}
+      />
     </label>
+  )
+}
+function searchable(text: string) {
+  return text.trim().normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+}
+function matchesAirport(code: string, query: string) {
+  const c = city[code]
+  return searchable(`${c.name} ${c.country} ${code}`).includes(query)
+}
+
+function DestinationSearch({
+  a,
+  m,
+  options,
+  reason,
+  select,
+}: {
+  a: string
+  m: number
+  options: ReturnType<typeof opportunities>
+  reason: (code: string) => string
+  select: (code: string) => void
+}) {
+  const [text, set] = useState('')
+  const query = searchable(text)
+  const available = options.filter((x) => matchesAirport(x.b, query))
+  const unavailable = query
+    ? cities.filter((c) => c.code !== a && matchesAirport(c.code, query) && reason(c.code))
+    : []
+  return (
+    <div className="stack">
+      <SearchBox autoFocus search={text} set={set} hint="City, code or country" />
+      <small role="status">
+        {city[a].name} ({a}) · {models[m].name} · {available.length} available
+      </small>
+      <div>
+        {available.map(({ b, rate }) => (
+          <Menu
+            key={b}
+            title={`${city[b].name} · ${b}`}
+            sub={`${city[b].country} · ${income(rate)}/min estimated`}
+            click={() => select(b)}
+          />
+        ))}
+        {unavailable.map((c) => (
+          <div className="listing" key={c.code}>
+            <LockKeyhole size={18} />
+            <span>
+              {c.name} · {c.code}
+              <small>{reason(c.code)}</small>
+            </span>
+          </div>
+        ))}
+        {!available.length && !unavailable.length && (
+          <p>
+            {query
+              ? 'No matching destinations. Try a different city, airport code or country.'
+              : 'Try another departure airport or aircraft.'}
+          </p>
+        )}
+      </div>
+    </div>
   )
 }
 function Market() {
@@ -275,12 +354,12 @@ export function Planner({
     function escape(e: KeyboardEvent) {
       if (e.key !== 'Escape') return
       e.preventDefault()
-      setMode('to')
+      setMode(mode === 'search' ? 'list' : 'to')
       setBatch(1)
     }
     window.addEventListener('keydown', escape, true)
     return () => window.removeEventListener('keydown', escape, true)
-  }, [onMap])
+  }, [onMap, mode])
   const [pick, setPick] = useState(
       fixed?.id ?? (v.m !== undefined ? -v.m : (parked[0]?.id ?? -defaultModel(s))),
     ),
@@ -423,7 +502,34 @@ export function Planner({
         q={q}
         aircraft={aircraft}
       />
-      {!onMap && (
+      {mode === 'search' && (
+        <Sheet
+          key="search"
+          title="Find a destination"
+          onBack={() => setMode('list')}
+          collapse={() => setMode('list')}
+          dismiss={dismiss}
+        >
+          <DestinationSearch
+            a={a}
+            m={m}
+            options={opts}
+            reason={(code) => {
+              const why = blocked(s, m, a, code, net, p)
+              if (why.startsWith('World level'))
+                return `${num(zone[code].miles - s.miles)} more miles to unlock`
+              if (why === 'Out of range')
+                return `Needs ${num(distance(a, code))} km range · plane flies ${num(M.range)} km`
+              return why
+            }}
+            select={(code) => {
+              chooseB(code)
+              setMode('list')
+            }}
+          />
+        </Sheet>
+      )}
+      {(mode === 'list' || mode === 'review') && (
         <Sheet
           key={mode}
           title={mode === 'review' ? 'Review route' : title}
@@ -444,7 +550,10 @@ export function Planner({
             {mode === 'list' && (
               <div className="row">
                 <label className="grow city-select">
-                  From<span>{a}</span>
+                  From
+                  <span>
+                    {a} · {city[a].name}
+                  </span>
                   <select
                     aria-label="Origin"
                     value={a}
@@ -463,7 +572,7 @@ export function Planner({
                 </label>
                 {!group && (
                   <label className="grow city-select">
-                    To<span>{b || 'None'}</span>
+                    To<span>{b ? `${b} · ${city[b].name}` : 'None'}</span>
                     <select
                       aria-label="Destination"
                       value={b}
@@ -472,6 +581,7 @@ export function Planner({
                         setFare(undefined)
                       }}
                     >
+                      {!b && <option value="">Choose destination</option>}
                       {error && (
                         <option value={b}>
                           {b} · {city[b].name}
@@ -497,6 +607,11 @@ export function Planner({
                   </label>
                 )}
               </div>
+            )}
+            {mode === 'list' && !group && (
+              <button className="soft" onClick={() => setMode('search')}>
+                <Search size={18} /> Search all destinations
+              </button>
             )}
             {mode === 'list' && r >= 3 && !fixed && !p && max > 1 && (
               <label>
@@ -1037,12 +1152,13 @@ function Airport({ code }: { code: string }) {
 function Hubs() {
   const { s, go } = useUI(),
     [text, set] = useState(''),
+    query = searchable(text),
     [tab, setTab] = useState(0),
     n = network(s),
     list = cities.filter(
       (c) =>
         (tab === 0 ? s.visited.includes(c.code) : !s.visited.includes(c.code)) &&
-        `${c.name} ${c.country} ${c.code}`.toLowerCase().includes(text.toLowerCase()),
+        matchesAirport(c.code, query),
     )
   return (
     <div className="stack">

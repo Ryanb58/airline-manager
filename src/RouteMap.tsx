@@ -20,7 +20,7 @@ import { drawStops, type Stop } from './routePins'
 import type { createWorld, RouteOverlay } from './world'
 import './routeMap.css'
 
-export type PlannerMode = 'from' | 'to' | 'review' | 'list'
+export type PlannerMode = 'from' | 'to' | 'review' | 'list' | 'search'
 type Props = {
   world: ReturnType<typeof createWorld>
   title: string
@@ -62,7 +62,7 @@ export function RouteMap({
     M = models[m],
     from = mode === 'from',
     review = mode === 'review',
-    covered = mode === 'review' || mode === 'list'
+    covered = !from && mode !== 'to'
   const bar = useRef<HTMLDivElement>(null),
     card = useRef<HTMLDivElement>(null),
     tools = useRef<HTMLDivElement>(null)
@@ -193,7 +193,7 @@ export function RouteMap({
         ? 'No matches · Change airport or plane'
         : b
           ? 'Tap another airport to compare'
-          : 'Tap a blue airport for your destination'
+          : 'Pick a blue airport or search in Airport list'
   return (
     <section className="route-map" inert={covered} aria-label="Plan on map" data-review={review || undefined}>
       <div ref={bar} tabIndex={-1} className="plot-head">
