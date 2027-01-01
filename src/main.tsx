@@ -122,8 +122,8 @@ const scenes = {
   rivals: Rivals,
   parade: Parade,
 }
-function Sheet({ deep }: { deep: boolean }) {
-  const { s, v, home, back } = useUI(),
+function Sheet({ deep, dismiss }: { deep: boolean; dismiss: () => void }) {
+  const { s, v, back } = useUI(),
     start = useRef(0),
     ref = useRef<HTMLDivElement>(null),
     Scene = scenes[v.page as keyof typeof scenes]
@@ -131,7 +131,7 @@ function Sheet({ deep }: { deep: boolean }) {
     ref.current?.focus({ preventScroll: true })
   }, [v])
   return (
-    <div className="veil" onClick={() => home()}>
+    <div className="veil" onClick={dismiss}>
       <section
         role="dialog"
         aria-label={names[v.page]}
@@ -144,7 +144,7 @@ function Sheet({ deep }: { deep: boolean }) {
         <header
           onTouchStart={(e) => (start.current = e.touches[0].clientY)}
           onTouchEnd={(e) => {
-            if (e.changedTouches[0].clientY - start.current > 55) home()
+            if (e.changedTouches[0].clientY - start.current > 55) dismiss()
           }}
         >
           {deep && (
@@ -156,7 +156,7 @@ function Sheet({ deep }: { deep: boolean }) {
             {v.page === 'plan' && v.id && s.planes.find((p) => p.id === v.id)?.a ? 'Reroute' : names[v.page]}
           </h2>
           <span className="balance">{money(s.cash)}</span>
-          <button className="round" aria-label="Close" onClick={() => home()}>
+          <button className="round" aria-label="Close" onClick={dismiss}>
             <X />
           </button>
         </header>
@@ -197,6 +197,17 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
     [profit, setProfit] = useState({ val: 0, key: 0 }),
     [, refresh] = useReducer((i) => i + 1, 0)
   const v = stack.at(-1) || { page: 'map' }
+  // The map and the airport are places, not sheets. Development also has
+  // shortcuts from Airline, Piper, connections and crew, outside the terminal.
+  const atHQ = stack.some(({ page }) => page === 'terminal' || page === 'build')
+  const backdrop =
+    v.page === 'airport'
+      ? v.code && s.visited.includes(v.code)
+        ? v.code
+        : undefined
+      : atHQ
+        ? 'SFO'
+        : undefined
   const opening = v.page === 'welcome' && s.guide === 'welcome' && !v.returnToReport
   const g = goal(s),
     r = tier(s),
@@ -221,7 +232,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
   const go: Go = (page, opts = {}) => {
     if (page !== 'welcome') dismissIntro()
     setToast('')
-    stackSet((a) => [...(page === 'delivery' ? [] : a.slice(-6)), { page, ...opts }])
+    stackSet((a) => [...(page === 'delivery' || page === 'terminal' ? [] : a.slice(-6)), { page, ...opts }])
   }
   const back = () => stackSet((a) => a.slice(0, -1))
   const home = (plane?: Airplane) => {
@@ -404,8 +415,8 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
     world.current?.layer(layer)
   }, [p.id, layer])
   useEffect(() => {
-    world.current?.pause(v.page === 'terminal')
-  }, [v.page])
+    world.current?.pause(!!backdrop)
+  }, [backdrop])
   const intro = useRef(opening)
   useEffect(() => {
     if (intro.current && !opening) world.current?.fit(undefined, true)
@@ -608,12 +619,18 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
         )}
         {storageStatus() && <div className="notice">{storageStatus()}</div>}
       </main>
-      {v.page === 'terminal' ? (
-        <Terminal />
-      ) : v.page === 'welcome' ? (
+      {backdrop && <Terminal code={backdrop} />}
+      {v.page === 'welcome' ? (
         <Welcome />
       ) : (
-        !!stack.length && <Sheet key={stack.length + v.page} deep={stack.length > 1} />
+        !!stack.length &&
+        v.page !== 'terminal' && (
+          <Sheet
+            key={stack.length + v.page}
+            deep={stack.length > 1}
+            dismiss={atHQ ? () => go('terminal') : () => home()}
+          />
+        )
       )}
       {toast && (
         <div role="status" className="toast">

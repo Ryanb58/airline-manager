@@ -122,6 +122,7 @@ for (const [width, height] of [
     await btn(/Global tower/)
     await shot('06-tower')
     await close()
+    await btn('Back to map')
     await btn('Airline')
     await shot('07-office')
     await btn(/^Crew 10/)
