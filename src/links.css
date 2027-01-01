@@ -1,0 +1,205 @@
+.lx .lx-title,
+.lx .lx-row,
+.lx-cut,
+.lx-now,
+.lx-ledger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lx .lx-title label,
+.lx .lx-choose {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: #526d8f;
+  font-weight: 750;
+}
+.lx select {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #c5d9ef;
+  border-radius: 12px;
+  color: #113861;
+  background: #f6faff;
+  padding: 9px 8px;
+  height: 44px;
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+}
+.lx-title > div {
+  font-size: 13px;
+  color: #3a648b;
+  font-weight: 700;
+  align-self: flex-end;
+  line-height: 44px;
+}
+.lx-ticket {
+  border: 1px solid #cadef1;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #fffdf6;
+  box-shadow: 0 4px 0 #e8f2fa;
+}
+.lx-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: linear-gradient(#8ad4ff, #e4f9ff);
+}
+.lx-legs {
+  display: grid;
+  grid-template-columns: 1fr auto 0.85fr auto 1fr;
+  align-items: center;
+  text-align: center;
+  padding: 10px 3px;
+}
+.lx-legs > * {
+  grid-row: 1;
+}
+.lx-legs button {
+  color: var(--blue);
+  min-height: 47px;
+}
+.lx-legs button:nth-child(2) {
+  grid-column: 5;
+}
+.lx-legs span {
+  grid-column: 3;
+}
+.lx-legs svg {
+  color: #90a3b8;
+}
+.lx-legs svg:last-child {
+  grid-column: 4;
+}
+.lx-legs strong {
+  font-size: 21px;
+  letter-spacing: -0.9px;
+  font-weight: 900;
+}
+.lx .lx-legs small {
+  font-size: 11px;
+  font-weight: 680;
+}
+.lx-cut {
+  border-top: 2px dashed #cfdbe5;
+  padding: 12px 10px;
+  color: #3f5367;
+  font-size: 12px;
+  font-weight: 680;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.lx-cut b,
+.lx-row span:last-child {
+  color: #087554;
+  font-weight: 850;
+  font-size: 13px;
+}
+.lx-start,
+.lx-note {
+  padding: 13px 15px;
+}
+.lx-note {
+  background: #fff3cf;
+  border-radius: 14px;
+}
+.lx-now {
+  background: #e6f8f5;
+  color: #116d67;
+  border-radius: 15px;
+  text-align: left;
+  padding: 12px;
+}
+.lx-now span {
+  flex: 1;
+}
+.lx .lx-now small {
+  color: #2e696e;
+}
+.lx-ops {
+  background: #edf5ff;
+  color: #1558b9;
+}
+.lx .lx-ops small {
+  color: #506b8e;
+}
+.lx-ledger {
+  gap: 4px;
+  text-align: center;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--sub);
+  font-weight: 580;
+}
+.lx-ledger span {
+  flex: 1;
+}
+.lx-ledger strong {
+  display: block;
+  font-weight: 850;
+  font-size: 17px;
+  color: var(--ink);
+  letter-spacing: -0.5px;
+}
+.lx-policy {
+  display: grid;
+  gap: 8px;
+}
+.lx-policy p {
+  margin: 0;
+}
+.lx-modes {
+  background: #edf4fc;
+  border-radius: 13px;
+  padding: 4px;
+  display: flex;
+}
+.lx-modes button {
+  min-height: 42px;
+  flex: 1;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.lx-modes [aria-pressed='true'] {
+  color: white;
+  background: #165edd;
+}
+.lx .lx-row {
+  font-size: 13px;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.lx details p {
+  margin: 0 0 10px;
+}
+.lx details button svg {
+  vertical-align: middle;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lx-track {
+    animation: lx-path 1s linear infinite;
+  }
+  .lx-cart {
+    animation: lx-drive 11s linear infinite;
+  }
+}
+@keyframes lx-path {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+@keyframes lx-drive {
+  from {
+    transform: translateX(-96px);
+  }
+  to {
+    transform: translateX(270px);
+  }
+}
