@@ -2,6 +2,7 @@ import { useRef, useEffect } from 'react'
 import { ArrowLeft, Hammer, BookOpen, UsersRound, ChevronRight } from 'lucide-react'
 import { useUI } from './ui'
 import { cast, journey, storyLead } from './stories'
+import { ParadeSky } from './Parade'
 import { travelerLook } from './traveler'
 import { animateTerminal, movements } from './terminalShow'
 import './terminal.css'
@@ -21,6 +22,7 @@ export function Terminal() {
         role="img"
         aria-label="San Francisco Bay, the runway, boarding hall, shopping and luggage levels. Tap a person, plane or building to explore."
       />
+      <ParadeSky />
       <div className="termBar">
         <button onClick={() => home()} aria-label="Back to map">
           <ArrowLeft />
@@ -72,7 +74,7 @@ export function Terminal() {
         <button onClick={() => go('links', { code: 'SFO' })}>Transfers</button>
         {flights.map(({ p, dest, dep }) => (
           <button key={p.id} onClick={() => go('plane', { id: p.id })}>
-            {p.name} · {dest} in {Math.ceil(dep)}s
+            {p.name} · {dest} {isFinite(dep) ? `in ${Math.ceil(dep)}s` : 'paused'}
           </button>
         ))}
         {Array.from({ length: 16 }, (_, id) => (

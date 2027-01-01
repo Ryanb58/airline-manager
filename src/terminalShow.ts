@@ -19,7 +19,7 @@ export function movements(s: Game) {
       const { air, turn, duration, pax, tons, net } = stats(s, p)
       const inbound = (p.back ? p.a : p.b) === 'SFO',
         dest = p.a === 'SFO' ? p.b : p.a
-      const dep = (inbound ? 1 : 2) * duration - p.sec
+      const dep = net > 0 ? (inbound ? 1 : 2) * duration - p.sec : Infinity
       return { p, dep, eta: dep - turn, air, pax, tons, turn, net, dest, inbound }
     })
     .sort((a, b) => a.dep - b.dep || a.p.id - b.p.id)
@@ -96,7 +96,8 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go) {
   }
   function paint() {
     const l: Campus = { hub: s.hubs.SFO || 1, wing: s.port?.wing ?? 0 },
-      flights = movements(s),
+      roster = movements(s),
+      flights = roster.filter((f) => f.net > 0),
       story = journey(s),
       cross = connecting(s, 'SFO'),
       event = festival(s)
@@ -355,7 +356,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go) {
     }
     // The split-flap departure board always shows the next actual departure
     // (including turnaround at the far end, if it hasn't returned yet).
-    const boardCount = Math.min(3, flights.length),
+    const boardCount = Math.min(3, roster.length),
       height = 23 + Math.max(1, boardCount) * 14
     line(32, 303, 32, 315, ink, 4)
     line(134, 303, 134, 315, ink, 4)
@@ -363,13 +364,13 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go) {
     text('DEPARTURES', 22, 324, 11, gold, 'left')
     text('SFO', 161, 324, 11, white, 'right')
     if (!boardCount) text('Open a route  →', 91, 340, 12, white)
-    flights.slice(0, 3).forEach((f, i) => {
+    roster.slice(0, 3).forEach((f, i) => {
       const y = 340 + i * 14
       rect(18, y - 12, 147, 13, '#2a455d')
       text('AM ' + f.p.id, 22, y - 2, 10, white, 'left')
       text(f.dest, 74, y - 2, 11, gold)
       text(
-        f.dep < 2 ? 'Taxi' : f.eta < 0 && f.pax ? 'Boarding' : Math.ceil(f.dep) + 's',
+        f.net <= 0 ? 'Paused' : f.dep < 2 ? 'Taxi' : f.eta < 0 && f.pax ? 'Boarding' : Math.ceil(f.dep) + 's',
         160,
         y - 2,
         11,
@@ -377,7 +378,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go) {
         'right',
       )
     })
-    hit(91, 310 + height / 2, 160, height, () => go(flights.length ? 'routes' : 'market'), 2)
+    hit(91, 310 + height / 2, 160, height, () => go(roster.length ? 'routes' : 'market'), 2)
     dot(212, 330, 19, midnight)
     dot(212, 330, 16, white)
     for (let i = 0; i < 12; i++)

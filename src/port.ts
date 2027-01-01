@@ -64,7 +64,7 @@ export const projects = [
     rank: 3,
     prices: [2e6, 16e6, 72e6],
     unit: 'visits',
-    rates: [5, 8, 12],
+    rates: [5, 16, 38],
     detail: 'Tourists pay admission. Word spreads about SFO.',
   },
   {
@@ -99,7 +99,7 @@ export const projects = [
     group: 1,
     name: 'Cargo depot',
     rank: 4,
-    prices: [90e6, 550e6, 2900e6],
+    prices: [90e6, 550e6, 1200e6],
     unit: 'tonnes',
     detail: 'Bigger holds and new freight contracts at SFO.',
   },
@@ -137,7 +137,7 @@ export const projects = [
     rank: 5,
     prices: [1e9, 12e9, 85e9],
     unit: 'flights',
-    detail: 'Collect all 8 exhibits. Fly a model once to add it forever.',
+    detail: 'Fly all 8 models to fill the gallery. Each level adds 25% to heritage prop fares.',
   },
   {
     key: 'tower',
@@ -213,7 +213,7 @@ export function specialize(s: Game, which: number) {
   })
 }
 export const flagship = [0, 5, 10, 16]
-// Stable employee IDs double as the portrait index minus ten. post="" means automatic network coverage.
+// Stable employee IDs double as the portrait index minus 26. post="" means automatic network coverage.
 export const specialists = [
   {
     name: 'Carlos Núñez',
@@ -418,6 +418,7 @@ export function portMods(s: Game, m: number, a: string, b: string) {
         break
     }
   const premium = flagship[level(s, 'tower')] / 100
+  if (m < 2) mods.ticket += level(s, 'museum') * 0.25
   mods.ticket += premium
   mods.cargo += premium
   for (const member of s.port.team) {

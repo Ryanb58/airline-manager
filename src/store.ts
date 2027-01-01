@@ -1,6 +1,12 @@
 import { storageKey, previousStorageKey } from './storageKeys'
 import { interval, prices } from './stations'
 import { city } from './cities'
+import { validateStory } from './stories'
+import { validatePort } from './port'
+import { validateWorld } from './festivals'
+import { validatePatches } from './patches'
+import { validateLinks } from './links'
+import { validateParade } from './parade'
 
 import { legMiles } from './reach'
 import { airlineYear, blocked, distance, fresh, limits, models, onDuty, stats, type Game } from './engine'
@@ -32,6 +38,12 @@ export function parseSave(text: string): Game {
     s.planes = s.planes.map((p) => ({ ...{ kit: false, fare: 1 as const }, ...p }))
   }
   check(s.v === 2 && !Object.hasOwn(s, '__proto__'))
+  // Keep the v2 envelope (and pre-rename save slots). Edition 1 adds the
+  // passenger ledger, airport, connections and finite story/event collections.
+  // An absent module starts empty, never with retroactive passenger sales.
+  if (s.edition === undefined) s.edition = 1
+  if (s.edition > 1) throw new FutureSave('Update Airline Manager to open this newer save.')
+  check(s.edition === 1)
   check(s.guide === undefined || s.guide === 'welcome' || s.guide === 'first-route')
   if (s.album !== undefined)
     check(Array.isArray(s.album) && s.album.length === 6 && s.album.every((n) => count(n) && n <= 3))
@@ -58,6 +70,13 @@ export function parseSave(text: string): Game {
   }
   check(s.cash <= 2e15 && s.next < 1e10)
   check([s.cash, s.flights, s.pax, s.tons, s.gross, s.cost, s.jobs, s.goal, s.next].every(count))
+  if (s.regulars !== undefined)
+    check(
+      Array.isArray(s.regulars) &&
+        s.regulars.length === 16 &&
+        s.regulars.every(count) &&
+        s.regulars.reduce((x, y) => x + y, 0) <= s.flights,
+    )
   check([s.auto, s.unlock, s.sound, s.music, s.haptic].every((x) => typeof x === 'boolean'))
   check(Array.isArray(s.visited) && s.visited.every(airport) && new Set(s.visited).size === s.visited.length)
   if (s.guestAt !== undefined || s.guestCount !== undefined)
@@ -142,12 +161,14 @@ export function parseSave(text: string): Game {
     )
 
   const ids = new Set<number>()
+  check(validatePort(s) && validateWorld(s))
   const net = { use: {} as Record<string, number>, pairs: new Set<string>() }
   for (const p of s.planes) {
     check(p && !Object.hasOwn(p, '__proto__'))
     check(count(p.id) && p.id > 0 && p.id < s.next && !ids.has(p.id))
     ids.add(p.id)
     check(count(p.m) && p.m < models.length && label(p.name) && [0, 1, 2].includes(p.fare))
+    if (p.paint !== undefined) check(typeof p.paint === 'string' && /^#[0-9a-f]{6}$/i.test(p.paint))
     check(typeof p.back === 'boolean' && typeof p.kit === 'boolean')
     check(count(p.paid) && count(p.flights) && Number.isSafeInteger(p.earned))
     check(p.start === undefined || (count(p.start) && p.start <= p.flights))
@@ -166,6 +187,7 @@ export function parseSave(text: string): Game {
       0,
     )
   check(count(s.miles))
+  check(validateStory(s) && validatePatches(s) && validateLinks(s) && validateParade(s))
   // Even optional extension fields must round-trip within the import limit.
   check(JSON.stringify(s).length <= 1_000_000)
   return s

@@ -1,4 +1,10 @@
 import { vip, competition } from './stations'
+import { Discover, EventRow, PatchRow, StoryRow, PiperTip, paints } from './Discover'
+import { Skyline } from './Skyline'
+import { Pin } from './StoryArt'
+import { cast, storyLead, invite } from './stories'
+import { sales } from './port'
+import { connectionIncome, linkBoard } from './links'
 import { ToursPanel } from './ToursPanel'
 import { Tower, Honors } from './Tower'
 import { WorldLevels } from './WorldLevels'
@@ -50,12 +56,11 @@ import { useUI, Menu, Toggle, Line, money, income, time, num, short, Bar, liveri
 import { cities, city } from './cities'
 import { Dev } from './Dev'
 import { parseSave, recover, backup, storageStatus } from './store'
-import { standalone } from './install'
+import { shouldOffer, standalone, rememberOffer } from './install'
 import { InstallOffer } from './InstallOffer'
 import { enable } from './audio'
 import { Aircraft } from './Aircraft'
 import { salary } from './engine'
-const colors = liveries.map(([, color]) => color)
 function Identity() {
   const { s, home, change } = useUI(),
     [name, setName] = useState(s.name),
@@ -71,12 +76,19 @@ function Identity() {
       </label>
       <b>Livery & routes</b>
       <div className="row colors">
-        {colors.concat(tours.filter((_, i) => s.album?.[i]).map((t) => t.ink)).map((c) => (
-          <button key={c} style={{ background: c }} aria-label={`Paint ${c}`} onClick={() => setColor(c)}>
+        {paints(s).map(([name, c]) => (
+          <button
+            key={name}
+            title={name}
+            style={{ background: c }}
+            aria-label={`Paint ${c}`}
+            onClick={() => setColor(c)}
+          >
             {c === color && <Check />}
           </button>
         ))}
       </div>
+      <small>{paints(s).find((x) => x[1] === color)?.[0]} · Individual tails keep their custom paint</small>
       <button
         className="btn"
         disabled={!name.trim()}
@@ -243,6 +255,8 @@ function Briefing() {
         <h2>{name}</h2>
         <p>{desc} · Applied automatically</p>
       </div>
+      <StoryRow />
+      <EventRow />
       {guest && (
         <Menu
           icon={<Ticket />}
@@ -318,6 +332,7 @@ function Briefing() {
         click={() => go('tours')}
       />
       <Menu icon={<Trophy />} title="Milestones" sub={goal(s).title} click={() => go('goal')} />
+      <PiperTip />
     </div>
   )
 }
@@ -418,6 +433,8 @@ function Passport() {
         </span>
         <ChevronRight />
       </button>
+      <PatchRow />
+      <StoryRow />
       <p>Open a service to stamp a city. Explore a region below to find missing routes.</p>
       {regions.map((r) => {
         const all = cities.filter((x) => x.region === r),
@@ -450,7 +467,9 @@ function Books() {
       .filter((p) => p.a)
       .map((p) => ({ p, q: stats(s, p) }))
       .sort((x, y) => x.q.rate - y.q.rate),
-    rate = qs.reduce((n, x) => n + Math.max(0, x.q.rate), 0),
+    rate =
+      qs.reduce((n, x) => n + Math.max(0, x.q.rate), 0) +
+      (tier(s) >= 2 ? linkBoard(s).reduce((n, x) => n + x.rate, 0) : 0),
     worst = qs[0]
   return (
     <div className="stack">
@@ -461,13 +480,17 @@ function Books() {
       </div>
       <h3>Flight operations · all time</h3>
       <div className="ledger">
-        <Line label="Ticket & freight sales">{money(s.gross)}</Line>
+        <Line label="Gross revenue">{money(s.gross)}</Line>
+        {!!sales(s) && <Line label="Includes airport businesses">{money(sales(s))}</Line>}
+        {!!connectionIncome(s) && <Line label="Includes transfer income">{money(connectionIncome(s))}</Line>}
+        {!!s.world?.bonus && <Line label="Includes world prizes">{money(s.world.bonus)}</Line>}
+        {!!s.world?.dividends && <Line label="Includes airline dividends">{money(s.world.dividends)}</Line>}
         <Line label="Operating expenses">−{money(s.cost)}</Line>
         <Line label="Net profit">{money(s.gross - s.cost)}</Line>
       </div>
       <p>
-        Profit pays out at the end of each turnaround. Estimates include automatic maintenance, crew, fuel and
-        landing fees. Grants, purchases and manager salaries are outside operating profit.
+        The map estimates flights and through tickets per minute, before shop sales, tips and awards. Flights
+        settle after turnaround. Grants, purchases and manager salaries are outside operating profit.
       </p>
       {s.manager && <Line label="Manager salaries · all time">−{money(s.manager.years * salary)}</Line>}
       {!!s.dispatch?.spent && <Line label="Aircraft bought by Piper">−{money(s.dispatch.spent)}</Line>}
@@ -498,13 +521,25 @@ function Report() {
     cost = now.cost - before.cost,
     spent = now.spent - before.spent,
     opened = now.opened - before.opened,
-    g = goal(s)
+    g = goal(s),
+    ticket = now.souvenirs > before.souvenirs ? s.story?.tickets.at(-1) : undefined,
+    transfer = now.transfers - before.transfers,
+    cups = now.cups - before.cups,
+    wins = now.wins - before.wins,
+    returning = cast.findIndex((_, i) => {
+      const { open, chapter, part } = invite(s, i)
+      return open && chapter > 0 && part.flights > before.flights && part.flights <= now.flights
+    }),
+    markets = zones.filter((z) => z.miles > before.miles && z.miles <= now.miles)
   return (
     <div className="stack">
-      <div className="ticket">
-        <small>While you were away · {time(now.t - before.t)}</small>
-        <h2 className={rev - cost - spent >= 0 ? 'green' : 'red'}>{income(rev - cost - spent)}</h2>
-        <p>{spent ? 'Cash change after purchases' : 'Net profit deposited'}</p>
+      <div className="arrival-mail">
+        <Skyline paint={s.planes[0].paint || s.color} model={s.planes[0].m} />
+        <div>
+          <small>While you were away · {time(now.t - before.t)}</small>
+          <h2 className={rev - cost - spent >= 0 ? 'green' : 'red'}>{income(rev - cost - spent)}</h2>
+          <p>{spent ? 'Cash change after purchases' : 'Net profit deposited'}</p>
+        </div>
       </div>
       <div className="metrics">
         <span>
@@ -517,6 +552,74 @@ function Report() {
           <b>{short(now.tons - before.tons)} t</b>Freight
         </span>
       </div>
+      <div className="arrival-notes">
+        {ticket && (
+          <button className="menu" onClick={() => go('stories', { id: ticket.index })}>
+            <Pin index={ticket.index} chapter={ticket.chapter} size={59} />
+            <span className="grow">
+              {cast[ticket.index].name} made it to {ticket.path.at(-1)}
+              <small>Left you a keepsake · {cast[ticket.index].chapters[ticket.chapter].gift}</small>
+            </span>
+            <ChevronRight />
+          </button>
+        )}
+        {!ticket && !before.souvenirs && storyLead(s) && <StoryRow />}
+        {!ticket && returning >= 0 && (
+          <Menu
+            icon={<Ticket />}
+            title={`${cast[returning].name} is back`}
+            sub={invite(s, returning).part.title}
+            click={() => go('stories', { id: returning })}
+          />
+        )}
+        {now.level > before.level && (
+          <Menu
+            icon={<PlaneTakeoff />}
+            title={`${ranks[now.level]} license earned`}
+            sub={`Now room for ${limits[now.level]} aircraft`}
+            click={() => go('market')}
+          />
+        )}
+        {wins > 0 && (
+          <Menu
+            icon={<Ticket />}
+            title={`${num(wins)} world ${wins === 1 ? 'event' : 'events'} won`}
+            sub="See your festival posters"
+            click={() => go('festivals')}
+          />
+        )}
+        {cups > 0 && (
+          <Menu
+            icon={<Warehouse />}
+            title={`Fog Bell poured ${num(cups)} ${cups === 1 ? 'cup' : 'cups'}`}
+            sub={`${money(now.sales - before.sales)} in airport sales · Visit SFO`}
+            click={() => go('terminal')}
+          />
+        )}
+        {transfer > 0 && (
+          <Menu
+            icon={<PlaneTakeoff />}
+            title={`${num(transfer)} changed planes`}
+            sub={`${money(now.connections - before.connections)} earned on through tickets`}
+            click={() => go('links')}
+          />
+        )}
+        {markets.length > 0 && (
+          <Menu
+            icon={<Globe2 />}
+            title="New markets unlocked"
+            sub={
+              markets.length > 3
+                ? `${markets.at(-1)!.name} and ${markets.length - 1} more`
+                : markets.map((x) => x.name).join(' · ')
+            }
+            click={() => go('reach')}
+          />
+        )}
+      </div>
+      <button className="btn" onClick={() => go(g.ready ? 'goal' : 'terminal')}>
+        {g.ready ? `Collect rewards · ${money(g.reward)}` : 'Visit SFO airport'} <ArrowRight />
+      </button>
       <div className="ledger">
         <Line label="Revenue">{money(rev)}</Line>
         {now.tips > before.tips && <Line label="VIP tips included">{money(now.tips - before.tips)}</Line>}
@@ -547,28 +650,39 @@ function Report() {
           New license · {ranks[now.level]}! You can now fly the {models[now.level].name}.
         </div>
       )}
-      {zones.some((z) => before.miles < z.miles && now.miles >= z.miles) && (
-        <Menu
-          icon={<Globe2 />}
-          title="New markets unlocked"
-          sub={zones
-            .filter((z) => before.miles < z.miles && now.miles >= z.miles)
-            .map((z) => z.name)
-            .join(' · ')}
-          click={() => go('reach')}
-        />
-      )}
+
       {s.contract && (
         <Line label={`${s.contract.code} contract`}>
           {s.contract.done}/{s.contract.target} flights
         </Line>
       )}
-      <button className="btn" onClick={() => go(g.ready ? 'goal' : 'plan')}>
-        {g.ready ? `Collect rewards · ${money(g.reward)}` : 'Expand network'}
-      </button>
+
       <button className="plain" onClick={() => home()}>
         Back to the skies
       </button>
+    </div>
+  )
+}
+function InstallTip() {
+  const { s } = useUI(),
+    [show, setShow] = useState(shouldOffer),
+    [dialog, setDialog] = useState(false)
+  function close() {
+    rememberOffer()
+    setShow(false)
+    setDialog(false)
+  }
+  if (!show || s.visited.length < 3) return null
+  return (
+    <div className="row">
+      <button className="soft grow" onClick={() => setDialog(true)}>
+        <Download />
+        Play offline
+      </button>
+      <button className="plain" onClick={close}>
+        Not now
+      </button>
+      {dialog && <InstallOffer close={close} />}
     </div>
   )
 }
@@ -598,6 +712,8 @@ export function Office() {
             </span>
             <Paintbrush />
           </button>
+          <Discover />
+          <InstallTip />
           <div>
             <Menu
               icon={<RadioTower />}
@@ -696,6 +812,18 @@ export function Office() {
             [
               'Watch a flight',
               'Pinch or scroll to zoom. Drag to pan. Tap a plane, city or route for details. Swipe the flight card to follow another plane. Tap World to frame your network.',
+            ],
+            [
+              'Take a look inside SFO',
+              'Tap My airport. Meet travelers, follow a boarding queue or tap a shop sign to build. Two linked passenger routes and four flights bring Mira to the gate. Her red violin case follows her trip.',
+            ],
+            [
+              'Earn a keepsake',
+              'Book an existing service in Passenger stories. A character’s wish is optional. Revisit a keepsake to fly for gold or print a postcard. A cut route can be rebooked for free.',
+            ],
+            [
+              'Connect passengers',
+              'From National, two passenger routes at a hub can form a connection. Teal rings show waiting passengers. Check Routes → Connecting flights for actual waits and fare forecasts. Build Operations to change seat priority.',
             ],
             [
               'Unlock the world',

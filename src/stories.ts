@@ -32,6 +32,17 @@ const palette = [
   [0, 3],
   [5, 5],
   [2, 2],
+  // Specialists have their own portraits rather than doubling as regulars.
+  [2, 0],
+  [4, 0],
+  [3, 5],
+  [0, 6],
+  [5, 6],
+  [1, 0],
+  [3, 2],
+  [5, 0],
+  [1, 1],
+  [3, 4],
 ]
 export function complexion(index: number) {
   const [s, h] = palette[index % palette.length] ?? palette[0]

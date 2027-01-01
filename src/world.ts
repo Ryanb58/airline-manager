@@ -1,6 +1,9 @@
 import { paintAtlas } from './atlas'
 import { city, cities } from './cities'
 import { Game, Plane, network, stats } from './engine'
+import { cast, journey } from './stories'
+import { festival } from './festivals'
+import { connecting } from './links'
 const pi = Math.PI,
   merc = (lat: number) => -Math.asinh(Math.tan((lat * pi) / 180)) / (2 * pi),
   unmerc = (y: number) => (Math.atan(Math.sinh(-y * 2 * pi)) * 180) / pi
@@ -16,7 +19,7 @@ const jet = new Path2D(
   'M0 -27 Q4 -27 4 -17 L4 -7 L23 6 L23 10 L4 5 L3 16 L10 22 L10 25 L0 22 L-10 25 L-10 22 L-3 16 L-4 5 L-23 10 L-23 6 L-4 -7 L-4 -17 Q-4 -27 0 -27',
 )
 const star = new Path2D('M0 -9 L2.8 -3 L9 -2.7 L4 2 L5.6 8 L0 5 L-5.6 8 L-4 2 L-9 -2.7 L-2.8 -3Z')
-type Hit = { x: number; y: number; w: number; h: number; code?: string; id?: number }
+type Hit = { x: number; y: number; w: number; h: number; code?: string; id?: number; event?: boolean }
 type Arc = {
   x: number
   y: number
@@ -48,6 +51,7 @@ export function createWorld(
     mode = 0,
     selected = 0,
     dirty = true,
+    paused = false,
     frame = 0,
     prev = 0,
     ready = false
@@ -55,6 +59,7 @@ export function createWorld(
     planes: Hit[] = [],
     arcs: Arc[] = []
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  let lastTracked: number | undefined
   function xy(code: string) {
     const p = city[code]
     return { x: w / 2 + wrap(p.lon / 360 - X) * z, y: h / 2 + (merc(p.lat) - Y) * z }
@@ -90,16 +95,27 @@ export function createWorld(
       dx = 1 - gap,
       dy = ymax - ymin,
       small = w < 720,
-      duo = codes.length === 2
+      duo = codes.length === 2,
+      welcome = get().guide === 'welcome' && duo && small && h > 505
     const k = Math.min(
-      (small ? w * (duo ? 0.49 : 0.76) : w * 0.68) / Math.max(0.003, dx),
+      (small ? w * (duo ? 0.49 : codes.length < 8 ? 0.59 : 0.76) : w * 0.68) / Math.max(0.003, dx),
       (Math.max(h * (small ? 0.31 : 0.445), h - (small ? 410 : 290)) * (duo ? 0.73 : 0.94)) /
         Math.max(0.005, dy),
       62000,
     )
     fly(
-      dx > 0.7 ? 0 : start + dx / 2 + (small ? 12 : 0) / k,
-      (ymin + ymax) / 2 + (small ? Math.max(45, Math.min(56, 230 - h * 0.24)) : h * 0.012) / k,
+      dx > 0.7 ? 0 : start + dx / 2 + (small ? 12 : duo ? -w * 0.07 : 0) / k,
+      (ymin + ymax) / 2 +
+        (welcome
+          ? h < 630
+            ? 91
+            : h < 711
+              ? 87
+              : 117
+          : small
+            ? Math.max(45, Math.min(56, 230 - h * 0.24))
+            : h * 0.012) /
+          k,
       k,
       fast,
     )
@@ -112,7 +128,7 @@ export function createWorld(
     canvas.width = layer.width = w * dpr
     canvas.height = layer.height = h * dpr
     for (const ctx of [g, c]) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    if (initial) fit(undefined, true)
+    if (initial || !drag) fit(undefined, true)
     else move(X, Y, z)
   }
   function round(x: number, y: number, r: number, color: string, line = 0, stroke = 'white') {
@@ -146,6 +162,8 @@ export function createWorld(
   }
   function drawLayer() {
     const s = get(),
+      event = festival(s),
+      passenger = journey(s),
       net = network(s),
       few = s.planes.length < 9,
       small = w < 720
@@ -234,9 +252,18 @@ export function createWorld(
         g.strokeStyle = '#ffffffbf'
         g.lineWidth = weight + 2
         g.stroke()
-        g.strokeStyle = mode === 2 ? (q.net < 0 ? '#e14435' : q.rate > 6000 ? '#008363' : '#df9510') : s.color
+        g.strokeStyle =
+          mode === 2 ? (q.net < 0 ? '#e14435' : q.rate > 6000 ? '#008363' : '#df9510') : (p.paint ?? s.color)
         g.lineWidth = weight
         g.stroke()
+        if (passenger?.planeId === p.id) {
+          g.globalAlpha = 1
+          g.setLineDash([6, 10])
+          g.lineWidth = 4
+          g.strokeStyle = cast[passenger.index].bag
+          g.stroke()
+          g.setLineDash([])
+        }
         g.globalAlpha = 1
       }
     }
@@ -249,7 +276,13 @@ export function createWorld(
         city[code].size
       return score(b.code) - score(a.code)
     })
-    const occupied: Hit[] = []
+    const occupied: Hit[] = small
+      ? [
+          { x: w / 2, y: 33, w: w / 2, h: 33 },
+          ...(s.guide === 'welcome' ? [] : [{ x: w / 2, y: 94, w: w / 2, h: 31 }]),
+          { x: w - 27, y: h * 0.44, w: 27, h: h * 0.15 },
+        ]
+      : []
     function overlaps(x: number, y: number, a: number, b: number) {
       return occupied.some((l) => Math.abs(x - l.x) < l.w + a && Math.abs(y - l.y) < l.h + b)
     }
@@ -313,8 +346,9 @@ export function createWorld(
           [0, rad + hh + 6],
           [-dir * (ww + rad + 8), 0],
         ]
-      if (code === 'SFO' && small) places.unshift(y > 180 ? [0, -rad - hh - 7] : [ww + rad + 9, 0])
-      if (code === 'LAX' && small) places.unshift(h < 630 ? [-ww - rad - 8, 0] : [0, rad + hh + 7])
+      if (code === 'SFO' && small) places.unshift(y > 205 ? [0, -rad - hh - 7] : [ww + rad + 9, 0])
+      if (code === 'LAX' && small)
+        places.unshift(h < 630 || s.guide === 'welcome' ? [-ww - rad - 8, 0] : [0, rad + hh + 7])
       if (code === 'SAN') places.unshift([0, 22])
       for (const [ax, ay] of places) {
         const xx = x + ax,
@@ -342,11 +376,28 @@ export function createWorld(
         break
       }
     }
+    if (event) {
+      const { x, y } = xy(event.code)
+      const flag = { x: x + 13, y: y - 24, w: 27, h: 17, event: true }
+      if (x > 0 && x < w && y > 0 && y < h) {
+        shadow(7)
+        g.beginPath()
+        g.roundRect(flag.x - 23, flag.y - 12, 46, 24, 9)
+        g.fillStyle = event.color
+        g.fill()
+        shadow()
+        g.lineWidth = 2
+        g.strokeStyle = 'white'
+        g.stroke()
+        label(event.code, flag.x, flag.y + 1, 13, '900', '#fff', false)
+        hits.unshift(flag)
+      }
+    }
     dirty = false
   }
   function render(now: number) {
     frame = requestAnimationFrame(render)
-    if (document.hidden) return
+    if (document.hidden || paused) return
     if (tween) {
       const t = clamp((now - tween.t) / 530, 0, 1),
         k = t * t * (3 - 2 * t),
@@ -357,6 +408,12 @@ export function createWorld(
     if (!dirty && now - prev < (reduced ? 240 : 30)) return
     prev = now
     const s = get()
+    const passenger = journey(s)
+    const tracking = passenger?.planeId
+    if (tracking !== lastTracked) {
+      lastTracked = tracking
+      dirty = true
+    }
     if (dirty || !ready) drawLayer()
     c.drawImage(layer, 0, 0, w, h)
     planes = []
@@ -368,7 +425,7 @@ export function createWorld(
         u = p.back ? 1 - t : t,
         { x, y } = pos(a, u),
         key = Math.floor(x / 40) + '/' + Math.floor(y / 40),
-        sel = p.id === selected
+        sel = p.id === selected || p.id === tracking
       if (
         (!sel &&
           s.planes.length > 8 &&
@@ -381,7 +438,7 @@ export function createWorld(
         x > w + 40 ||
         y < -40 ||
         y > h + 40 ||
-        cells.has(key)
+        (cells.has(key) && p.id !== tracking)
       )
         continue
       cells.add(key)
@@ -434,7 +491,7 @@ export function createWorld(
       c.strokeStyle = '#193c72'
       c.lineWidth = 1.6
       c.stroke(jet)
-      c.fillStyle = s.color
+      c.fillStyle = p.paint ?? s.color
       c.fill(
         new Path2D(
           'M-3 12 L3 12 L3 17 L10 22 L10 25 L0 22 L-10 25 L-10 22 L-3 17Z M-23 6 L-19 3 L-19 9 L-23 10 Z M23 6 L19 3 L19 9 L23 10Z',
@@ -442,7 +499,62 @@ export function createWorld(
       )
       c.fillStyle = '#142e50'
       c.fillRect(-2.5, -20, 5, 2.5)
+      if (scale > 0.5) {
+        c.fillStyle = '#b4d4f2'
+        c.fill(new Path2D('M0 -16L3 -16L3 13L0 20ZM-22 7L-4 2V4L-22 9ZM22 7L4 2V4L22 9Z'))
+        for (const side of [-1, 1]) {
+          c.fillStyle = p.paint ?? s.color
+          c.beginPath()
+          c.roundRect(side * 11 - 2.3, -6, 4.6, 10, 1.7)
+          c.fill()
+          c.fillStyle = '#102f57'
+          c.fillRect(side * 11 - 2, -5, 4, 1.5)
+          for (let i = -14; i < 9; i += 3) c.fillRect(side * 2.6 - 0.4, i, 0.9, 1.5)
+        }
+      }
       c.restore()
+    }
+    if (s.links) {
+      for (const code in s.hubs) {
+        const n = connecting(s, code)
+        if (!n) continue
+        const { x, y } = xy(code)
+        if (x < 0 || x > w || y < 0 || y > h) continue
+        c.beginPath()
+        c.arc(x, y, z < 1800 ? 11 : 19, 0, 2 * pi)
+        c.strokeStyle = '#05ae9c'
+        c.lineWidth = 3
+        c.stroke()
+      }
+    }
+    if (passenger && !passenger.paused) {
+      const marker = passenger.aboard
+        ? planes.find((h) => h.id === passenger.planeId)
+        : xy(passenger.path[passenger.leg])
+      if (marker) {
+        const x = marker.x - 18,
+          y = marker.y - 18
+        c.save()
+        c.translate(x, y)
+        c.rotate(-0.26)
+        c.beginPath()
+        if (!passenger.index) {
+          c.roundRect(-2, -15, 5, 10, 2)
+          c.ellipse(0, -4, 6, 6, 0, 0, 2 * pi)
+          c.ellipse(0, 6, 8, 8, 0, 0, 2 * pi)
+        } else {
+          c.roundRect(-4, -12, 8, 7, 2)
+          c.roundRect(-9, -8, 18, 18, 4)
+        }
+        c.strokeStyle = 'white'
+        c.lineWidth = 3
+        c.stroke()
+        c.fillStyle = cast[passenger.index].bag
+        c.fill()
+        c.fillStyle = '#fff4b0'
+        c.fillRect(2, -8, 2, 18)
+        c.restore()
+      }
     }
     if (mode !== 3 && z > 4200) {
       const drift = reduced ? 0 : Math.sin(now / 37000) * 0.03
@@ -541,6 +653,9 @@ export function createWorld(
   document.fonts.ready.then(() => (dirty = true))
   frame = requestAnimationFrame(render)
   return {
+    pause: (value: boolean) => {
+      paused = value
+    },
     fit,
     zoom: (n: number) => fly(X, Y, z * n),
     highlight: (id: number) => {

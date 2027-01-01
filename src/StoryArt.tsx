@@ -18,11 +18,15 @@ export const Portrait = memo(function Portrait({
   shirt?: string
 }) {
   const { skin, hair } = complexion(i)
-  const style = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 7, 4, 2, 0, 1, 3, 9, 6, 5, 4, 7, 8, 0, 1, 5, 6][i] ?? 3
+  const style =
+    [
+      0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 7, 4, 2, 0, 1, 3, 9, 6, 5, 4, 7, 8, 0, 1, 5, 6, 3, 9, 5, 8, 0, 3, 4, 5, 6,
+      1,
+    ][i] ?? 3
   const bun = style === 0 || style === 8,
     curls = [1, 2, 8].includes(style),
     bob = [4, 6, 9].includes(style),
-    glasses = [1, 2, 4, 6, 15, 16, 20, 24].includes(i),
+    glasses = [1, 2, 4, 6, 15, 16, 20, 24, 28, 31, 35].includes(i),
     eyes = [2, 6, 7, 8, 13, 15, 19, 21].includes(i),
     tall = style === 3 || style === 5
   return (
@@ -167,6 +171,20 @@ export const Portrait = memo(function Portrait({
           {style === 6 && <path fill={cream} d="M7 31L20 24Q29 -3 69 9L79 22L94 31Q48 26 7 31" />}
           {style === 7 && (
             <path fill={cream} d="M12 29Q5 16 18 14Q24 0 39 7Q55 -1 68 9Q87 8 84 28Q48 22 12 29" />
+          )}
+          {i >= 26 && (
+            <>
+              <path d="M25 82L43 95L37 99L19 87ZM75 82L57 95L63 99L81 87Z" fill={gold} />
+              {i === 26 && (
+                <g fill="#025bac">
+                  <path d="M15 30Q14 5 49 5T85 28L76 32H23Z" />
+                  <path d="M12 24H88L93 31Q50 38 12 31" fill={ink} />
+                  <path d="M36 14L50 17L64 14L62 19L50 23L38 19Z" fill={gold} />
+                  <path d="M16 35V58M84 35V58" stroke={ink} strokeWidth={8} strokeLinecap="round" />
+                  <path d="M17 55Q16 70 39 70" stroke={ink} strokeWidth={3} fill="none" />
+                </g>
+              )}
+            </>
           )}
         </g>
       </g>

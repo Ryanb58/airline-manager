@@ -274,17 +274,28 @@ export function syncWorld(s: Game) {
   w.scores = zeros()
 }
 
-export function settleWorld(s: Game, p: Plane, q: ReturnType<typeof stats>, n: number) {
+export function settleWorld(
+  s: Game,
+  p: Plane,
+  q: ReturnType<typeof stats>,
+  n: number,
+  fills?: import('./links').AddedSeats,
+) {
   const w = s.world
   if (!w || !n) return
   const e = w.live
   // Award standings only after a Continental close; accumulate from round open
   // even if the airline earns that license partway through a long absence.
   for (let i = 0; i < carriers.length; i++) w.scores[i] += n * scoring(i, p.a, p.b, q)
+  if (fills) {
+    const extra = fills.toA + fills.toB
+    if (business(p.a, p.b)) w.scores[0] += extra * q.km
+    if (beach(p.a, p.b)) w.scores[1] += extra
+  }
   if (e.code !== p.a && e.code !== p.b) return
   const inbound = Math.floor((n + Number((p.back ? p.a : p.b) === e.code)) / 2)
   const prior = won(e),
-    pax = inbound * q.pax,
+    pax = inbound * q.pax + (fills ? (e.code === p.a ? fills.toA : fills.toB) : 0),
     freight = inbound * q.tons
   switch (e.kind) {
     case 0:
@@ -307,7 +318,7 @@ export function settleWorld(s: Game, p: Plane, q: ReturnType<typeof stats>, n: n
       break
     case 4:
       e.done += pax
-      e.extra += (n - inbound) * q.pax
+      e.extra += (n - inbound) * q.pax + (fills ? (e.code === p.a ? fills.toB : fills.toA) : 0)
       break
     case 5:
       if (p.m <= 1) e.done += inbound

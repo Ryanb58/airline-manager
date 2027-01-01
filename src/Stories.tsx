@@ -21,6 +21,7 @@ import {
 import { Portrait, Pin } from './StoryArt'
 import { time, useUI, num } from './ui'
 import { city } from './cities'
+import { Airmail } from './Airmail'
 import './stories.css'
 export { Portrait }
 
@@ -102,6 +103,7 @@ function Memory({ ticket: t, next, track }: { ticket: Ticket; next: () => void; 
       <button className="btn" onClick={next}>
         {completed(s) === chapters ? 'All keepsakes' : 'Who’s next?'} <ArrowRight size={17} />
       </button>
+      <Airmail ticket={t} />
       <details>
         <summary>{part.title} · Original request</summary>
         <p>“{line(s, t, part.ask)}”</p>

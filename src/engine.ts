@@ -3,6 +3,12 @@ import { cities, city } from './cities'
 import { randomAirlineName } from './airlineNames'
 import { sampler, type Reading } from './logbook'
 import { accessible, legMiles, zone } from './reach'
+import { type StoryState, completed, settleStory } from './stories'
+import { type PortState, cups, portMods, sales, settlePort } from './port'
+import { type LinkState, connectionIncome, dropLinks, settleLinks, transfers } from './links'
+import { type WorldState, worldMods, settleWorld, syncWorld, wins } from './festivals'
+import { type PatchState, settlePatches } from './patches'
+import type { ParadeState } from './parade'
 export const models = [
   [
     'Pipit 24',
@@ -163,6 +169,7 @@ export const windowSec = 14400
 export type Fare = 0 | 1 | 2
 export const fares = ['Value', 'Standard', 'Premium']
 export type Plane = {
+  paint?: string
   start?: number
   id: number
   m: number
@@ -178,6 +185,14 @@ export type Plane = {
   earned: number
 }
 export type Game = {
+  edition: number
+  story?: StoryState
+  port?: PortState
+  links?: LinkState
+  world?: WorldState
+  patches?: PatchState
+  parade?: ParadeState
+  regulars?: number[]
   desks?: Record<string, Desk>
   guestAt?: number
   guestCount?: number
@@ -218,6 +233,7 @@ export function fresh(): Game {
     guide: 'welcome',
     miles: 0,
     v: 2,
+    edition: 1,
     wall: Date.now(),
     t: 0,
     name: randomAirlineName(),
@@ -310,6 +326,9 @@ export function quote(s: Game, m: number, a: string, b: string, fare: Fare = 1, 
   const A = city[a],
     B = city[b],
     M = models[m],
+    port = portMods(s, m, a, b),
+    world = worldMods(s, m, a, b),
+    hold = port.cargo * world.cargo,
     km = distance(a, b),
     hub = (s.hubs[a] || 0) + (s.hubs[b] || 0)
   const biz = (A.biz + B.biz) / 20,
@@ -321,25 +340,33 @@ export function quote(s: Game, m: number, a: string, b: string, fare: Fare = 1, 
     (8 + (A.size * B.size * 15 + km * 0.009) * (biz + tour) * 0.59) *
       (1 + 0.18 * hub) *
       (ev === 5 ? 1.35 : 1) *
-      [1.38, 1, 0.5 + 0.22 * biz][fare],
+      [1.38, 1, 0.5 + 0.22 * biz][fare] *
+      port.demand *
+      world.demand,
   )
   const pax = Math.min(demand, Math.round(seats * (premium ? 0.84 : 1))),
-    tons = Math.min(M.cargo, Math.round(3 + 88 * cargo ** 3 + hub * 6))
+    tons = Math.round(Math.min(M.cargo, 3 + 88 * cargo ** 3 + hub * 6) * hold)
   const ticket = Math.round(
     (37 + km * 0.102) *
       [0.84, 1, 1.16 + biz * 0.29][fare] *
       (1 + (ev === 0 ? tour * 0.2 : ev === 3 ? biz * 0.25 : 0)) *
-      (m === 7 ? 2.15 : 1),
+      // The prestige fare is for time saved, not for substituting a jet
+      // on every local hop. Only long business corridors earn the full 2.15×.
+      (m === 7 ? 1 + 1.15 * Math.min(km / 7200, 1) * biz : m === 5 ? 1.1 : 1) *
+      port.ticket *
+      world.ticket,
   )
-  const freight = Math.round(tons * (120 + km * 0.6) * (0.55 + cargo * 0.64) * (ev === 1 ? 1.4 : 1)),
+  const freight = Math.round(
+      tons * (120 + km * 0.6) * (0.55 + cargo * 0.64) * (ev === 1 ? 1.4 : 1) * world.freight,
+    ),
     gross = pax * ticket + freight
   const air = Math.max(9, Math.round((km / M.speed) * 23)),
-    turn = M.turn + (100 - M.reliability),
+    turn = Math.max(5, Math.round((M.turn + (100 - M.reliability)) * port.turn)),
     duration = air + turn
-  const fuel = Math.round(km * M.fuel * (kit ? 0.72 : 1) * (ev === 2 ? 0.7 : 1)),
+  const fuel = Math.round(km * M.fuel * (kit ? 0.72 : 1) * (ev === 2 ? 0.7 : 1) * port.fuel * world.fuel),
     fees = (A.size + B.size) * Math.round(14 + M.seats * 0.11 + M.cargo * 0.8),
     crew = Math.round((45 + seats * 1.2 + M.cargo * 1.7) * (1 + (km / M.speed) * 0.65)),
-    service = Math.round(M.service * (1 + km / 3600) * (kit ? 0.8 : 1))
+    service = Math.round(M.service * (1 + km / 3600) * (kit ? 0.8 : 1) * port.service)
   const cost = fuel + fees + crew + service,
     net = gross - cost
   return {
@@ -430,6 +457,7 @@ export function assign(s: Game, p: Plane, a: string, b: string, f: Fare) {
     quote(s, p.m, a, b, f, p.kit).net <= 0
   )
     return false
+  if (p.a) dropLinks(s, p)
   Object.assign(p, { a, b, start: p.flights, sec: 0, back: false, fare: f })
   if (!s.visited.includes(b)) s.visited.push(b)
   return true
@@ -448,6 +476,7 @@ export function openRoute(s: Game, m: number, a: string, b: string, f: Fare, p?:
 }
 export function retire(s: Game, p: Plane) {
   if (s.planes.includes(p) && s.planes.length > 1 && s.planes.some((other) => other !== p && other.a)) {
+    dropLinks(s, p)
     s.planes = s.planes.filter((o) => o !== p)
     s.cash += Math.floor(p.paid * 0.65)
     return true
@@ -568,6 +597,9 @@ function dispatchOne(s: Game) {
 function nextDispatch(s: Game) {
   const { m, reserve, a, stops } = s.order!
   const first = (Math.floor(s.t / 60) + 1) * 60
+  // Non-flight income can fund an order before projected ticket revenue does.
+  if (s.port || s.planes.length > 1 || s.world || (s.desks && Object.values(s.desks).some((d) => d.level)))
+    return first
   const gap = price(s, m) + reserve - s.cash
   if (gap <= 0 || !hangar(s) || m > tier(s) || blocked(s, m, a, stops[0])) return first
   let rate = 0,
@@ -650,6 +682,12 @@ export function redeem(s: Game) {
   return true
 }
 export const snapshot = (s: Game) => ({
+  souvenirs: completed(s),
+  sales: sales(s),
+  cups: cups(s),
+  transfers: transfers(s),
+  connections: connectionIncome(s),
+  wins: wins(s),
   miles: s.miles,
   tips: Object.values(s.desks ?? {}).reduce((n, d) => n + d.bonus, 0),
   gates: Object.values(s.desks ?? {}).filter((d) => d.gate).length,
@@ -665,12 +703,14 @@ export const snapshot = (s: Game) => ({
   level: tier(s),
   t: s.t,
 })
-export function advance(s: Game, elapsed: number) {
+export function advance(s: Game, elapsed: number, trace = true) {
   if (!Number.isFinite(elapsed) || elapsed <= 0) return
   const end = s.t + Math.min(elapsed, 366 * 86400)
-  const samples = sampler(s, end)
+  // Economic replays can omit historical graph sampling, not any settlement.
+  const samples = trace ? sampler(s, end) : undefined
   const staff = Object.entries(s.desks ?? {}).filter(([, d]) => d.level)
   const autoGate = staff.filter(([, d]) => d.level === 3 && !d.gate)
+  syncWorld(s)
   while (s.t < end) {
     const market = (Math.floor(s.t / windowSec) + 1) * windowSec
     const first = (Math.floor(s.t / 60) + 1) * 60
@@ -678,15 +718,38 @@ export function advance(s: Game, elapsed: number) {
     let until = Math.min(end, market, check, samples?.next ?? Infinity)
     if (autoGate.some(([, d]) => !d.gate)) until = Math.min(until, (Math.floor(s.t / 900) + 1) * 900)
 
+    // National unlocks automatic banks and events. Stop at the exact earning
+    // turn even on a week-long absence; never apply it to earlier tickets.
+    if (!s.unlock && s.flights < thresholds[2] && s.planes.length >= 2) {
+      for (const p of s.planes)
+        if (p.a) {
+          const q = stats(s, p)
+          if (q.net > 0) until = Math.min(until, s.t + (q.duration - p.sec))
+        }
+    }
     const dt = until - s.t
-    for (const p of s.planes) {
+    if (s.story) settleStory(s, until)
+    const quotes: ReturnType<typeof stats>[] = []
+    const seats = tier(s) >= 2 || s.links ? settleLinks(s, until, quotes) : undefined
+    for (const [i, p] of s.planes.entries()) {
       if (!p.a) continue
-      const q = stats(s, p)
+      const q = quotes[i] ?? stats(s, p)
       if (q.net <= 0) continue
       const total = p.sec + dt,
         n = Math.floor((total + 1e-8) / q.duration)
       p.sec = Math.max(0, total - n * q.duration)
       if (!n) continue
+      settlePort(s, p, q, n)
+      const fills = seats?.get(p)
+      settleWorld(s, p, q, n, fills)
+      settlePatches(s, p, q, n, p.a === 'LAS' ? fills?.toA : fills?.toB)
+      // One rotating window-seat regular per completed passenger flight.
+      // Whole cycles sum in constant time; no history is invented on import.
+      if (q.pax) {
+        const ledger = (s.regulars ??= Array(16).fill(0))
+        const start = (p.id - 1 + p.flights) % 16
+        for (let i = 0; i < Math.min(n, 16); i++) ledger[(i + start) % 16] += 1 + Math.floor((n - 1 - i) / 16)
+      }
       if (n % 2) p.back = !p.back
       p.flights += n
       p.earned += n * q.net
@@ -708,9 +771,10 @@ export function advance(s: Game, elapsed: number) {
     for (const [c, d] of staff) runDesk(s, c, d, until)
     s.t = until
     for (const [c, d] of autoGate) if (!d.gate) claimGate(s, c)
-    if (s.t === samples?.next) samples.log()
     if (s.order && !onDuty(s)) delete s.order
     else if (s.t === check) dispatchOne(s)
+    syncWorld(s)
+    if (s.t === samples?.next) samples.log()
   }
   s.cash = Math.max(0, s.cash)
 }

@@ -1,4 +1,8 @@
 import { Station } from './Station'
+import { Headquarters, WindowSeat, StoryRow, EventRow, ConnectionRow, TailShop } from './Discover'
+import { planeLinks, forecastLinks } from './links'
+import { journey } from './stories'
+import { festival } from './festivals'
 import { competition, localMarket } from './stations'
 import { useMemo, useState } from 'react'
 import {
@@ -65,11 +69,11 @@ import {
 } from './ui'
 import { Aircraft } from './Aircraft'
 import { Exchange, Manager, Suggestions } from './Dispatch'
-function Art({ m, hero = false }: { m: number; hero?: boolean }) {
+function Art({ m, hero = false, paint }: { m: number; hero?: boolean; paint?: string }) {
   const { s } = useUI()
   return (
     <div className={hero ? 'illustration' : 'art'}>
-      <Aircraft color={s.color} model={m} />
+      <Aircraft color={paint ?? s.color} model={m} />
     </div>
   )
 }
@@ -278,11 +282,16 @@ function Planner() {
   }
   const shortfall = s.cash < cost * batchSize,
     g = goal(s)
+  const extra = useMemo(
+    () => q && !error && !group && r >= 2 && q.net > 0 && forecastLinks(s, m, a, b, q.fare, p),
+    [s, m, a, b, q?.fare, p, period(s), s.planes.length, s.hubs[a], s.hubs[b], s.auto, error, group, r],
+  )
+  const event = festival(s)
   return (
     <div className="stack">
       <div className="row">
         <div className="art small">
-          <Aircraft model={m} color={s.color} />
+          <Aircraft model={m} color={p?.paint ?? s.color} />
         </div>
         <label className="grow">
           Aircraft
@@ -431,6 +440,12 @@ function Planner() {
                   {money(q.gross)} sales
                 </Line>
                 <Line label={`${money(q.cost)} operating cost`}>{income(q.net)} net</Line>
+                {event && [a, b].includes(event.code) && (
+                  <Line label={`${event.title} included`}>{event.code}</Line>
+                )}
+                {extra && extra.pax > 0 && (
+                  <Line label={`Plus ~${Math.round(extra.pax)} transfers/min`}>{income(extra.rate)}/min</Line>
+                )}
                 {cost > 0 && q.rate > 0 && (
                   <Line label="Estimated payback">{time((cost / q.rate) * 60)}</Line>
                 )}
@@ -560,6 +575,7 @@ function Fleet({ routes }: { routes: boolean }) {
         </button>
       )}
       {routes && <Suggestions />}
+      {routes && <ConnectionRow />}
       {routes && <Menu icon={<Warehouse />} title="Airports & hubs" click={() => go('hubs')} />}
       {tier(s) >= 2 && routes && (
         <Toggle
@@ -607,7 +623,7 @@ function Fleet({ routes }: { routes: boolean }) {
                 <Route />
               </i>
             ) : (
-              <Art m={p.m} />
+              <Art m={p.m} paint={p.paint} />
             )}
             <span className="grow">
               {routes ? p.a + ' – ' + p.b : p.name}
@@ -651,10 +667,11 @@ function Fleet({ routes }: { routes: boolean }) {
 function PlaneDetail({ p }: { p: Plane }) {
   const { s, go, home, change } = useUI(),
     [editing, edit] = useState(false),
-    q = p.a ? stats(s, p) : null
+    q = p.a ? stats(s, p) : null,
+    extra = planeLinks(s, p)
   return (
     <div className="stack">
-      <Art hero m={p.m} />
+      <Art hero m={p.m} paint={p.paint} />
       <div className="row between">
         <div className="grow">
           <small>
@@ -705,6 +722,13 @@ function PlaneDetail({ p }: { p: Plane }) {
               {p.start === p.flights && q.net > 0 ? 'First leg…' : 'Reroute'}
             </button>
           </div>
+          {!!q.pax && q.net > 0 && <WindowSeat p={p} />}
+          {extra.pax > 0 && (
+            <button className="link-jump" onClick={() => go('links', { code: s.hubs[p.a] ? p.a : p.b })}>
+              ~{Math.round(extra.pax)} transfers/min · {income(extra.rate)}/min extra{' '}
+              <ChevronRight size={15} />
+            </button>
+          )}
           <Line label={`${num(q.km)} km · ${q.duration}s cycle`}>
             <span className="green">{income(Math.max(0, q.rate))}/min</span>
           </Line>
@@ -744,6 +768,7 @@ function PlaneDetail({ p }: { p: Plane }) {
         />
       )}
       <Line label={`${short(p.flights)} flights`}>{money(p.earned)} earned</Line>
+      <TailShop p={p} />
       {s.planes.some((x) => x !== p && x.a) && (
         <button className="plain red" onClick={() => go('confirm', { id: p.id })}>
           Retire · recover {money(Math.floor(p.paid * 0.65))}
@@ -774,6 +799,9 @@ function Airport({ code }: { code: string }) {
           {hub ? 'Level ' + hub + ' hub' : has ? 'Connected' : 'Not served'} · Class {size(s, code)} runway
         </p>
       </div>
+      {code === 'SFO' && <Headquarters small />}
+      {journey(s)?.path.includes(code) && <StoryRow />}
+      <EventRow code={code} />
       <div className="metrics">
         {[
           ['Business', c.biz],
@@ -811,6 +839,7 @@ function Airport({ code }: { code: string }) {
       {has && (
         <>
           <Station code={code} />
+          {!!hub && <ConnectionRow code={code} />}
           <Line label="Gates in use">
             {links.length} / {capacity(s, code)}
           </Line>

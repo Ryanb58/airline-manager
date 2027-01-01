@@ -46,7 +46,7 @@ function perk(p: Project, l: number, r: number) {
     case 'hangar':
       return `−${l * 20}% service cost`
     case 'intl':
-      return `+${18 * l}% transfer demand · −${l * 2}s walk`
+      return `+${9 * l}% of ticket per transfer · −${l * 2}s walk`
     case 'cargo':
       return `+${l * 15}% freight capacity`
     case 'ops':
@@ -307,7 +307,7 @@ export function Crew() {
           const m = roster(s, id)
           return (
             <button key={job.name} onClick={() => pick(id)} aria-label={job.name} aria-pressed={idx === id}>
-              <Portrait index={10 + id} size={41} />
+              <Portrait index={26 + id} size={41} />
               {!m && job.rank > tier(s) ? (
                 <LockKeyhole size={16} />
               ) : (
@@ -319,7 +319,7 @@ export function Crew() {
       </div>
       <div className="pa-hero pa-staff" key={idx + ':' + (member?.stars ?? -1)}>
         <div className="pa-sign">
-          <Portrait index={idx + 10} size={76} />
+          <Portrait index={idx + 26} size={76} />
           <div>
             <div className="pa-caption">
               {member ? `${grades[stars]} · ` : ''}

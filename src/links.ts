@@ -119,7 +119,10 @@ export function connecting(s: Game, code: string): number {
   return totals[code] || 0
 }
 
-type Leg = { p: Plane; q: ReturnType<typeof stats>; landings: number }
+// Filled seats only. A local passenger who upgraded to a through ticket is
+// already in the manifest; counting them again here would double race scores.
+export type AddedSeats = { toA: number; toB: number }
+type Leg = { p: Plane; q: ReturnType<typeof stats>; landings: number; fills: Map<Plane, AddedSeats> }
 type Spoke = {
   leg: Leg
   code: string
@@ -247,6 +250,7 @@ function build(s: Game, legs: Leg[], key: string): Plan {
 }
 function timetable(s: Game, dt: number, quotes?: Leg['q'][]): Plan {
   const legs: Leg[] = []
+  const fills = new Map<Plane, AddedSeats>()
   let key = String(level(s, 'intl')) + ';'
   for (const h in s.hubs) key += h + s.hubs[h] + policy(s, h) + ';'
   for (let i = 0; i < s.planes.length; i++) {
@@ -254,7 +258,7 @@ function timetable(s: Game, dt: number, quotes?: Leg['q'][]): Plan {
     if (!p.a || !models[p.m].seats) continue
     const q = quotes?.[i] ?? stats(s, p)
     key += `${p.id}:${p.a}${p.b}${p.m}/${q.net > 0 ? q.duration : 0};`
-    legs.push({ p, q, landings: arrivals(p, q, dt) })
+    legs.push({ p, q, landings: arrivals(p, q, dt), fills })
   }
   let plan = cache.get(s)
   if (!plan || plan.key !== key) {
@@ -284,6 +288,13 @@ const freshSeats = (x: Spoke, start: number, n: number) => Math.min(n, Math.max(
 const value = (x: Spoke, n: number, extra: number) => n * x.uplift + extra * x.leg.q.ticket
 function book(s: Game, l: LinkState, x: Spoke, n: number, extra: number, completed: boolean) {
   const gross = value(x, n, extra)
+  if (extra) {
+    const { p, fills } = x.leg
+    const seats = fills.get(p) ?? { toA: 0, toB: 0 }
+    if ((p.a === x.code) === completed) seats.toA += extra
+    else seats.toB += extra
+    fills.set(p, seats)
+  }
   s.pax += extra
   l.extra += extra
   s.gross += gross
@@ -396,6 +407,7 @@ export function settleLinks(s: Game, until: number, quotes: Leg['q'][] = []) {
     }
   }
   if (hotel) serveHotel(s, hotel)
+  return plan.legs[0]?.fills
 }
 
 // Steady-state service at this market's fares; real settlements above include

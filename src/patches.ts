@@ -185,10 +185,10 @@ export function validatePatches(s: Game): boolean {
   return a.pin === undefined || seen.has(a.pin)
 }
 // Before back flips. An odd batch has one extra arrival in the initial direction.
-export function settlePatches(s: Game, p: Plane, q: { pax: number }, n: number) {
+export function settlePatches(s: Game, p: Plane, q: { pax: number }, n: number, extra = 0) {
   if (!q.pax || (p.a !== 'LAS' && p.b !== 'LAS')) return
   const arrivals = Math.floor((n + Number((p.back ? p.a : p.b) === 'LAS')) / 2)
-  if (arrivals) album(s).vegas += arrivals * q.pax
+  if (arrivals) album(s).vegas += arrivals * q.pax + extra
 }
 export function patchPaints(s: Game): string[][] {
   return patches.filter((p) => s.patches?.earned.some((x) => x.id === p.id)).map((p) => [p.paint, p.hex])

@@ -47,13 +47,34 @@ import { UI, useUI, View, Page, Go, short, money, income, Flight, tag, Bar } fro
 import { Operations } from './Operations'
 import { Office } from './Office'
 import { Welcome } from './Welcome'
-import { InstallOffer } from './InstallOffer'
-import { shouldOffer } from './install'
+import './install'
+import { Headquarters, StoryRow, Traveler } from './Discover'
+import { Terminal } from './Terminal'
+import { Parade, ParadeSky } from './Parade'
+import { Stories } from './Stories'
+import { Patches, PinnedPatch } from './Patches'
+import { Build, Crew } from './Port'
+import { LinkPanel } from './LinkPanel'
+import { Festivals, Rivals } from './Festivals'
+import { festival } from './festivals'
+import { storyLead } from './stories'
+import { linkBoard } from './links'
 import './style.css'
 import './dispatch.css'
 import { reach, zones } from './reach'
 import { MileageButton } from './WorldLevels'
+import './discovery.css'
 const names: Record<Page, string> = {
+  terminal: 'San Francisco',
+  build: 'Development',
+  stories: 'Passenger stories',
+  patches: 'Route patches',
+  parade: 'Air parade',
+  traveler: 'Window seat',
+  crew: 'Crew',
+  links: 'Connections',
+  festivals: 'World events',
+  rivals: 'Rival airlines',
   reach: 'World levels',
   tower: 'Control tower',
   honors: 'Airline badges',
@@ -90,10 +111,22 @@ const nav = [
   ['market', 'Market', Store],
   ['airline', 'Airline', Building2],
 ] as const
+const scenes = {
+  build: Build,
+  crew: Crew,
+  stories: Stories,
+  patches: Patches,
+  traveler: Traveler,
+  links: LinkPanel,
+  festivals: Festivals,
+  rivals: Rivals,
+  parade: Parade,
+}
 function Sheet({ deep }: { deep: boolean }) {
   const { s, v, home, back } = useUI(),
     start = useRef(0),
-    ref = useRef<HTMLDivElement>(null)
+    ref = useRef<HTMLDivElement>(null),
+    Scene = scenes[v.page as keyof typeof scenes]
   useEffect(() => {
     ref.current?.focus({ preventScroll: true })
   }, [v])
@@ -105,7 +138,7 @@ function Sheet({ deep }: { deep: boolean }) {
         aria-modal={true}
         ref={ref}
         tabIndex={-1}
-        className="sheet"
+        className={`sheet page-${v.page}`}
         onClick={(e) => e.stopPropagation()}
       >
         <header
@@ -128,8 +161,14 @@ function Sheet({ deep }: { deep: boolean }) {
           </button>
         </header>
         <div className="scroll">
-          <Operations />
-          <Office />
+          {Scene ? (
+            <Scene />
+          ) : (
+            <>
+              <Operations />
+              <Office />
+            </>
+          )}
         </div>
       </section>
     </div>
@@ -151,7 +190,6 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
         screens.push({ page: 'welcome', returnToReport: away })
       return screens
     }),
-    [installOpen, setInstallOpen] = useState(shouldOffer),
     [focus, setFocus] = useState(s.planes[0].id),
     [toast, setToast] = useState(''),
     [before, setBefore] = useState(initialBefore),
@@ -159,6 +197,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
     [profit, setProfit] = useState({ val: 0, key: 0 }),
     [, refresh] = useReducer((i) => i + 1, 0)
   const v = stack.at(-1) || { page: 'map' }
+  const opening = v.page === 'welcome' && s.guide === 'welcome' && !v.returnToReport
   const g = goal(s),
     r = tier(s),
     p = s.planes.find((p) => p.id === focus && p.a) || s.planes.find((p) => p.a)!,
@@ -170,13 +209,23 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
     ? 'Choose a city for your next plane'
     : g.ready
       ? 'Tap to collect your first grant'
-      : `$6,000 grant after turnaround · ${Math.ceil(q.duration - p.sec)}s`
+      : `$6,000 grant in ${Math.ceil(q.duration - p.sec)}s`
+  // The initial boarding pass floats over a playable map. Taking any other
+  // action is a valid way to start; don't reopen setup on the next visit.
+  function dismissIntro() {
+    if (game.current.guide !== 'welcome') return
+    delete game.current.guide
+    save(game.current)
+    stackSet((a) => a.filter((view) => view.page !== 'welcome'))
+  }
   const go: Go = (page, opts = {}) => {
+    if (page !== 'welcome') dismissIntro()
     setToast('')
     stackSet((a) => [...(page === 'delivery' ? [] : a.slice(-6)), { page, ...opts }])
   }
   const back = () => stackSet((a) => a.slice(0, -1))
   const home = (plane?: Airplane) => {
+    dismissIntro()
     stackSet([])
     if (plane?.a) {
       setFocus(plane.id)
@@ -244,7 +293,8 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
         if (hit?.id) {
           setFocus(hit.id)
           go('plane', { id: hit.id })
-        } else if (hit?.code) go('airport', { code: hit.code })
+        } else if (hit?.event) go('festivals')
+        else if (hit?.code) go('airport', { code: hit.code })
       },
     ))
     let last = performance.now(),
@@ -282,6 +332,12 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
         if (dt < 5) notify(`Piper opened ${state.dispatch?.last}`)
       } else if (!snap.stopped && state.dispatch?.stopped) notify('Order stopped · Check Manager')
       if (ev !== period(state)) map.refresh()
+      if (snap.souvenirs !== (state.story?.tickets.length ?? 0) && state.story?.unread) {
+        map.refresh()
+        save(state)
+        if (dt < 5) ding(state, true)
+      }
+      if (snap.level < 2 && tier(state) >= 2) map.refresh()
       if (area !== reach(state)) {
         map.refresh()
         if (dt < 5) notify(`${zones[reach(state)].name} unlocked!`)
@@ -347,7 +403,18 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
     world.current?.highlight(p.id)
     world.current?.layer(layer)
   }, [p.id, layer])
-  const net = s.planes.reduce((sum, x) => sum + (x.a ? Math.max(0, stats(s, x).rate) : 0), 0)
+  useEffect(() => {
+    world.current?.pause(v.page === 'terminal')
+  }, [v.page])
+  const intro = useRef(opening)
+  useEffect(() => {
+    if (intro.current && !opening) world.current?.fit(undefined, true)
+    intro.current = opening
+  }, [opening])
+  const net =
+    s.planes.reduce((sum, x) => sum + (x.a ? Math.max(0, stats(s, x).rate) : 0), 0) +
+    (r >= 2 ? linkBoard(s).reduce((n, h) => n + h.rate, 0) : 0)
+  const event = festival(s)
   return (
     <UI.Provider
       value={{
@@ -369,8 +436,9 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
         back,
       }}
     >
-      <main inert={installOpen || !!stack.length}>
+      <main inert={!opening && !!stack.length} className={opening ? 'opening' : ''}>
         <canvas ref={canvas} aria-label="World flight map" />
+        {!stack.length && <ParadeSky map />}
         <div className="hud">
           <button
             className="brand glass"
@@ -434,6 +502,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
         <button
           className={'mission glass ' + (g.ready ? 'ready ' : '') + (coaching ? 'first-tip' : '')}
           onClick={() => {
+            dismissIntro()
             if (g.ready && claim(s)) change(`${money(g.reward)} reward collected`, true)
             else if (planning) go('plan')
             else go('goal')
@@ -446,6 +515,25 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
           </span>
           <ChevronRight size={17} />
         </button>
+        <div className="hangout">
+          <Headquarters />
+          {storyLead(s) && <StoryRow compact />}
+          {event && (
+            <button className="event-chip glass" onClick={() => go('festivals')}>
+              <span style={{ background: event.color }}>{event.code}</span>
+              <b>{event.title}</b>
+            </button>
+          )}
+        </div>
+        {s.patches?.pin && (
+          <button
+            className="pin-map"
+            aria-label="Pinned route patch"
+            onClick={() => go('patches', { code: s.patches!.pin })}
+          >
+            <PinnedPatch s={s} size={55} />
+          </button>
+        )}
         <div className="compass">
           <button className="icon glass piper-map" aria-label="Manager" onClick={() => go('manager')}>
             <img src="/piper.svg" alt="" />
@@ -483,7 +571,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
           }}
         >
           <div className="mini-art">
-            <Aircraft model={p.m} color={s.color} />
+            <Aircraft model={p.m} color={p.paint ?? s.color} />
           </div>
           <div className="flight">
             <div className="row between">
@@ -520,8 +608,8 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
         )}
         {storageStatus() && <div className="notice">{storageStatus()}</div>}
       </main>
-      {installOpen ? (
-        <InstallOffer close={() => setInstallOpen(false)} />
+      {v.page === 'terminal' ? (
+        <Terminal />
       ) : v.page === 'welcome' ? (
         <Welcome />
       ) : (
