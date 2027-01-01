@@ -28,6 +28,10 @@
   font-size: 13px;
   border-radius: 11px;
 }
+.stActions button.btn {
+  flex: 1.35;
+  gap: 5px;
+}
 .stTabs [aria-pressed='true'] {
   background: white;
   box-shadow: 0 2px 4px #19335222;
