@@ -1,4 +1,5 @@
 import { stats, type Game } from './engine'
+import { city } from './cities'
 import type { Go } from './ui'
 import { level } from './port'
 import { cast, journey, complexion } from './stories'
@@ -10,15 +11,15 @@ import { actors } from './terminalActors'
 
 const campusKeys = ['cargo', 'museum', 'hangar', 'academy', 'lab', 'ops', 'hotel', 'tower']
 const keys = [...campusKeys, 'deck', 'intl', 'bags', 'cafe', 'gift', 'vip']
-// Signed time relative to the next SFO departure. At sec=0 a leg is
+// Signed time relative to this airport's next departure. At sec=0 a leg is
 // airborne; turnaround belongs to its inbound leg, not the return flight.
-export function movements(s: Game) {
+export function movements(s: Game, code = 'SFO') {
   return s.planes
-    .filter((p) => p.a === 'SFO' || p.b === 'SFO')
+    .filter((p) => p.a && p.b && (p.a === code || p.b === code))
     .map((p) => {
       const { air, turn, duration, pax, tons, net } = stats(s, p)
-      const inbound = (p.back ? p.a : p.b) === 'SFO',
-        dest = p.a === 'SFO' ? p.b : p.a
+      const inbound = (p.back ? p.a : p.b) === code,
+        dest = p.a === code ? p.b : p.a
       const dep = net > 0 ? (inbound ? 1 : 2) * duration - p.sec : Infinity
       return { p, dep, eta: dep - turn, air, pax, tons, turn, net, dest, inbound }
     })
@@ -26,7 +27,7 @@ export function movements(s: Game) {
 }
 
 type Target = { x: number; y: number; w: number; h: number; open: () => void; priority: number }
-export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go) {
+export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code = 'SFO', active = true) {
   const c = canvas.getContext('2d', { alpha: false })!,
     b = brushes(c),
     { plane, bag, truck, person, cab } = actors(c, b)
@@ -36,8 +37,10 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go) {
   const people = Array.from({ length: 16 }, (_, i) => travelerLook(i))
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const targets: Target[] = []
-  const hit = (x: number, y: number, w: number, h: number, open: () => void, priority = 1) =>
-    targets.push({ x, y, w, h, open, priority })
+  const interactive = active && code === 'SFO'
+  function hit(x: number, y: number, w: number, h: number, open: () => void, priority = 1) {
+    if (interactive) targets.push({ x, y, w, h, open, priority })
+  }
   const build = (key: string) => () => go('build', { code: key }),
     links = () => go('links', { code: 'SFO' }),
     crew = () => go('crew'),
@@ -53,13 +56,23 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go) {
     const width = canvas.clientWidth,
       height = canvas.clientHeight
     if (!width || !height) return
-    scale = Math.min(width / 390, height / 740)
+    // The CSS reserves a strip for the sheet. Frame the subject in the
+    // exposed space while the same canvas continues painting beneath it.
+    const style = getComputedStyle(canvas.parentElement!),
+      openWidth = width - parseFloat(style.paddingRight),
+      openHeight = height - parseFloat(style.paddingBottom),
+      sceneHeight = code === 'SFO' ? 740 : 515
+    scale = Math.min(openWidth / 390, height / sceneHeight)
     // Keep the dollhouse readable on wide screens and in landscape. Extend
     // its halls and the runway beyond the feature gates on both sides.
     w = width / scale
     h = height / scale
-    left = (390 - w) / 2
-    top = -(h - 740) * 0.58
+    left = (390 - openWidth / scale) / 2
+    top = -(h - sceneHeight) * 0.58
+    if (openHeight < height) {
+      const center = code === 'SFO' ? 248 : 212
+      top = Math.max(14, center - openHeight / (2 * scale))
+    }
     const ratio = Math.min(devicePixelRatio || 1, 2.5, 1750 / width, 2150 / height)
     canvas.width = bg.width = Math.ceil(width * ratio)
     canvas.height = bg.height = Math.ceil(height * ratio)
@@ -94,7 +107,57 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go) {
     }
     choice?.open()
   }
+  function restoreBackdrop() {
+    c.save()
+    c.resetTransform()
+    c.drawImage(bg, 0, 0)
+    end()
+  }
+  function outstation() {
+    if (!cache) {
+      brushes(ground).outstation(left, w, top, h, code, city[code]?.name ?? code)
+      cache = code
+    }
+    restoreBackdrop()
+    const t = reduced.matches ? 1 : s.t,
+      roster = movements(s, code),
+      flights = roster.filter((f) => f.net > 0)
+    cloud(left + cycle(t * 3 + 30, w + 140) - 70, 72, 0.6)
+    for (const [i, { p, eta, dep }] of flights
+      .filter((f) => f.inbound && f.eta < 5)
+      .slice(0, 2)
+      .entries()) {
+      const u = clamp(1 - eta / 5),
+        x = 120 + i * 158 - (1 - u) * 180 + 25 * clamp(1 - dep / 2),
+        y = 229 - (1 - u) * 83
+      if (eta <= 0) shadow(x, y, 56, 4)
+      plane(x, y, 0.59, p.m, p.paint || s.color, p.id, t, (u - 1) * 0.15)
+    }
+    const leaving = flights.find((f) => !f.inbound && f.p.sec < Math.min(7, f.air * 0.68))
+    if (leaving) {
+      const { p, air } = leaving,
+        u = p.sec / Math.min(7, air * 0.68)
+      plane(166 + u * u * 335, 177 - 106 * u, 0.63 - 0.22 * u, p.m, p.paint || s.color, p.id, t, 0.25 * u)
+    }
+    text('DEPARTURES', 45, 298, 11, gold, 'left')
+    if (!roster.length) text('No scheduled flights', 45, 315, 11, white, 'left')
+    roster.slice(0, 3).forEach(({ p, dest, dep, eta }, i) => {
+      const y = 316 + i * 16
+      rect(44, y - 11, 164, 14, '#2a455d')
+      text(`AM ${p.id}`, 49, y, 10, white, 'left')
+      text(dest, 124, y, 11, gold)
+      text(
+        !Number.isFinite(dep) ? 'Paused' : dep < 2 ? 'Taxi' : eta < 0 ? 'At gate' : `${Math.ceil(dep)}s`,
+        202,
+        y,
+        10,
+        '#b9eee3',
+        'right',
+      )
+    })
+  }
   function paint() {
+    if (code !== 'SFO') return outstation()
     const l: Campus = { hub: s.hubs.SFO || 1, wing: s.port?.wing ?? 0 },
       roster = movements(s),
       flights = roster.filter((f) => f.net > 0),
@@ -111,10 +174,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go) {
       brushes(ground).scenery(l, left, w, top, h)
       cache = version
     }
-    c.save()
-    c.resetTransform()
-    c.drawImage(bg, 0, 0)
-    end()
+    restoreBackdrop()
     targets.length = 0
     function traveler(
       x: number,
@@ -572,7 +632,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go) {
   frame(performance.now())
   const observer = new ResizeObserver(resize)
   observer.observe(canvas)
-  canvas.addEventListener('click', pointer)
+  if (interactive) canvas.addEventListener('click', pointer)
   return () => {
     cancelAnimationFrame(request)
     observer.disconnect()

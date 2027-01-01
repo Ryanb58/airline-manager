@@ -28,3 +28,25 @@ it('only schedules actual SFO assignments; supports reverse, idle and cargo airc
   expect(f[0]).toMatchObject({ inbound: true, dest: 'LAX', pax: 0, p: { id: 2 } })
   expect(f[1].p).toBe(p)
 })
+
+it('other airports get only their own flights and the opposite direction on a shared route', () => {
+  const s = fresh(),
+    p = s.planes[0],
+    { duration, air } = stats(s, p)
+  s.planes.push({ ...p, id: 2, a: 'SFO', b: 'LAS' }, { ...p, id: 3, a: 'LAX', b: 'SAN' })
+  expect(movements(s, 'LAX').map((f) => f.p.id)).toEqual([1, 3])
+  expect(movements(s, 'LAX')[0]).toMatchObject({
+    inbound: true,
+    dest: 'SFO',
+    dep: duration - p.sec,
+    eta: air - p.sec,
+  })
+  const elapsed = duration - p.sec
+  advance(s, elapsed)
+  expect(movements(s, 'LAX').find((f) => f.p === p)).toMatchObject({
+    inbound: false,
+    dest: 'SFO',
+    dep: duration * 2,
+  })
+  expect(movements(s, 'JFK')).toEqual([])
+})

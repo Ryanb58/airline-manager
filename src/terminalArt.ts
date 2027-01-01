@@ -477,5 +477,58 @@ export function brushes(c: CanvasRenderingContext2D) {
       if (i % 144 === 0) plant(i + 20, 785, 1.14)
     }
   }
-  return { rect, dot, path, line, text, grad, place, end, shadow, box, cloud, scenery, plant }
+  // A stylized local terminal, not a copy of the HQ or a claim about
+  // the real airport's architecture.
+  function outstation(left: number, w: number, top: number, h: number, code: string, name: string) {
+    rect(left, top, w, h, grad(0, 153, '#59aeea', '#97dcf4', '#fff0ca'))
+    dot(313, 70, 30, '#fff5c7')
+    for (let x = Math.floor(left / 390) * 390; x < left + w; x += 390) {
+      place(x, 0)
+      cloud(33, 88, 0.61)
+      cloud(225, 51, 0.86)
+      path('M-2 131Q23 114 56 120Q115 82 173 125Q260 84 295 115Q342 105 392 131V153H-2', '#94b7c0')
+      path('M-2 137Q37 122 67 129Q181 113 216 136Q297 111 350 129Q376 127 392 137V158H-2', '#78ac8d')
+      end()
+    }
+    rect(left, 145, w, 37, '#829761')
+    rect(left, 155, w, 27, '#5a7088')
+    rect(left, 157, w, 1, white)
+    rect(left, 179, w, 1, white)
+    for (let x = Math.floor(left / 52) * 52; x < left + w; x += 52) {
+      rect(x, 167, 28, 2, white)
+      dot(x, 183, 1.4, gold)
+    }
+    rect(left, 187, w, 71, grad(187, 71, '#cad8dd', '#a3b6c6'))
+    rect(left, 221, w, 1, '#6c869963')
+    path('M5 233H76Q93 233 105 219L125 196H279Q296 196 309 219L327 233H386', '#ffd579', 2.5)
+    for (const x of [107, 279]) {
+      line(x, 216, x, 243, '#f9dc79', 2)
+      line(x - 9, 242, x + 9, 242, '#f9dc79', 2)
+    }
+    // Wide roof, glazed concourse, departure board and boarding doors.
+    rect(left, 254, w, 138, grad(254, 138, '#5d93b0', '#bbddee', '#e5ebdd'))
+    for (let x = Math.floor(left / 64) * 64; x < left + w; x += 64) {
+      rect(x, 260, 5, 124, '#4f718e')
+      place(x, 0)
+      path('M46 274H57L21 376H8Z', '#ffffff29')
+      end()
+    }
+    box(left, 247, w, 17, '#e9f5f6')
+    box(30, 273, 190, 88, '#102d46', 8)
+    box(273, 282, 86, 104, '#eff6e4', 6)
+    rect(281, 306, 70, 80, grad(306, 80, '#275476', '#8eb9ca'), 3)
+    rect(315, 306, 3, 80, white)
+    text('BOARDING', 316, 298, 11)
+    rect(left, 387, w, 20, '#beced1')
+    box(left, 404, w, 14, '#7d9bb0')
+    rect(left, 419, w, Math.max(0, top + h - 419), '#536c84')
+    for (let x = Math.floor(left / 72) * 72; x < left + w; x += 72) {
+      rect(x, 448, 26, 2, '#b3c8d5')
+      if (x % 144 === 0) plant(x + 12, 482, 0.74)
+    }
+    box(29, 100, 231, 35, midnight, 8)
+    text(code, 41, 122, 16, gold, 'left')
+    text(name, 91, 122, 14, white, 'left', 155)
+  }
+  return { rect, dot, path, line, text, grad, place, end, shadow, box, cloud, scenery, outstation, plant }
 }

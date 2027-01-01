@@ -15,6 +15,10 @@
 .termWorld canvas:active {
   cursor: pointer;
 }
+.termWorld[inert],
+.termWorld[inert] canvas {
+  pointer-events: none;
+}
 .termBar,
 .termBottom {
   position: absolute;
@@ -117,11 +121,62 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  .termWorld canvas {
+  .termWorld:not([data-preview]) canvas {
     height: 690px;
   }
   .termBar,
   .termBottom {
     position: fixed;
+  }
+}
+
+/* Airport and development sheets leave a live apron above the controls on
+   phones and open to its side when there's enough room. Keep the scrim
+   clickable for dismissal; only the sheet itself can be interacted with. */
+.termWorld[data-preview],
+.termWorld ~ .veil:has(> :is(.page-build, .page-airport)) {
+  --airport-sheet: 63dvh;
+  --airport-dock: clamp(302px, 38vw, 460px);
+}
+.termWorld[data-preview] {
+  padding-bottom: var(--airport-sheet);
+  overflow: hidden;
+}
+.termWorld ~ .veil:has(> :is(.page-build, .page-airport)) {
+  background: #0c254c13;
+}
+.termWorld ~ .veil > .sheet:is(.page-build, .page-airport) {
+  max-height: var(--airport-sheet);
+  margin-bottom: 0;
+  border-radius: 24px 24px 0 0;
+}
+.termWorld ~ .veil > :is(.page-build, .page-airport) .scroll {
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+  touch-action: pan-y;
+}
+@media (min-width: 760px), (min-width: 590px) and (max-height: 540px) {
+  .termWorld[data-preview] {
+    padding-bottom: 0;
+    padding-right: calc(var(--airport-dock) + max(12px, env(safe-area-inset-right)));
+  }
+  .termWorld ~ .veil:has(> :is(.page-build, .page-airport)) {
+    justify-content: flex-end;
+    align-items: center;
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+  .termWorld ~ .veil > .sheet:is(.page-build, .page-airport) {
+    width: var(--airport-dock);
+    max-height: min(calc(100dvh - 24px), 825px);
+    border-radius: 24px;
+  }
+  .termWorld ~ .veil > :is(.page-build, .page-airport) header {
+    padding-inline: 14px;
+    gap: 7px;
+  }
+  .termWorld ~ .veil > :is(.page-build, .page-airport) header h2 {
+    font-size: clamp(18px, 2.3vw, 23px);
+  }
+  .termWorld ~ .veil > :is(.page-build, .page-airport) header::before {
+    display: none;
   }
 }
