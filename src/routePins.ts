@@ -46,7 +46,9 @@ export function drawStops(
     const span = end.x - start.x,
       dx = span - z * Math.round(span / z),
       dy = end.y - start.y,
-      k = (dy < 0 ? -1 : 1) * Math.min(0.18, 64 / Math.max(1, Math.hypot(dx, dy))),
+      k =
+        (dy < 0 ? -1 : 1) *
+        Math.min(0.18, Math.min(64, (h - top - bottom) * 0.22) / Math.max(1, Math.hypot(dx, dy))),
       ox = -dy * k,
       oy = dx * k,
       ink = blocked ? '#9c5738' : '#1153d5'
@@ -111,7 +113,7 @@ export function drawStops(
     } else dot(x, y, selected ? 5 : muted ? 2.7 : 3.5, '#fff')
     const fs = selected ? 15 : muted ? 12 : 13
     g.font = `${selected ? 900 : 800} ${fs}px "DM Sans Variable", sans-serif`
-    const captions = selected || z > 17500 ? [city[code].name, code] : [code]
+    const captions = selected || z > 17500 || (!muted && z > 7600) ? [city[code].name, code] : [code]
     const hh = selected ? 15 : 12
     placement: for (const caption of captions) {
       const ww = Math.ceil(g.measureText(caption).width / 2) + 9

@@ -19,6 +19,40 @@ main.plotting canvas:not(:active) {
 .route-map[inert] {
   visibility: hidden;
 }
+/* Reserve the same area in the atlas and the sheet so both endpoints and
+   the plane remain visible as the ticket slides up. */
+.route-map[data-review],
+.route-map[data-review] + .veil {
+  --ticket-height: min(71dvh, 660px);
+}
+.route-map[data-review] .plot-card {
+  height: var(--ticket-height);
+  bottom: 0;
+}
+.route-map[data-review] .plot-tools {
+  display: none;
+}
+.route-map[data-review] + .veil {
+  background: #09245910;
+}
+.route-map[data-review] + .veil .page-plan {
+  height: var(--ticket-height);
+  max-height: var(--ticket-height);
+  border-radius: 24px 24px 0 0;
+  margin-bottom: 0;
+}
+.page-plan select[aria-label='Aircraft']:disabled {
+  background-image: none;
+  padding-right: 5px;
+  opacity: 1;
+  -webkit-text-fill-color: var(--ink);
+}
+@media (max-width: 375px) {
+  .page-plan select[aria-label='Aircraft'] {
+    font-size: 14px;
+    padding-left: 8px;
+  }
+}
 .route-map .glass {
   pointer-events: auto;
   background: white;

@@ -50,6 +50,7 @@ export function RouteMap({
   const { s, back, notify } = useUI(),
     M = models[m],
     from = mode === 'from',
+    review = mode === 'review',
     covered = mode === 'review' || mode === 'list'
   const bar = useRef<HTMLDivElement>(null),
     card = useRef<HTMLDivElement>(null),
@@ -88,18 +89,25 @@ export function RouteMap({
   }, [s, options, a, b, from, plane, M])
   const current = useRef<RouteOverlay>(null)
   useLayoutEffect(() => {
-    const bounds = () => ({
-      top: bar.current!.getBoundingClientRect().bottom + 5,
-      bottom: innerHeight - card.current!.getBoundingClientRect().top + 5,
-      right: innerWidth - tools.current!.getBoundingClientRect().left + 5,
-    })
+    const bounds = () =>
+      review
+        ? {
+            top: bar.current!.offsetTop,
+            bottom: innerHeight - card.current!.getBoundingClientRect().top,
+            right: 0,
+          }
+        : {
+            top: bar.current!.getBoundingClientRect().bottom + 5,
+            bottom: innerHeight - card.current!.getBoundingClientRect().top + 5,
+            right: innerWidth - tools.current!.getBoundingClientRect().left + 5,
+          }
     current.current = {
       frame: () => ({ codes: b && !from ? [a, b] : frame, ...bounds() }),
       draw: (...args) => {
         const { top, bottom } = bounds(),
           r = tools.current!.getBoundingClientRect()
         return drawStops(
-          stops,
+          review ? stops.slice(0, 2) : stops,
           a,
           from ? '' : b,
           !!error,
@@ -112,6 +120,7 @@ export function RouteMap({
       tap: (code) => {
         if (covered) return
         if (from) {
+          if (!origins.has(code)) return
           const why = origins.get(code)
           if (why) notify(`${code} · ${why}`)
           else chooseA(code)
@@ -139,6 +148,9 @@ export function RouteMap({
   useLayoutEffect(() => world.refresh(), [world, stops, error, covered])
   useLayoutEffect(() => world.frameDraft(true), [world, from, a, m])
   useLayoutEffect(() => {
+    if (review) return world.previewDraft()
+  }, [world, review])
+  useLayoutEffect(() => {
     if (!from && b && !covered) world.revealDraft()
   }, [world, from, b, covered])
   useLayoutEffect(() => {
@@ -159,7 +171,7 @@ export function RouteMap({
           ? 'Tap another airport to compare'
           : 'Tap a blue airport for your destination'
   return (
-    <section className="route-map" inert={covered} aria-label="Plan on map">
+    <section className="route-map" inert={covered} aria-label="Plan on map" data-review={review || undefined}>
       <div ref={bar} tabIndex={-1} className="plot-head">
         <div className="plot-bar glass">
           {deep ? (

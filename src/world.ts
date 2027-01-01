@@ -737,6 +737,17 @@ export function createWorld(
       }
     },
     frameDraft,
+    // A review has a shallower viewport. Frame the selected pair there,
+    // then return to the user's pan and zoom when the sheet is lowered.
+    previewDraft() {
+      const viewport = { x: X, y: Y, z, w, h }
+      frameDraft(true)
+      return () => {
+        if (!draft) return
+        if (viewport.w === w && viewport.h === h) fly(viewport.x, viewport.y, viewport.z, true)
+        else frameDraft(true)
+      }
+    },
     revealDraft() {
       if (!draft) return
       const { codes, top, bottom, right } = draft.frame()

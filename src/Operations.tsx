@@ -319,7 +319,7 @@ export function Planner({
     <select
       aria-label="Aircraft"
       value={pick}
-      disabled={!!fixed || (!r && !parked.length && onMap)}
+      disabled={!!fixed || (!r && !parked.length)}
       onChange={(e) => {
         setPick(+e.target.value)
         setFare(undefined)
@@ -364,7 +364,8 @@ export function Planner({
         chooseA={(code) => {
           if (code !== a) {
             setA(code)
-            reset()
+            setFare(undefined)
+            if (code === b) setChosen('')
             setFilter(0)
           }
           editMap()
@@ -381,6 +382,7 @@ export function Planner({
           title={mode === 'review' ? 'Review route' : title}
           onBack={editMap}
           dismiss={dismiss}
+          collapse={editMap}
         >
           <div className="stack">
             <div className="row">
@@ -1012,7 +1014,6 @@ export function Operations() {
   switch (v.page) {
     case 'manager':
       return <Manager />
-
     case 'market':
       return <Market />
     case 'model':

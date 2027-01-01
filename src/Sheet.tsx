@@ -6,11 +6,13 @@ export function Sheet({
   title,
   onBack,
   dismiss,
+  collapse = dismiss,
   children,
 }: {
   title: string
   onBack?: () => void
   dismiss: () => void
+  collapse?: () => void
   children: ReactNode
 }) {
   const { s, v } = useUI(),
@@ -20,7 +22,7 @@ export function Sheet({
     ref.current?.focus({ preventScroll: true })
   }, [v])
   return (
-    <div className="veil" onClick={dismiss}>
+    <div className="veil" onClick={collapse}>
       <section
         role="dialog"
         aria-label={title}
@@ -33,7 +35,7 @@ export function Sheet({
         <header
           onTouchStart={(e) => (start.current = e.touches[0].clientY)}
           onTouchEnd={(e) => {
-            if (e.changedTouches[0].clientY - start.current > 55) dismiss()
+            if (e.changedTouches[0].clientY - start.current > 55) collapse()
           }}
         >
           {onBack && (
