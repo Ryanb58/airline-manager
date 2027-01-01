@@ -1,0 +1,127 @@
+.termWorld {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  background: #83e2ff;
+}
+.termWorld canvas {
+  opacity: 1;
+  position: absolute;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.termWorld canvas:active {
+  cursor: pointer;
+}
+.termBar,
+.termBottom {
+  position: absolute;
+  inset: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) auto
+    max(10px, env(safe-area-inset-left));
+  max-width: 596px;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+.termBottom {
+  inset-block: auto max(9px, env(safe-area-inset-bottom));
+  justify-content: center;
+  gap: 10px;
+}
+.termWorld button {
+  pointer-events: auto;
+  background: #fff;
+  color: #173456;
+  box-shadow:
+    0 3px 0 #0b36603b,
+    0 7px 16px #162d5020;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  border-radius: 17px;
+  padding: 0 clamp(9px, 2.8vw, 16px);
+  font-size: clamp(12px, 3.7vw, 16px);
+  min-height: 44px;
+  white-space: nowrap;
+  letter-spacing: -0.2px;
+}
+.termWorld button svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 2.6;
+}
+.termWorld .termTitle {
+  font-weight: 800;
+  gap: 7px;
+  min-width: 0;
+  background: #ffffffd9;
+}
+.termTitle b {
+  font-weight: 1000;
+  color: #125edf;
+}
+.termWorld .termBuild {
+  background: #115ee5;
+  color: white;
+}
+.termStory {
+  min-width: 0;
+}
+.termStory span {
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.termStory svg:first-child {
+  color: #1657bc;
+}
+.termWorld .termAccess {
+  position: fixed;
+  left: -100vw;
+  top: 15%;
+  max-height: 60%;
+  overflow: auto;
+  display: grid;
+  gap: 5px;
+}
+.termAccess:focus-within {
+  left: 10px;
+  background: #173456de;
+  border-radius: 12px;
+  padding: 12px;
+}
+@media (max-height: 600px) {
+  .termWorld button {
+    min-height: 39px;
+  }
+  .termBottom {
+    bottom: max(5px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 345px) {
+  .termWorld .termTitle {
+    flex-direction: column;
+    gap: 0;
+  }
+}
+/* A short landscape phone can pan between floors without reducing people
+   to unselectable dots. The controls stay put. */
+@media (max-height: 520px) {
+  .termWorld {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .termWorld canvas {
+    height: 690px;
+  }
+  .termBar,
+  .termBottom {
+    position: fixed;
+  }
+}
