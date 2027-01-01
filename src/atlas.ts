@@ -1,5 +1,5 @@
 /**
- * Static Bluejay relief atlas. A small overview covers the viewport while
+ * Static Airline Manager relief atlas. A small overview covers the viewport while
  * regional sheets decode. Map units are fractions of one Web Mercator world.
  * See scripts/atlas.md for sources and offline generation.
  */

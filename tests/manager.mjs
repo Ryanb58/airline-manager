@@ -25,7 +25,7 @@ try {
     const save = () =>
       page.evaluate(
         () =>
-          ['bluejay.a', 'bluejay.b']
+          ['airline-manager.a', 'airline-manager.b']
             .map((k) => JSON.parse(localStorage.getItem(k)))
             .filter(Boolean)
             .sort((a, b) => b.rev - a.rev)[0].game,

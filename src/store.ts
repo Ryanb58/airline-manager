@@ -1,3 +1,4 @@
+import { storageKey, previousStorageKey } from './storageKeys'
 import { interval, prices } from './stations'
 import { city } from './cities'
 
@@ -172,7 +173,7 @@ export function parseSave(text: string): Game {
 
 // Each slot is a complete, atomic snapshot. Alternate autosaves so a bad
 // write to both mirrors still leaves a previous flight log to recover.
-const slots = ['bluejay.a', 'bluejay.b', 'bluejay.backup'] as const
+const slots = ['a', 'b', 'backup'].map((slot) => storageKey + '.' + slot)
 const manual = slots[2]
 let revision = 0
 let nextSlot = 0
@@ -190,7 +191,7 @@ export function storageStatus(): string {
 let connection: Promise<IDBDatabase> | undefined
 function open() {
   return (connection ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open('bluejay', 1)
+    const req = indexedDB.open(storageKey, 1)
     req.onupgradeneeded = () => req.result.createObjectStore('saves')
     req.onerror = req.onblocked = () => reject(new Error('Database unavailable'))
     req.onsuccess = () => {
@@ -210,8 +211,8 @@ function open() {
   }))
 }
 
-async function database(keys: readonly string[], data?: string) {
-  const db = await open()
+async function database(keys: readonly string[], data?: string, source?: IDBDatabase) {
+  const db = source ?? (await open())
   return new Promise<Map<string, string>>((resolve, reject) => {
     const tx = db.transaction('saves', data === undefined ? 'readonly' : 'readwrite')
     const store = tx.objectStore('saves')
@@ -228,6 +229,39 @@ async function database(keys: readonly string[], data?: string) {
       }
     }
   })
+}
+
+// Read pre-rename saves only when the requested slots are empty. Never create
+// a legacy database on a new installation or write back to the old namespace.
+async function previousCopies(keys: readonly string[]) {
+  const names = new Map(keys.map((key) => [key.replace(storageKey, previousStorageKey), key]))
+  const copies: [string, string][] = []
+  try {
+    for (const [old, key] of names) {
+      const text = localStorage.getItem(old)
+      if (text !== null) copies.push([key, text])
+    }
+  } catch {
+    /* Storage may be disabled. */
+  }
+  try {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open(previousStorageKey)
+      req.onupgradeneeded = () => req.transaction?.abort()
+      req.onerror = () => reject(req.error)
+      req.onsuccess = () => resolve(req.result)
+    })
+    try {
+      for (const [old, text] of await database([...names.keys()], undefined, db)) {
+        copies.push([names.get(old)!, text])
+      }
+    } finally {
+      db.close()
+    }
+  } catch {
+    /* No previous database. */
+  }
+  return copies
 }
 
 async function read(keys: readonly string[]) {
@@ -247,6 +281,8 @@ async function read(keys: readonly string[]) {
   } catch {
     dbOK = false
   }
+
+  if (!copies.length) copies.push(...(await previousCopies(keys)))
 
   let best: Game | undefined,
     newest = -1

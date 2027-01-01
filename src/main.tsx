@@ -543,7 +543,7 @@ async function start() {
   root.render(<App initial={game} initialBefore={snap} />)
 }
 if (navigator.locks)
-  navigator.locks.request('bluejay-session', { ifAvailable: true }, async (lock) => {
+  navigator.locks.request('airline-manager-session', { ifAvailable: true }, async (lock) => {
     if (!lock) {
       root.render(
         <div className="locked">

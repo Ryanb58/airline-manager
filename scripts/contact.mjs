@@ -1,6 +1,6 @@
 import sharp from 'sharp'
 import fs from 'node:fs'
-const dir = process.env.OUT || '/tmp/bluejay-audit'
+const dir = process.env.OUT || '/tmp/airline-manager-audit'
 for (const w of [390, 360, 440, 320]) {
   const paths = fs
     .readdirSync(dir)

@@ -68,5 +68,5 @@ createServer(async (req, res) => {
     res.writeHead(error instanceof URIError ? 400 : 404).end()
   }
 }).listen(Number(process.env.PORT || 8000), '0.0.0.0', function () {
-  console.log(`Bluejay listening on port ${this.address().port}`)
+  console.log(`Airline Manager listening on port ${this.address().port}`)
 })

@@ -407,7 +407,7 @@ function deliver(s: Game, m: number, paid: number) {
   const p: Plane = {
     id,
     m,
-    name: 'BJ-' + String(id).padStart(3, '0'),
+    name: 'AM-' + String(id).padStart(3, '0'),
     a: '',
     b: '',
     sec: 0,

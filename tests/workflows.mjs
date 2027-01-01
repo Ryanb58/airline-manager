@@ -26,7 +26,7 @@ const btn = (name) =>
 const state = () =>
   p.evaluate(
     () =>
-      ['bluejay.a', 'bluejay.b']
+      ['airline-manager.a', 'airline-manager.b']
         .map((k) => JSON.parse(localStorage.getItem(k)))
         .filter(Boolean)
         .sort((a, b) => b.rev - a.rev)[0].game,
@@ -134,7 +134,7 @@ try {
   await wait()
   await shot('empire')
   await btn('Fleet')
-  await p.locator('input[type=search]').fill('BJ 260')
+  await p.locator('input[type=search]').fill('AM 260')
   await p.locator('.listing').first().click()
   await btn('Locate')
   await wait()

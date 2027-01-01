@@ -59,9 +59,9 @@ node scripts/atlas-check.mjs
 npm run perf
 ```
 
-QA creates viewport captures in `/tmp/bluejay-audit`; run `node scripts/contact.mjs 160` for boards. Tests use separate browser contexts, not your regular save. `evidence/` contains actual simulation tables, test outputs and selected screenshots. Preset screenshots are examples, not months of human play.
+QA creates viewport captures in `/tmp/airline-manager-audit`; run `node scripts/contact.mjs 160` for boards. Tests use separate browser contexts, not your regular save. `evidence/` contains actual simulation tables, test outputs and selected screenshots. Preset screenshots are examples, not months of human play.
 
-In a separate profile, append `#lab` to the URL and reload, or tap **Bluejay · 1.0.0** seven times in Settings. Flight lab can advance, pause, accelerate, inspect routes, set funds, change markets, unlock range classes, spawn, export diagnostics or replace saves. Overrides affect your actual save. Export a file before using. Test preset loading creates a restore point but overwrites the previous manual backup.
+In a separate profile, append `#lab` to the URL and reload, or tap **Airline Manager · 1.0.0** seven times in Settings. Flight lab can advance, pause, accelerate, inspect routes, set funds, change markets, unlock range classes, spawn, export diagnostics or replace saves. Overrides affect your actual save. Export a file before using. Test preset loading creates a restore point but overwrites the previous manual backup.
 
 `GAME_DESIGN.md`, `DECISIONS.md`, `ECONOMY.md`, `PLAYTEST.md`, `ROADMAP.md` document scope and tradeoffs. Map sources in `scripts/atlas.md`; locations rounded from OurAirports public-domain coordinates. DM Sans is distributed under the included SIL Open Font License.
 

@@ -1,4 +1,4 @@
-# Bluejay economy
+# Airline Manager economy
 
 Run `npm run sim` to regenerate [the 49 checkpoint records and catalog diagnostics](evidence/economy.md). This runs `scripts/sim.ts` against `src/engine.ts` and the actual airports. No browser, debug currency, preset fleets or unlock overrides in the seven playthroughs.
 

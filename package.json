@@ -1,7 +1,7 @@
 {
-  "name": "bluejay",
+  "name": "airline-manager",
   "version": "1.0.0",
-  "description": "Bluejay · Offline airline management game",
+  "description": "Airline Manager · Offline airline management game",
   "scripts": {
     "test": "vitest run",
     "dev": "vite --host 0.0.0.0",

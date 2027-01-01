@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 const browser = await chromium.launch({ args: ['--no-sandbox'] })
 const url = process.env.BASE || 'http://localhost:8000/'
 const results = { screens: 0, errors: [], overflow: [], metrics: [] }
-const folder = process.env.OUT || '/tmp/bluejay-audit'
+const folder = process.env.OUT || '/tmp/airline-manager-audit'
 mkdirSync(folder, { recursive: true })
 async function audit(width, height) {
   const ctx = await browser.newContext({

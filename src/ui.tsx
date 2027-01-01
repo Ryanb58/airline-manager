@@ -58,7 +58,7 @@ export const UI = createContext(
 )
 export const useUI = () => useContext(UI)
 export const liveries = [
-  ['Bluejay blue', '#1762ee'],
+  ['Airline Manager blue', '#1762ee'],
   ['Midnight', '#004771'],
   ['Violet', '#724bd8'],
   ['Teal', '#008d85'],
@@ -82,7 +82,7 @@ export function time(n: number) {
         ? `${Math.floor(n / 60)}m ${n % 60}s`
         : `${n}s`
 }
-export const tag = (p: Plane) => 'BJ ' + String(p.id).padStart(3, '0')
+export const tag = (p: Plane) => 'AM ' + String(p.id).padStart(3, '0')
 export function Bar({ n, max }: { n: number; max: number }) {
   return (
     <div className="bar">

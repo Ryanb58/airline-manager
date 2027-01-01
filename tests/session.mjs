@@ -20,7 +20,7 @@ const btn = (name) =>
 const save = () =>
   p.evaluate(
     () =>
-      ['bluejay.a', 'bluejay.b']
+      ['airline-manager.a', 'airline-manager.b']
         .map((x) => JSON.parse(localStorage.getItem(x)))
         .filter(Boolean)
         .sort((x, y) => y.rev - x.rev)[0].game,
@@ -83,7 +83,7 @@ try {
     await q.getByText('Welcome back').waitFor()
     const state = await q.evaluate(
       () =>
-        ['bluejay.a', 'bluejay.b']
+        ['airline-manager.a', 'airline-manager.b']
           .map((x) => JSON.parse(localStorage.getItem(x)))
           .sort((x, y) => y.rev - x.rev)[0].game,
     )

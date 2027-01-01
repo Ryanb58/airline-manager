@@ -1,4 +1,4 @@
-# Bluejay · playtest log
+# Airline Manager · playtest log
 
 All completed in the development VM. These are executable scenario tests and visual reviews, not a user study. No claims of human retention or physical phone testing.
 

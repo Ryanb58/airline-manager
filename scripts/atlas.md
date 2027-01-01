@@ -1,4 +1,4 @@
-# Bluejay physical atlas
+# Airline Manager physical atlas
 
 `public/atlas/` contains the original *rendered* map: 289 WebP images, 9.15 MB total. The application never talks to a map server. The app-shell builder includes all of them; `src/atlas.ts` only needs Canvas 2D and the browser's image decoder. Neither the Python pipeline nor the large source datasets are needed for the game build, deployment or play.
 

@@ -1,10 +1,13 @@
+import { storageKey, previousStorageKey } from './storageKeys'
 interface InstallPrompt extends Event {
   prompt(): Promise<void>
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
 let pending: InstallPrompt | undefined
-const offered = 'bluejay.install-offered'
+const offered = storageKey + '.install-offered'
+const alreadyOffered = (store: Storage) =>
+  store.getItem(offered) || store.getItem(previousStorageKey + '.install-offered')
 
 export function standalone() {
   return (
@@ -30,10 +33,10 @@ export function rememberOffer() {
 export function shouldOffer() {
   if (standalone() || location.hash === '#lab') return false
   try {
-    return !localStorage.getItem(offered) && !sessionStorage.getItem(offered)
+    return !alreadyOffered(localStorage) && !alreadyOffered(sessionStorage)
   } catch {
     try {
-      return !sessionStorage.getItem(offered)
+      return !alreadyOffered(sessionStorage)
     } catch {
       return true
     }
@@ -54,7 +57,7 @@ if (typeof window !== 'undefined') {
   if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     navigator.serviceWorker
       .register('/sw.js', { updateViaCache: 'none' })
-      .catch((error) => console.warn('Bluejay offline mode unavailable:', error))
+      .catch((error) => console.warn('Airline Manager offline mode unavailable:', error))
   }
 }
 

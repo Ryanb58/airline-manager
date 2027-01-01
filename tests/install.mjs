@@ -35,7 +35,7 @@ try {
     async function capture(stage) {
       await dialog.waitFor()
       await page.evaluate(() => document.fonts.ready)
-      await page.screenshot({ path: `/tmp/bluejay-${device}-${stage}.png` })
+      await page.screenshot({ path: `/tmp/airline-manager-${device}-${stage}.png` })
       assert(
         await dialog.evaluate(
           (el) => el.clientWidth === el.scrollWidth && el.scrollHeight === el.clientHeight,

@@ -17,11 +17,11 @@ async function scan(dir, prefix) {
   }
 }
 await scan(out, '/')
-if (!assets['/index.html']) throw new Error('Build the Bluejay shell first')
+if (!assets['/index.html']) throw new Error('Build the Airline Manager shell first')
 
 const worker = `
 const assets = ${JSON.stringify(assets, null, 2)}
-const prefix = 'bluejay-shell-'
+const prefix = 'airline-manager-shell-'
 const name = prefix + revision
 
 // Atomic: a failed download or mixed release leaves the active cache intact.
@@ -54,4 +54,4 @@ self.addEventListener('fetch', event => {
 `
 const version = createHash('sha256').update(worker).digest('hex').slice(0, 20)
 await writeFile(join(out, 'sw.js'), `const revision = '${version}'\n${worker}`)
-console.log(`Bluejay ${version}: ${Object.keys(assets).length} offline assets`)
+console.log(`Airline Manager ${version}: ${Object.keys(assets).length} offline assets`)

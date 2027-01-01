@@ -17,7 +17,7 @@ function diagnostics(s: Game, speed: number) {
     routes: s.planes.filter(p => p.a).map(p => ({ id: p.id, ...stats(s, p) })),
   }
   const a = document.createElement('a')
-  a.download = `bluejay-diagnostics-${Date.now()}.json`
+  a.download = `airline-manager-diagnostics-${Date.now()}.json`
   a.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }))
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)

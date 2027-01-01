@@ -19,7 +19,7 @@ try {
     const dialog = page.locator('dialog[open]')
     const capture = async (suffix) => {
       await page.evaluate(() => document.fonts.ready)
-      await page.screenshot({ path: `/tmp/bj-${width}-${suffix}.png` })
+      await page.screenshot({ path: `/tmp/airline-manager-${width}-${suffix}.png` })
       assert(
         await dialog.evaluate(
           (el) => el.scrollWidth === el.clientWidth && el.scrollHeight === el.clientHeight,
@@ -29,7 +29,7 @@ try {
     const save = () =>
       page.evaluate(
         () =>
-          ['bluejay.a', 'bluejay.b']
+          ['airline-manager.a', 'airline-manager.b']
             .map((k) => JSON.parse(localStorage.getItem(k)))
             .filter(Boolean)
             .sort((a, b) => b.rev - a.rev)[0].game,
@@ -42,7 +42,7 @@ try {
     await btn('Set up my airline')
     const field = page.getByLabel('Airline name')
     const first = await field.inputValue()
-    assert(first && first !== 'Bluejay Air')
+    assert(first.trim() && first.length <= 21)
     await btn('Refresh suggestion')
     const rerolled = await field.inputValue()
     assert(rerolled && rerolled !== first && rerolled.length <= 21)
@@ -64,7 +64,7 @@ try {
     await page.locator('.first-tip').waitFor()
     assert.equal(await dialog.count(), 0)
     await page.locator('canvas[data-ready]').waitFor()
-    await page.screenshot({ path: `/tmp/bj-${width}-tip.png` })
+    await page.screenshot({ path: `/tmp/airline-manager-${width}-tip.png` })
     await btn('Airline')
     await btn(/How to play/)
     await btn('Replay welcome')

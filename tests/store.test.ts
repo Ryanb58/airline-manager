@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { advance, buy, fresh, offer, preset } from '../src/engine'
 import { parseSave } from '../src/store'
+import { previousStorageKey } from '../src/storageKeys'
 
 describe('portable airline saves', () => {
   it('round-trips active flights, an idle plane and a contract without advancing time', () => {
@@ -69,15 +70,29 @@ describe('synchronous pagehide mirror without IndexedDB', () => {
     expect(await recover()).toEqual({ ...fresh(), name: s.name })
   })
 
+  it('carries pre-rename progress forward without overwriting the original or losing its backup', async () => {
+    const { data, load, save, recover } = await setup()
+    const original = fresh()
+    const snapshot = JSON.stringify({ rev: 1, game: original })
+    data.set(`${previousStorageKey}.a`, snapshot)
+    data.set(`${previousStorageKey}.backup`, snapshot)
+    expect(await load()).toEqual(original)
+    save({ ...original, cash: 700 })
+    expect(data.has('airline-manager.b')).toBe(true)
+    expect(data.get(`${previousStorageKey}.a`)).toBe(snapshot)
+    expect((await load()).cash).toBe(700)
+    expect(await recover()).toEqual(original)
+  })
+
   it('recovers a previous autosave, then the manual backup if both slots fail', async () => {
     const { data, load, backup, save } = await setup()
     const s = fresh()
     await backup(s)
     save({ ...s, cash: 100 })
     save({ ...s, cash: 200 })
-    data.set('bluejay.b', '{')
+    data.set('airline-manager.b', '{')
     expect((await load()).cash).toBe(100)
-    data.set('bluejay.a', 'null')
+    data.set('airline-manager.a', 'null')
     expect(await load()).toEqual(s)
   })
 

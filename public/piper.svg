@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none">
-  <title>Piper, Bluejay flight dispatcher</title>
+  <title>Piper, Airline Manager flight dispatcher</title>
   <defs>
     <linearGradient id="crest" x2=".4" y2="1"><stop stop-color="#62ddff"/><stop offset=".58" stop-color="#368efa"/><stop offset="1" stop-color="#164bcb"/></linearGradient>
     <linearGradient id="jacket" x2="0" y2="1"><stop stop-color="#33518d"/><stop offset="1" stop-color="#112448"/></linearGradient>
