@@ -288,8 +288,9 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
       <div className="gate-work turn-work">
         <h3>{status}</h3>
         <p>
-          Staff handle every step automatically.
-          {canAssist ? ' Help for a bonus.' : ' No action needed.'}
+          {canAssist || (a.issue && !reserve)
+            ? 'Help before staff take over to earn a cash bonus.'
+            : 'Staff handle every step automatically. No action needed.'}
         </p>
         {a.issue && (
           <div className="gate-alert">
@@ -300,7 +301,7 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
             {reserve ? (
               <b>Backup busy · {time(reserve)}</b>
             ) : (
-              <button onClick={() => send('spare')}>Send backup · +{money(a.spare)}</button>
+              <button onClick={() => send('spare')}>Send backup · Earn {money(a.spare)}</button>
             )}
           </div>
         )}
@@ -314,7 +315,7 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
                 return (
                   <button key={j.key} onClick={() => send(j.key)}>
                     {labels[i]}
-                    <b>+{money(a.unit)}</b>
+                    <b>Earn {money(a.unit)}</b>
                     <small>{until(j.start)} left</small>
                   </button>
                 )
@@ -351,7 +352,7 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
                 onClick={() => send(stageFuel ? 'fuel' : current.key)}
               >
                 <span>
-                  {next} · +{money(a.unit)}
+                  {next} · Earn {money(a.unit)}
                 </span>
                 <small>
                   {stageFuel ? `Before landing · ${eta}` : `Staff start in ${until(current.start)}`}
@@ -365,10 +366,11 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
             <Check size={16} /> Departed {dest} · {money(p.lastGateBonus)} gate bonus paid
           </div>
         )}
+        {!handoff && reserve > 0 && !a.issue && <small>Backup busy · {time(reserve)}</small>}
         {!handoff && (
-          <div className="gate-bonus">
-            <span>{reserve && !a.issue ? `Backup busy · ${time(reserve)}` : 'Optional bonus'}</span>
-            <b>At departure +{money(a.bonus)}</b>
+          <div className="gate-bonus" role="status">
+            {a.bonus > 0 && <b>Bonus earned: {money(a.bonus)}</b>}
+            <span>{a.bonus > 0 ? 'Paid at departure' : 'Bonuses are paid when the plane departs.'}</span>
           </div>
         )}
       </div>
