@@ -130,7 +130,7 @@ for (const [width, height] of [
     await btn('Back to map')
     await btn('Airline')
     await shot('07-office')
-    await btn(/^Crew 10/)
+    await btn(/^Specialists 10/)
     await btn('Carlos Núñez')
     await btn(/Promote to/)
     await shot('08-crew')

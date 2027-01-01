@@ -183,12 +183,12 @@ function SettingsPage() {
           >
             <option value="auto">Automatic</option>
             <option value="apron">Airport</option>
-            <option value="map">World</option>
+            <option value="map">Network</option>
           </select>
         </label>
         <small>
-          Automatic starts at Airport. After two days, it opens World if you have nine routes or have built an
-          airport facility and hired three ground teams.
+          Automatic starts at Airport. After two days, it opens Network if you have nine routes or have built
+          an airport facility and hired three ground teams.
         </small>
       </div>
       <div>
@@ -446,8 +446,8 @@ function Goals() {
         </button>
       ) : g.link === 'flight' ? (
         <p>
-          Your first flight is already airborne. Revenue posts after landing and turnaround. Claim your grant
-          here, then use New route to buy your second plane.
+          Airport staff handle arrivals, service and boarding automatically. Help at the gate for extra pay.
+          When your plane departs, collect your grant and open a second route.
         </p>
       ) : (
         <button className="btn" onClick={() => go(g.link as 'plan' | 'fleet' | 'hubs')}>
@@ -889,15 +889,19 @@ export function Office() {
           {[
             [
               'Your first minute',
-              'Start at Airport. Meet your arriving plane and stage fuel, then clean, board and clear it for departure. Collect your grant and hire Sofia under Teams. Open a second route to start building your terminal. Tap World anytime to follow your aircraft.',
+              'Your first plane flies automatically. At Airport, follow the blue goal card. Amber jobs pay extra if you help before staff take over. When the plane departs, collect your grant and plan route two.',
             ],
             [
               'Ground operations',
-              'Help the ground team unload, service and board. Each job you start earns a bonus at departure. Clear a ready flight to leave early. Contractors always take over, even offline. Hire your own teams under Gates to shorten every turn. On a fuel alert, send the shared backup truck to the flight you care about most.',
+              'Bonuses pay at departure. Hire Sofia in Airport → Ground crew to shorten stops and cut costs across the airline. In Flights, you can send one backup fuel truck every 45 seconds. Local staff cover the other flights.',
             ],
             [
               'Watch a flight',
-              'Pinch or scroll to zoom. Drag to pan. Tap a plane, city or route for details. Swipe the flight card to follow another plane. Tap World to frame your network.',
+              'Tap Network to see your routes. Pinch or scroll to zoom. Drag to pan. Tap a plane, city or route for details. Swipe the flight card to follow another plane.',
+            ],
+            [
+              'Grow your fleet',
+              'Network → Routes shows active services and suggests new ones. Plan a route to buy and launch a plane in one step. To shop for a plane separately, use Fleet → Buy.',
             ],
             [
               'Build your airports',
@@ -913,7 +917,7 @@ export function Office() {
             ],
             [
               'Unlock the world',
-              'Tap the miles on the map to see your next world level. Every completed flight earns permanent miles for your whole fleet. Your airline license is separate: flights and traffic unlock aircraft and automation.',
+              'Open Network → Activities and tap your miles to see the next world level. Every completed flight earns permanent miles for your whole fleet. Your airline license is separate: flights and traffic unlock aircraft and automation.',
             ],
             [
               'Build outwards',
@@ -933,7 +937,7 @@ export function Office() {
             ],
             [
               'Hire a manager',
-              'Tap Piper on the map to hire a manager with airline cash. Orders buy only the displayed planes and routes. Keep in cash protects your reserve. Contracts last seven days and never renew automatically.',
+              'Open Airline → Manager to hire Piper with airline cash. Orders buy only the displayed planes and routes. Keep in cash protects your reserve. Contracts last seven days and never renew automatically.',
             ],
           ].map(([a, b]) => (
             <div key={a}>

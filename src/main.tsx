@@ -1,8 +1,6 @@
-import { vip } from './stations'
 import { useEffect, useRef, useState, useReducer } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  Bell,
   Settings,
   Plus,
   Minus,
@@ -11,15 +9,13 @@ import {
   Route,
   Globe2,
   Plane,
-  Store,
+  Compass,
   Building2,
-  Trophy,
   ChevronRight,
   X,
   Wallet,
   TrendingUp,
   Users,
-  Check,
   ConciergeBell,
   Warehouse,
 } from 'lucide-react'
@@ -29,11 +25,9 @@ import {
   startScreen,
   Game,
   Plane as Airplane,
-  goal,
   models,
   stats,
   snapshot,
-  claim,
   thresholds,
   ranks,
   tier,
@@ -51,9 +45,10 @@ import { Sheet } from './Sheet'
 import { Office } from './Office'
 import { Welcome } from './Welcome'
 import './install'
-import { Headquarters, StoryRow, Traveler } from './Discover'
+import { Headquarters, PatchRow, StoryRow, Traveler } from './Discover'
 import { Airports, Terminal } from './Terminal'
 import { Gates } from './Gates'
+import { NotificationBell, Notifications, Objective } from './Objective'
 import { fuelDeadline } from './ground'
 import { Parade, ParadeSky } from './Parade'
 import { Stories } from './Stories'
@@ -70,16 +65,17 @@ import { reach, zones } from './reach'
 import { MileageButton } from './WorldLevels'
 import './discovery.css'
 import './gates.css'
+import './network.css'
 const names: Record<Page, string> = {
   apron: 'Airport',
   airports: 'Hubs & stations',
   terminal: 'San Francisco',
-  build: 'Development',
+  build: 'Build',
   stories: 'Passenger stories',
   patches: 'Route patches',
   parade: 'Air parade',
   traveler: 'Window seat',
-  crew: 'Crew',
+  crew: 'Specialists',
   links: 'Connections',
   festivals: 'World events',
   rivals: 'Rival airlines',
@@ -88,7 +84,7 @@ const names: Record<Page, string> = {
   honors: 'Airline badges',
   manager: 'Manager',
   welcome: 'Welcome aboard',
-  map: 'World',
+  map: 'Network',
   tours: 'Postcard tours',
   fleet: 'My fleet',
   routes: 'Routes',
@@ -100,6 +96,7 @@ const names: Record<Page, string> = {
   books: 'Financials',
   model: 'Aircraft details',
   news: 'Briefing',
+  notifications: 'Notifications',
   goal: 'Milestones',
   identity: 'Airline identity',
   dev: 'Flight lab',
@@ -114,13 +111,12 @@ const names: Record<Page, string> = {
 }
 const nav = [
   ['apron', 'Airport', Warehouse],
-  ['map', 'World', Globe2],
+  ['map', 'Network', Globe2],
   ['fleet', 'Fleet', Plane],
-  ['routes', 'Routes', Route],
-  ['market', 'Market', Store],
   ['airline', 'Airline', Building2],
 ] as const
 const scenes = {
+  notifications: Notifications,
   airports: Airports,
   build: Build,
   crew: Crew,
@@ -191,18 +187,9 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
       : atHQ && v.page !== 'plan'
         ? (atHQ.hub ?? 'SFO')
         : undefined
-  const g = goal(s),
-    r = tier(s),
+  const r = tier(s),
     p = s.planes.find((p) => p.id === focus && p.a) || s.planes.find((p) => p.a)!,
     q = stats(s, p)
-  const coaching = s.guide === 'first-route' && s.goal < 2 && s.planes.filter((x) => x.a).length === 1
-  const guest = vip(s)
-  const planning = coaching && s.goal === 1
-  const firstTip = planning
-    ? 'Choose a city for your next plane'
-    : g.ready
-      ? 'Tap to collect your first grant'
-      : `Meet at Gates · ${Math.ceil(q.duration - p.sec)}s to grant`
   function dismissIntro() {
     if (game.current.guide !== 'welcome') return
     delete game.current.guide
@@ -226,6 +213,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
   const back = () => stackSet((a) => a.slice(0, -1))
   const home = (plane?: Airplane) => {
     dismissIntro()
+    setToast('')
     stackSet([])
     if (plane?.a) {
       setFocus(plane.id)
@@ -435,7 +423,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
       if (!x.a) return sum
       const leg = stats(s, x)
       const left = fuelDeadline(s, x, leg)
-      if (leg.net > 0 && left > 0 && left < deadline) {
+      if (leg.net > 0 && left > 0 && left < deadline && (s.ground?.spareUntil ?? 0) <= s.t) {
         alertId = x.id
         deadline = left
       }
@@ -474,7 +462,9 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
             }
           >
             <Icon />
-            {key === 'apron' && alertId && <i className="fuel-dot" title="Fuel delay" aria-hidden="true" />}
+            {key === 'apron' && alertId && (
+              <i className="fuel-dot" title="Backup bonus available" aria-hidden="true" />
+            )}
             {label}
           </button>
         )
@@ -561,51 +551,20 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
             </span>
           </button>
           <div className="tools">
-            <button className="icon glass" aria-label="Briefing" onClick={() => go('news')}>
-              {guest ? <span className="vip-bell">VIP</span> : <Bell />}
-              {(!s.contract || s.contract.done === s.contract.target) && <i />}
-            </button>
+            <NotificationBell />
             <button className="icon glass" aria-label="Settings" onClick={() => go('settings')}>
               <Settings />
             </button>
           </div>
         </div>
-        <button
-          className={'mission glass ' + (g.ready ? 'ready ' : '') + (coaching ? 'first-tip' : '')}
-          onClick={() => {
-            dismissIntro()
-            if (g.ready && claim(s)) change(`${money(g.reward)} reward collected`, true)
-            else if (planning) go('plan')
-            else if (!s.flights) go('apron', { id: p.id, network: true })
-            else go('goal')
-          }}
-        >
-          <i>{g.ready ? <Check /> : planning ? <Plus /> : <Trophy />}</i>
-          <span>
-            {g.ready ? `Claim ${money(g.reward)}` : g.title}
-            {coaching && <small>{firstTip}</small>}
-          </span>
-          <ChevronRight size={17} />
-        </button>
+        {!stack.length && (
+          <div className="map-objective">
+            <Objective compact />
+          </div>
+        )}
         <div className="hangout">
           <Headquarters />
-          {storyLead(s) && <StoryRow compact />}
-          {event && (
-            <button className="event-chip glass" onClick={() => go('festivals')}>
-              <span style={{ background: event.color }}>{event.code}</span>
-              <b>{event.title}</b>
-            </button>
-          )}
         </div>
-        {s.patches?.pin && (
-          <button
-            className="pin-map"
-            aria-label="Pinned route patch"
-            onClick={() => go('patches', { code: s.patches!.pin })}
-          >
-            <PinnedPatch s={s} size={55} />
-          </button>
-        )}
         <div className="compass">
           <button className="icon glass piper-map" aria-label="Manager" onClick={() => go('manager')}>
             <img src="/piper.svg" alt="" />
@@ -629,12 +588,13 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
         <div className="live glass">
           <button
             className={'mini-art gate-entry' + (p.sec >= q.air ? ' ready' : '')}
-            onClick={() => go('apron', { id: alertId ?? p.id, network: true })}
+            onClick={() => go('apron', { id: p.id, network: true })}
             aria-label="Ground operations"
           >
             <Aircraft model={p.m} color={p.paint ?? s.color} />
             <span>
-              <ConciergeBell size={14} /> {alertId ? 'Fuel delay' : p.sec >= q.air ? 'At gate' : 'Gates'}
+              <ConciergeBell size={14} />{' '}
+              {alertId === p.id ? 'Fuel bonus' : p.sec >= q.air ? 'At gate' : 'Gates'}
             </span>
           </button>
           <button
@@ -662,11 +622,20 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
             {q.net > 0 ? <Flight p={p} /> : <b className="red">Service on hold</b>}
           </button>
         </div>
-        {!layer && <MileageButton />}
-        <button className="create btn" onClick={() => go('plan')}>
-          <Plus size={22} />
-          New route
-        </button>
+        <div className="network-actions">
+          <button className="glass" popoverTarget="activities">
+            <Compass />
+            Activities
+          </button>
+          <button className="glass" onClick={() => go('routes')}>
+            <Route />
+            Routes
+          </button>
+          <button className="btn" onClick={() => go('plan')}>
+            <Plus />
+            New route
+          </button>
+        </div>
         {!apron && navigation}
         {layer > 0 && (
           <button className="legend glass" onClick={() => setLayer(0)}>
@@ -676,6 +645,32 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
         )}
         {storageStatus() && <div className="notice">{storageStatus()}</div>}
       </main>
+      {!stack.length && (
+        <section popover="auto" id="activities" className="glass" aria-label="Activities">
+          <div className="row between">
+            <b>Activities</b>
+            <button className="icon" popoverTarget="activities" popoverTargetAction="hide" aria-label="Close">
+              <X />
+            </button>
+          </div>
+          {storyLead(s) && <StoryRow compact />}
+          {event && (
+            <button className="event-chip" onClick={() => go('festivals')}>
+              <span style={{ background: event.color }}>{event.code}</span>
+              <b>{event.title}</b>
+            </button>
+          )}
+          {s.patches?.pin ? (
+            <button className="menu" onClick={() => go('patches', { code: s.patches!.pin })}>
+              <PinnedPatch s={s} size={48} />
+              Pinned route patch
+            </button>
+          ) : (
+            <PatchRow />
+          )}
+          <MileageButton />
+        </section>
+      )}
       {backdrop &&
         (apron && v.page === 'terminal' ? (
           <section className="airport-home terminal-home">

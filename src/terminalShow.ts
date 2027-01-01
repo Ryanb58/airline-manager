@@ -376,7 +376,9 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
         hit(fuelX, 238, 66, 27, () => go('apron', { id: p.id, hub: code }), 3)
       }
       status(
-        `${focus.dest} · ${fueling ? 'Refueling' : turn.phase === 'board' ? 'Boarding' : push ? 'Taxiing' : eta > 0 ? 'Landing' : 'At gate'}`,
+        eta > 0
+          ? `Landing from ${focus.dest}`
+          : `To ${focus.dest} · ${fueling ? 'Refueling' : turn.phase === 'board' ? 'Boarding' : push ? 'Taxiing' : 'At gate'}`,
         () => go('apron', { id: p.id, hub: code }),
       )
       if (story?.planeId === p.id && story.aboard) storyMark(x + 32, y - 67)
@@ -389,7 +391,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
       if (u < 0.35) shadow(x, 244, 96, 6)
       plane(x, y, k, q.p.m, q.p.paint || s.color, q.p.id, t, 0.245 * clamp(u * 3))
       hit(x, y - 25, 200 * k, 70 * k, openPlane(q.p.id), 2)
-      status(`${q.dest} · Takeoff`, openPlane(q.p.id))
+      status(`Takeoff to ${q.dest}`, openPlane(q.p.id))
       if (story?.planeId === q.p.id && story.aboard) storyMark(x, y - 68)
     }
     // Departures and the boarding door share one clear sign line.

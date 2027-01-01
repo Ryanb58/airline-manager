@@ -45,7 +45,7 @@ try {
     }
     await page.goto(url)
     await btn('Skip')
-    await btn('World')
+    await btn('Network')
     await page.locator('canvas[data-ready]').waitFor()
     await shot('world')
     await btn('Manager')
@@ -63,7 +63,8 @@ try {
     // Earn the day-one demonstrator and Piper's salary on a single charter.
     for (let i = 0; i < 7; i++) await btn('+1 hour')
     await btn('Close')
-    await btn('Market')
+    await btn('Fleet')
+    await btn('Buy')
     await shot('market')
     await btn(/Buy demo/)
     await btn('Close')
@@ -92,7 +93,7 @@ try {
     assert(before.order)
     await page.goto(url)
     await page.reload()
-    await btn('World')
+    await btn('Network')
     await page.locator('canvas[data-ready]').waitFor()
     await page.evaluate(() => {
       const now = Date.now.bind(Date)

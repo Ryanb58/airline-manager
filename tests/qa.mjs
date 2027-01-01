@@ -29,7 +29,11 @@ async function audit(width, height) {
       await p.evaluate(() => document.fonts.ready)
       await p.waitForTimeout(90)
       let issue = await p.evaluate(() =>
-        [...document.querySelectorAll('.scroll, .sheet, .menu, .listing, .live, nav')]
+        [
+          ...document.querySelectorAll(
+            '.scroll, .sheet, .menu, .listing, .live, nav, .network-actions, #activities',
+          ),
+        ]
           .filter((x) => x.scrollWidth > x.clientWidth + 2)
           .map((x) => [x.className, x.scrollWidth, x.clientWidth]),
       )
@@ -51,11 +55,25 @@ async function audit(width, height) {
   await snap('00a-setup')
   await btn('Start at the gate')
   await snap('00b-airport')
-  await btn('World')
+  assert.deepEqual(await p.locator('nav button').allTextContents(), [
+    'Airport',
+    'Network',
+    'Fleet',
+    'Airline',
+  ])
+  await btn('Network')
   await p.locator('canvas[data-ready]').waitFor()
   await p.locator('nav').waitFor()
+  assert.equal(await p.locator('nav [aria-current="page"]').innerText(), 'Network')
   await p.waitForFunction(() => navigator.serviceWorker?.controller != null, null, { timeout: 18000 })
   await snap('01-world')
+  const activities = p.getByRole('region', { name: 'Activities', includeHidden: true })
+  assert(await activities.isHidden())
+  await btn('Activities')
+  await activities.getByRole('button', { name: /World levels/ }).waitFor()
+  await snap('01a-activities')
+  await close()
+  await activities.waitFor({ state: 'hidden' })
   if (width === 390) {
     const client = await ctx.newCDPSession(p)
     results.install = await client.send('Page.getInstallabilityErrors')
@@ -64,7 +82,7 @@ async function audit(width, height) {
     )
     await ctx.setOffline(true)
     await p.reload()
-    await btn('World')
+    await btn('Network')
     await p.locator('nav').waitFor()
     assert(await p.evaluate(async () => (await fetch('/atlas/world.webp')).ok))
     results.offline = true
@@ -84,7 +102,8 @@ async function audit(width, height) {
   await btn(/SFO · San Francisco/)
   await snap('07-airport')
   await close()
-  await btn('Market')
+  await btn('Fleet')
+  await btn('Buy')
   await snap('08-market')
   await p.locator('.product').nth(1).click()
   await snap('09-model')
@@ -97,7 +116,7 @@ async function audit(width, height) {
   await p.locator('.sheet input').fill('Test Flight')
   await btn('Save identity')
   await p.reload()
-  await btn('World')
+  await btn('Network')
   await p.getByText('Test Flight', { exact: true }).waitFor({ state: 'attached' })
   await btn('Airline')
   await btn(/Settings & saves/)
@@ -129,6 +148,8 @@ async function audit(width, height) {
   await btn(/Market demand/)
   await snap('18-demand')
   await btn(/Demand · larger/)
+  await btn('Notifications')
+  await snap('18a-notifications')
   await btn('Briefing')
   await snap('19-news')
   await btn('Accept contract')
@@ -140,10 +161,12 @@ async function audit(width, height) {
   await snap('21-lab')
   await btn('+1 hour')
   await close()
+  await btn('Notifications')
   await btn('Briefing')
   await btn(/Collect /)
   await close()
-  await btn('Market')
+  await btn('Fleet')
+  await btn('Buy')
   await p.locator('.product').first().click()
   await btn(/Buy aircraft/)
   await snap('22-delivery')

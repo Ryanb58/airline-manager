@@ -1,0 +1,213 @@
+.map-objective {
+  position: absolute;
+  top: calc(var(--top) + 87px);
+  left: var(--edge);
+  width: fit-content;
+  max-width: 360px;
+}
+main:has(.map-objective) ~ .toast {
+  top: calc(var(--top) + 150px);
+}
+.network-actions {
+  display: flex;
+  position: absolute;
+  bottom: calc(var(--bot) + 10px);
+  right: var(--edge);
+  gap: 9px;
+}
+.opening .network-actions {
+  display: none;
+}
+.network-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 16px;
+  min-height: 54px;
+  border-radius: 16px;
+}
+.network-actions svg {
+  width: 20px;
+}
+.network-actions .glass svg {
+  color: var(--blue);
+}
+#activities {
+  margin: auto;
+  width: min(345px, 100% - 2 * var(--edge));
+  max-height: calc(100dvh - var(--top) - var(--bot));
+  padding: 5px 14px 14px;
+  color: var(--ink);
+  background: white;
+}
+#activities:popover-open {
+  display: grid;
+  gap: 6px;
+}
+#activities::backdrop {
+  background: #102e573d;
+}
+#activities :is(.storyboard-map, .event-chip, .mile-chip) {
+  position: static;
+  box-shadow: none;
+}
+#activities .storyboard-map .grow,
+#activities .event-chip b,
+#activities .menu small {
+  display: block;
+}
+#activities .storyboard-map {
+  width: 100%;
+  border-radius: 14px;
+}
+#activities .menu small {
+  color: var(--sub);
+}
+#activities .mile-chip span {
+  flex: 1;
+}
+@media (max-width: 1250px) {
+  .network-actions {
+    bottom: calc(var(--bot) + 98px);
+  }
+  .network-actions button {
+    padding: 0 11px;
+    font-size: 14px;
+  }
+  main .legend {
+    left: var(--edge);
+    bottom: var(--bot);
+    max-width: calc(50% - 200px);
+  }
+}
+@media (min-width: 721px) and (max-width: 960px) {
+  main .brand small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (max-width: 800px) {
+  .network-actions {
+    gap: 6px;
+  }
+  .network-actions button {
+    gap: 5px;
+    padding: 0 9px;
+    font-size: 13px;
+    min-height: 45px;
+    border-radius: 14px;
+  }
+  .network-actions svg {
+    width: 17px;
+  }
+}
+@media (max-width: 720px) {
+  .map-objective {
+    top: calc(var(--top) + 65px);
+    max-width: calc(100% - 110px);
+  }
+  .network-actions {
+    bottom: calc(var(--bot) + 178px);
+    left: var(--edge);
+    max-width: 430px;
+  }
+  .network-actions button {
+    flex: auto;
+    padding: 0 4px;
+  }
+  main .legend {
+    bottom: calc(var(--bot) + 232px);
+    max-width: 70%;
+  }
+}
+@media (max-width: 720px) and (max-height: 710px) {
+  .network-actions {
+    bottom: calc(var(--bot) + 158px);
+  }
+  main .legend {
+    bottom: calc(var(--bot) + 211px);
+  }
+}
+@media (max-width: 365px) {
+  .gate-entry span {
+    padding-inline: 6px;
+  }
+}
+@media (min-width: 721px) and (max-height: 640px) {
+  main .compass {
+    top: 44%;
+  }
+  main .zoom {
+    display: none;
+  }
+}
+/* Keep the map center open on landscape phones. */
+@media (min-width: 560px) and (max-height: 520px) {
+  main {
+    --bot: calc(8px + var(--safe));
+    --edge: 13px;
+    --top: max(10px, env(safe-area-inset-top));
+  }
+  main .live {
+    width: min(49%, 320px);
+    bottom: var(--bot);
+    padding: 6px 10px;
+  }
+  main .hangout {
+    inset: auto auto calc(var(--bot) + 108px) var(--edge);
+    width: 96px;
+  }
+  main .hangout .hq-entry {
+    width: 96px;
+    height: 59px;
+    border-width: 2px;
+    border-radius: 14px;
+  }
+  main .hangout .bay-window {
+    height: 31px;
+  }
+  main .hangout .entry-label {
+    font-size: 12px;
+    text-align: center;
+    padding: 4px;
+  }
+  main .hangout .entry-label svg {
+    display: none;
+  }
+  main .compass {
+    flex-direction: row;
+    top: calc(var(--top) + 85px);
+    transform: none;
+  }
+  main nav {
+    left: auto;
+    right: var(--edge);
+    transform: none;
+    width: min(45%, 330px);
+    padding: 4px;
+  }
+  main nav button {
+    flex: 1;
+    min-height: 50px;
+  }
+  .network-actions {
+    left: auto;
+    bottom: calc(var(--bot) + 70px);
+  }
+  main .legend {
+    left: calc(var(--edge) + 105px);
+    bottom: calc(var(--bot) + 100px);
+    max-width: 23%;
+    padding: 7px;
+  }
+}
+@media (min-width: 560px) and (max-width: 620px) and (max-height: 520px) {
+  .network-actions .glass svg {
+    display: none;
+  }
+  .network-actions {
+    width: 45%;
+  }
+}

@@ -305,6 +305,7 @@ export type Game = {
   miles: number
   trace?: Reading[]
   guide?: 'welcome' | 'first-route'
+  notificationRead?: string
   startView?: 'apron' | 'map'
   exchangeDay?: number
   manager?: { until: number; years: number }

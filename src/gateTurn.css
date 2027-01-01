@@ -1,0 +1,131 @@
+.gate-portrait {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  background: linear-gradient(110deg, #c9e4fc, #eef7ff);
+  overflow-wrap: anywhere;
+}
+.gate-portrait svg {
+  width: 34%;
+  height: 76px;
+  flex: none;
+}
+.gate-portrait small,
+.turn-work .gate-alert small,
+.gate-crew .crew-price small {
+  display: block;
+  margin-top: 3px;
+}
+.turn-info.gate-info strong {
+  font-size: clamp(15px, 4.3vw, 18px);
+  margin-top: 2px;
+}
+.turn-info.gate-info small {
+  overflow-wrap: anywhere;
+}
+.turn-info.gate-info b {
+  font-size: 13px;
+}
+.gate-work.turn-work {
+  padding: 12px;
+  min-height: 175px;
+  display: flex;
+  flex-direction: column;
+}
+.turn-work .gate-bonus {
+  margin-top: auto;
+  padding-top: 8px;
+}
+.turn-work .gate-earned {
+  margin: 8px 0 0;
+}
+.turn-work .gate-progress {
+  margin: 8px 0;
+}
+.turn-work .gate-action {
+  flex-direction: column;
+  gap: 1px;
+  min-height: 54px;
+}
+.turn-work .gate-action small,
+.turn-work .gate-alert small {
+  color: inherit;
+  font-weight: 650;
+}
+.turn-work .gate-alert {
+  margin: 8px 0 0;
+}
+.turn-work .gate-alert button {
+  color: #493108;
+  background: #ffc04b;
+  box-shadow: inset 0 -3px 0 #d78e22;
+}
+.turn-work .gate-services > * {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: 13px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.turn-work .gate-services > div {
+  color: #14715e;
+}
+.gate-crew .crew-unlock {
+  color: #174e94;
+  background: #e4efff;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.gate-crew .gate-hire {
+  gap: 12px;
+  line-height: 1.35;
+}
+.gate-crew .gate-hire .crew-price {
+  flex: 0 0 91px;
+  text-align: right;
+  font-weight: 750;
+}
+.gate-crew .gate-hire button {
+  white-space: nowrap;
+}
+.gate-crew .gate-rank {
+  display: block;
+  margin-top: 5px;
+}
+@media (min-height: 521px) {
+  .airport-home .gate-desk .gate-picture canvas {
+    max-height: clamp(80px, calc(100dvh - 555px), 160px);
+    object-fit: cover;
+    object-position: center 43%;
+  }
+}
+@media (max-height: 740px) {
+  .gate-work.turn-work {
+    padding: 8px 10px;
+    min-height: 149px;
+  }
+  .turn-work .gate-bonus {
+    padding-top: 5px;
+  }
+  .turn-work .gate-action {
+    min-height: 48px;
+  }
+  .gate-portrait svg {
+    height: 50px;
+  }
+}
+.gate-footer .crew-tip {
+  display: block;
+  margin-top: 2px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: #395677;
+}
+.gate-footer > div {
+  text-align: left;
+}

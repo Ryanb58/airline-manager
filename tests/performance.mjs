@@ -20,7 +20,7 @@ for (const [width, height, dpr] of [
   const start = Date.now()
   await page.goto(url)
   await page.getByRole('button', { name: 'Skip' }).click()
-  await page.getByRole('button', { name: 'World', exact: true }).click()
+  await page.getByRole('button', { name: 'Network', exact: true }).click()
   await page.waitForSelector('canvas[data-ready]')
   const ms = Date.now() - start
   for (const [stage, num] of [

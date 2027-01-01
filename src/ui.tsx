@@ -27,6 +27,7 @@ export type Page =
   | 'airline'
   | 'settings'
   | 'news'
+  | 'notifications'
   | 'airport'
   | 'plane'
   | 'model'

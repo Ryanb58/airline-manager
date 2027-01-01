@@ -1,7 +1,18 @@
-import { useLayoutEffect, useMemo, useRef, type ReactElement } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { ArrowRight, ChevronLeft, ChevronRight, List, LocateFixed, Minus, Plus, Route, X } from 'lucide-react'
 import { cities, city } from './cities'
-import { capacity, models, network, size, type opportunities, type Plane, type quote } from './engine'
+import {
+  capacity,
+  goal,
+  hangar,
+  models,
+  network,
+  price,
+  size,
+  type opportunities,
+  type Plane,
+  type quote,
+} from './engine'
 import { accessible, legMiles, reach, zone } from './reach'
 import { income, money, num, useUI } from './ui'
 import { Aircraft } from './Aircraft'
@@ -47,7 +58,7 @@ export function RouteMap({
   q,
   error,
 }: Props) {
-  const { s, back, notify } = useUI(),
+  const { s, v, back, notify } = useUI(),
     M = models[m],
     from = mode === 'from',
     review = mode === 'review',
@@ -161,6 +172,19 @@ export function RouteMap({
     : error
   const best = options.find((o) => o.net > 0)
   const issue = origins.get(a)
+  const [exploring, setExploring] = useState(!!v.b || v.m !== undefined || s.goal !== 1)
+  const cost = price(s, m)
+  const recommend =
+    !exploring &&
+    !b &&
+    mode === 'to' &&
+    !plane &&
+    !issue &&
+    hangar(s) &&
+    cost <= s.cash &&
+    s.goal === 1 &&
+    !goal(s).ready &&
+    best
   const message = from
     ? 'Tap a departure airport'
     : issue
@@ -190,7 +214,7 @@ export function RouteMap({
           </button>
         </div>
         <div className="plot-instruction" aria-live="polite">
-          {message}
+          {recommend ? 'Review the best return or tap another airport' : message}
         </div>
       </div>
       <div className="plot-tools glass" ref={tools}>
@@ -205,76 +229,113 @@ export function RouteMap({
         </button>
       </div>
       <div ref={card} className="plot-card glass">
-        <div className="plot-ends">
-          <button
-            aria-label={`From ${a} · ${city[a].name}`}
-            aria-pressed={from}
-            onClick={() => setMode('from')}
-          >
-            <span>From</span>
-            <b>{a}</b>
-            <small>{city[a].name}</small>
-          </button>
-          <ArrowRight size={19} />
-          <button
-            aria-label={b ? `To ${b} · ${city[b].name}` : 'To · Pick a destination'}
-            aria-pressed={!from}
-            onClick={() => setMode('to')}
-          >
-            <span>To</span>
-            <b>{b || 'Pick airport'}</b>
-            <small>{b ? city[b].name : 'On the map'}</small>
-          </button>
-        </div>
-        <div className="plot-plane">
-          <div className="art">
-            <Aircraft model={m} color={plane?.paint ?? s.color} />
-          </div>
-          {covered ? <b>{M.name}</b> : aircraft}
-        </div>
-        <div className="plot-action" aria-live="polite">
-          {from ? (
-            <button className="soft" onClick={() => setMode('to')}>
-              Keep {a}
-            </button>
-          ) : b && q ? (
-            reason ? (
-              <button className="soft" onClick={() => chooseB('')}>
-                {reason}
-                <X size={16} />
-              </button>
-            ) : (
-              <button className="btn" onClick={() => setMode('review')}>
-                <span>
-                  {num(legMiles(q.km))} mi · {income(q.rate)}/min
-                </span>
+        {recommend ? (
+          <div className="plot-recommend">
+            <small>Best return · From {a}</small>
+            <h2>
+              {city[recommend.b].name} · {recommend.b}
+            </h2>
+            <strong className="green">{income(recommend.rate)}/min estimated</strong>
+            <div className="row">
+              <div className="art">
+                <Aircraft model={m} color={s.color} />
+              </div>
+              <div>
                 <b>
-                  Review <ChevronRight />
+                  {M.name} · {money(cost)}
                 </b>
+                <small>{money(s.cash - cost)} left after purchase</small>
+              </div>
+            </div>
+            <div className="row equal">
+              <button className="soft" onClick={() => setExploring(true)}>
+                Explore map
               </button>
-            )
-          ) : issue ? (
-            <button className="soft" onClick={() => setMode('from')}>
-              Change origin <ChevronRight />
-            </button>
-          ) : best ? (
-            <button
-              className="soft"
-              onClick={() => {
-                chooseB(best.b)
-              }}
-            >
-              <span>Best return · {best.b}</span>
-              <b>
-                {money(best.rate)}/min <ChevronRight />
-              </b>
-            </button>
-          ) : (
-            <button className="soft" onClick={() => setMode('list')}>
-              Compare airports <ChevronRight />
-            </button>
-          )}
-        </div>
+              <button
+                className="btn"
+                onClick={() => {
+                  chooseB(recommend.b)
+                  setMode('review')
+                }}
+              >
+                Review route
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="plot-ends">
+              <button
+                aria-label={`From ${a} · ${city[a].name}`}
+                aria-pressed={from}
+                onClick={() => setMode('from')}
+              >
+                <span>From</span>
+                <b>{a}</b>
+                <small>{city[a].name}</small>
+              </button>
+              <ArrowRight size={19} />
+              <button
+                aria-label={b ? `To ${b} · ${city[b].name}` : 'To · Pick a destination'}
+                aria-pressed={!from}
+                onClick={() => setMode('to')}
+              >
+                <span>To</span>
+                <b>{b || 'Pick airport'}</b>
+                <small>{b ? city[b].name : 'On the map'}</small>
+              </button>
+            </div>
+            <div className="plot-plane">
+              <div className="art">
+                <Aircraft model={m} color={plane?.paint ?? s.color} />
+              </div>
+              {covered ? <b>{M.name}</b> : aircraft}
+            </div>
+            <div className="plot-action" aria-live="polite">
+              {from ? (
+                <button className="soft" onClick={() => setMode('to')}>
+                  Keep {a}
+                </button>
+              ) : b && q ? (
+                reason ? (
+                  <button className="soft" onClick={() => chooseB('')}>
+                    {reason}
+                    <X size={16} />
+                  </button>
+                ) : (
+                  <button className="btn" onClick={() => setMode('review')}>
+                    <span>
+                      {num(legMiles(q.km))} mi · {income(q.rate)}/min
+                    </span>
+                    <b>
+                      Review <ChevronRight />
+                    </b>
+                  </button>
+                )
+              ) : issue ? (
+                <button className="soft" onClick={() => setMode('from')}>
+                  Change origin <ChevronRight />
+                </button>
+              ) : best ? (
+                <button
+                  className="soft"
+                  onClick={() => {
+                    chooseB(best.b)
+                  }}
+                >
+                  <span>Best return · {best.b}</span>
+                  <b>
+                    {money(best.rate)}/min <ChevronRight />
+                  </b>
+                </button>
+              ) : (
+                <button className="soft" onClick={() => setMode('list')}>
+                  Compare airports <ChevronRight />
+                </button>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </section>
   )

@@ -156,7 +156,7 @@ export function Terminal({ code = 'SFO', embedded = false }: { code?: string; em
               {(!embedded || tier(s) >= 2) && (
                 <button onClick={() => (tier(s) >= 2 ? go('crew') : go('apron', { hub: code, teams: true }))}>
                   <UsersRound />
-                  {tier(s) >= 2 ? 'Crew' : 'Teams'}
+                  {tier(s) >= 2 ? 'Specialists' : 'Ground crew'}
                 </button>
               )}
             </div>

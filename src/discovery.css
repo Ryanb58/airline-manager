@@ -38,7 +38,7 @@
     }
   }
 }
-.opening :is(.hangout, .mission, .mile-chip) {
+.opening :is(.hangout, .mile-chip) {
   display: none;
 }
 .boarding.map-welcome {
@@ -549,13 +549,6 @@ main .legend {
     text-align: center;
     padding: 5px 0;
   }
-  .mission {
-    max-width: calc(100vw - 105px);
-    text-align: left;
-  }
-  .mission.first-tip {
-    max-width: calc(100vw - 103px);
-  }
   .storyboard-map,
   .event-chip,
   .pin-map {
@@ -670,13 +663,6 @@ main .legend {
   .hangout,
   .hangout .hq-entry {
     width: 60px;
-  }
-  .mission,
-  .mission.first-tip {
-    max-width: calc(100vw - 85px);
-  }
-  .mission > svg {
-    display: none;
   }
   .pin-map svg {
     width: 40px;

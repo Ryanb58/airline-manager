@@ -196,19 +196,42 @@ function Model({ m }: { m: number }) {
   )
 }
 function Delivery({ p }: { p: Plane }) {
-  const { s, go, home, v } = useUI()
-  const firstExpansion = p.a && (v.hub || (s.goal <= 1 && s.planes.length === 2))
+  const { s, go, home, v, change } = useUI()
+  const [collected, setCollected] = useState(0)
+  const g = goal(s)
+  const milestone = !!p.a && s.goal === 1 && g.ready && g.current === g.target
+  const returnToAirport = p.a && (v.hub || collected || (s.goal <= 1 && s.planes.length === 2))
   return (
     <div className="stack center delivery">
       <div className="rays">
-        <Art hero m={p.m} />
+        <Art hero m={p.m} paint={p.paint} />
       </div>
       <span className="badge blue">{tag(p)} · Cleared for service</span>
-      <h2>Welcome, {models[p.m].name}!</h2>
+      <h2>{milestone || collected ? 'Two routes flying!' : `Welcome, ${models[p.m].name}!`}</h2>
       <p>
         {p.a ? `Now connecting ${city[p.a].name} and ${city[p.b].name}.` : 'Choose a route to start earning.'}
       </p>
-      {firstExpansion && (
+      {milestone && (
+        <button
+          className="btn"
+          onClick={() => {
+            if (s.goal !== 1 || !claim(s)) return
+            setCollected(g.reward)
+            change(`${money(g.reward)} deposited`, true)
+          }}
+        >
+          Collect {money(g.reward)}
+        </button>
+      )}
+      {collected > 0 && (
+        <div className="hint" role="status">
+          <b className="green">{money(collected)} collected</b>
+          <p>
+            Next: {g.title} · {num(g.current)} / {num(g.target)}
+          </p>
+        </div>
+      )}
+      {returnToAirport && !milestone && (
         <button
           className="btn"
           onClick={() => go('apron', { id: p.id, hub: v.hub, network: ![p.a, p.b].includes(v.hub ?? 'SFO') })}
@@ -217,7 +240,7 @@ function Delivery({ p }: { p: Plane }) {
         </button>
       )}
       <button
-        className={firstExpansion ? 'soft' : 'btn'}
+        className={returnToAirport || milestone ? 'soft' : 'btn'}
         onClick={() => (p.a ? home(p) : go('plan', { id: p.id }))}
       >
         {p.a ? 'Watch flight' : 'Assign route'}
@@ -320,13 +343,14 @@ export function Planner({
       return
     }
     if (!q) return
+    const openingSecond = s.goal === 1 && !g.ready && !p?.a
     const plane = openRoute(s, m, a, b, q.fare, p)
     if (!plane) {
       notify('Check route availability')
       return
     }
     change(`${a} → ${b} opened`, true)
-    if (!p) go('delivery', { id: plane.id })
+    if (!p || (openingSecond && goal(s).ready)) go('delivery', { id: plane.id })
     else follow(plane)
   }
   const shortfall = s.cash < cost * batchSize,
@@ -578,6 +602,9 @@ export function Planner({
                   </div>
                 )}
               </>
+            )}
+            {cost > 0 && !atCap && !shortfall && (group || (q && !error && q.net > 0)) && (
+              <Line label="Cash left after purchase">{money(s.cash - cost * batchSize)}</Line>
             )}
             {p?.a && (
               <p>

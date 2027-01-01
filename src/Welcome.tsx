@@ -115,22 +115,9 @@ export function Welcome() {
         ) : (
           <>
             <p>
-              {s.planes.length === 1 ? (
-                <>
-                  {active.m === 8 ? (
-                    <>
-                      You’re flying three guests on <b>{active.name}</b>.
-                    </>
-                  ) : (
-                    <>
-                      <b>{active.name}</b> is airborne.
-                    </>
-                  )}{' '}
-                  Meet the plane, send the fuel truck and help everyone board. Hire a team with your earnings.
-                </>
-              ) : (
-                'Your fleet flies automatically, even while you’re away.'
-              )}
+              Flights run automatically, even while you’re away. Tap an <strong>amber button</strong> for
+              bonus pay. {s.flights ? 'Hire' : 'After your first departure, hire'} <b>Ground crew</b> to get
+              planes back in the air faster.
             </p>
             <div className="boarding-route">
               <div>

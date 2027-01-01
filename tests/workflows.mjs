@@ -51,7 +51,7 @@ async function shot(name) {
 try {
   await p.goto(url)
   await btn('Skip')
-  await btn('World')
+  await btn('Network')
   await wait()
   await p.touchscreen.tap(88, 265)
   await p.getByRole('dialog', { name: 'Airport' }).waitFor()

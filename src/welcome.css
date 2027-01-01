@@ -113,6 +113,13 @@
   line-height: 1.45;
   max-width: 315px;
 }
+.boarding-copy strong {
+  white-space: nowrap;
+  color: #704100;
+  background: #ffe5ad;
+  padding: 0 4px;
+  border-radius: 4px;
+}
 .boarding-route {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 30% minmax(0, 1fr);
@@ -206,16 +213,6 @@
   outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
-.mission.first-tip span {
-  text-align: left;
-}
-.first-tip small {
-  display: block;
-  font-weight: 550;
-  color: #47617c;
-  font-size: 12px;
-  margin-top: 2px;
-}
 @media (max-height: 680px) {
   .boarding-copy {
     padding-block: 16px;
@@ -271,8 +268,5 @@
   .boarding-top img {
     width: 28px;
     height: 28px;
-  }
-  .first-tip small {
-    font-size: 11px;
   }
 }

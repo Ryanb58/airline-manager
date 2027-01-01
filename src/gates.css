@@ -123,7 +123,7 @@ nav button:has(.fuel-dot),
   right: 12%;
   width: 11px;
   height: 11px;
-  background: #e13b26;
+  background: #f4ad21;
   border-radius: 50%;
   border: 2px solid white;
 }
@@ -295,7 +295,6 @@ nav button:has(.fuel-dot),
 }
 .gate-tabs button,
 .gate-action,
-.gate-grant,
 .gate-earned,
 .gate-strip small,
 .gate-hire span {
@@ -310,6 +309,18 @@ nav button:has(.fuel-dot),
   color: #55708f;
   border-radius: 11px;
   min-height: 36px;
+}
+.gate-tabs button:nth-child(2) {
+  flex: 1.45;
+  white-space: nowrap;
+}
+@media (max-width: 385px) {
+  .gate-tabs button {
+    font-size: 12px;
+  }
+  .gate-tabs button svg {
+    display: none;
+  }
 }
 .gate-tabs button[aria-pressed='true'] {
   color: var(--blue);
@@ -345,6 +356,14 @@ nav button:has(.fuel-dot),
 .gate-picture {
   overflow: hidden;
   border-radius: 0 0 15px 15px;
+}
+.objective + .gate-picture {
+  border-radius: 15px;
+}
+.airport-home:not([inert]) ~ .toast {
+  top: max(6px, env(safe-area-inset-top));
+  font-size: 14px;
+  padding: 10px 16px;
 }
 .gate-picture canvas {
   position: static;
@@ -488,12 +507,6 @@ nav button:has(.fuel-dot),
 .gate-services small {
   color: inherit;
   font-size: 11px;
-}
-.gate-grant {
-  background: var(--blue);
-  color: white;
-  min-height: 42px;
-  border-radius: 12px;
 }
 .gate-equipment {
   padding: 13px;
@@ -738,14 +751,22 @@ nav button:has(.fuel-dot),
     grid-row: 1;
     margin: 0 -14px 0 -7px;
   }
-  .airport-home :is(.gate-crew, .gate-list, .gate-grant, .gate-desk > .soft) {
+  .airport-home :is(.gate-crew, .gate-list, .gate-desk > .soft) {
     grid-column: 1/-1;
   }
-  .airport-home :is(.gate-picture, .gate-strip, .gate-info) {
+  .airport-home .objective:has(+ .gate-crew) {
+    grid-column: 1/-1;
+  }
+  .airport-home :is(.objective, .gate-picture, .gate-strip, .gate-info) {
     grid-column: 1;
   }
   .airport-home .gate-picture canvas {
-    max-height: 43dvh;
+    max-height: clamp(75px, calc(100dvh - 255px), 185px);
+    object-fit: cover;
+    object-position: center 44%;
+  }
+  .airport-home .gate-strip + .gate-picture canvas {
+    max-height: clamp(65px, calc(100dvh - 305px), 135px);
   }
   .airport-home .gate-steps {
     grid-column: 2;
@@ -755,12 +776,6 @@ nav button:has(.fuel-dot),
     grid-column: 2;
     grid-row: 3/5;
     align-self: start;
-  }
-  .airport-home .gate-desk:has(.gate-grant) .gate-steps {
-    grid-row: 3;
-  }
-  .airport-home .gate-desk:has(.gate-grant) .gate-work {
-    grid-row: 4/6;
   }
   .airport-home .gate-help {
     display: none;

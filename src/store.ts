@@ -46,6 +46,10 @@ export function parseSave(text: string): Game {
   if (s.edition > 1) throw new FutureSave('Update Airline Manager to open this newer save.')
   check(s.edition === 1)
   check(s.guide === undefined || s.guide === 'welcome' || s.guide === 'first-route')
+  check(
+    s.notificationRead === undefined ||
+      (typeof s.notificationRead === 'string' && s.notificationRead.length <= 80),
+  )
   check(s.startView === undefined || s.startView === 'apron' || s.startView === 'map')
   if (s.album !== undefined)
     check(Array.isArray(s.album) && s.album.length === 6 && s.album.every((n) => count(n) && n <= 3))

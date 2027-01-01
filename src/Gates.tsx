@@ -12,15 +12,15 @@ import {
   UsersRound,
   Utensils,
   TrafficCone,
-  Trophy,
   Clock3,
   Hammer,
   Network,
   Warehouse,
 } from 'lucide-react'
 import { city } from './cities'
-import { claim, goal, models, ranks, stats, tier, type Plane } from './engine'
-import { level, projects, sales } from './port'
+import { models, ranks, stats, tier, type Plane } from './engine'
+import { sales } from './port'
+import { NotificationBell, Objective } from './Objective'
 import {
   allocateEquipment,
   canHireGround,
@@ -40,6 +40,9 @@ import {
   type Task,
 } from './ground'
 import { GateScene } from './GateScene'
+import './flight-list.css'
+import { Aircraft } from './Aircraft'
+import './gateTurn.css'
 import { money, num, tag, time, useUI, type View } from './ui'
 
 const icons = [ConciergeBell, Fuel, Sparkles, BaggageClaim, UsersRound, TrafficCone]
@@ -94,19 +97,19 @@ function GroundCrew() {
         {title} · {hiredCount}/{teams.length} teams
       </h3>
       <p>
-        Each hire automates a job network-wide and saves 6% of base ground time and crew costs on flights that
-        use it, even offline.
+        Airport staff finish jobs for free. Each permanent team starts its job automatically and saves 6% of
+        base ground time and crew costs on flights that use it, even offline.
       </p>
+      {!s.flights && <b className="crew-unlock">Hiring opens after your first departure.</b>}
       {hired(s, 5) && <Equipment />}
       {teams.map((team, i) => {
         const Icon = icons[i],
           start = s.ground?.hires[i],
           served = s.flights - (start ?? s.flights)
-        const locked = !s.flights
-          ? 'Fly once'
-          : team.rank > tier(s)
+        const locked =
+          team.rank > tier(s)
             ? ranks[team.rank]
-            : s.flights < trainingFlights(i)
+            : trainingFlights(i) > 1 && s.flights < trainingFlights(i)
               ? `${trainingFlights(i)} flights`
               : ''
         return (
@@ -115,8 +118,7 @@ function GroundCrew() {
               <Icon size={20} />
             </i>
             <div>
-              <b>{team.role}</b>
-              <small>{team.name}</small>
+              <b>{team.role}</b> · {team.name}
               <p>{team.job}</p>
               {start != null && (
                 <small className="gate-rank">
@@ -128,15 +130,20 @@ function GroundCrew() {
               <span>
                 <Check size={16} /> Hired
               </span>
+            ) : !s.flights || locked ? (
+              <div className="crew-price">
+                {money(team.price)}
+                {locked && <small>Unlock: {locked}</small>}
+              </div>
             ) : (
               <button
-                aria-label={`Hire ${team.name} · ${locked || money(team.price)}`}
+                aria-label={`Hire ${team.name} · ${money(team.price)}`}
                 disabled={!canHireGround(s, i)}
                 onClick={() => {
                   if (hireGround(s, i)) change(`${team.name} joined the team`, true)
                 }}
               >
-                {locked || money(team.price)}
+                Hire · {money(team.price)}
               </button>
             )}
           </div>
@@ -163,78 +170,109 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
     model = models[p.m]
   const { phase, current, cargo, total, small } = a
   const approaching = phase === 'approach'
-  const step = approaching ? 0 : phase === 'unload' ? 0 : phase === 'service' ? 1 : phase === 'board' ? 2 : 3
-  const unit = cargo ? 't' : total === 1 ? 'guest' : 'guests'
+  const [split] = useState(() => window.matchMedia('(min-width: 940px) and (min-height: 540px)'))
+  useEffect(() => {
+    split.addEventListener('change', refresh)
+    return () => split.removeEventListener('change', refresh)
+  }, [split])
+  const step = approaching ? -1 : phase === 'unload' ? 0 : phase === 'service' ? 1 : phase === 'board' ? 2 : 3
+  const quantity = (n: number) => `${n} ${cargo ? 't' : n === 1 ? 'guest' : 'guests'}`
   const reserve = Math.max(0, (s.ground?.spareUntil ?? 0) - s.t)
   const send = (task: Task | 'spare') => {
     if (dispatchGround(s, p, task, serial)) change()
   }
-  const waiting = Math.max(0, (current.start - a.t) * q.turn)
+  const until = (start: number) => time((start - a.t) * q.turn)
   const progress = approaching ? p.sec / q.air : a.progress
-  const status = approaching ? `Arrives in ${time(q.air - p.sec)}` : `Departs in ${time(q.duration - p.sec)}`
+  const eta = time((approaching ? q.air : q.duration) - p.sec)
   const prebooked = p.turn?.starts.arrival !== undefined || a.arrival.auto
-  const fuelReady = p.turn?.starts.fuel !== undefined || a.services[2].auto
-  const ready = approaching ? !prebooked : current.available
-  const groupLetter = String.fromCharCode(65 + a.index)
+  const stageFuel =
+    approaching && prebooked && !a.issue && !a.services[2].auto && p.turn?.starts.fuel === undefined
+  // Give the first receipt and route recommendation priority until final approach.
+  const handoff = approaching && serial === 1 && s.goal < 2 && q.air - p.sec > 10 && !prebooked
+  const ready = approaching ? !handoff && (!prebooked || stageFuel) : current.available
   const next = approaching
-    ? `Meet flight at ${code}`
+    ? stageFuel
+      ? 'Stage fuel truck'
+      : `Meet flight at ${code}`
     : phase === 'unload'
       ? cargo
         ? 'Unload freight'
-        : `Welcome ${total} ${unit}`
+        : `Welcome ${quantity(total)}`
       : phase === 'board'
         ? cargo
           ? `Load ${a.group} t`
           : small
             ? 'Escort guests'
-            : `Board group ${groupLetter} · ${a.group}`
+            : `Board group ${String.fromCharCode(65 + a.index)}`
         : small
           ? 'Request taxi clearance'
           : 'Request pushback'
-  const doing = approaching
-    ? 'Arrival team ready'
-    : phase === 'unload'
-      ? 'Unloading…'
-      : phase === 'board'
-        ? cargo
-          ? 'Loading…'
-          : 'Boarding…'
-        : 'Taxiing…'
   const labels = ['Clean', 'Cater', 'Fuel', cargo ? 'Freight' : 'Bags']
+  const status = approaching
+    ? prebooked
+      ? 'Arrival team ready'
+      : 'Staff on duty'
+    : phase === 'unload'
+      ? current.running
+        ? `Unloading · ${quantity(Math.ceil((1 - progress) * total))} left`
+        : 'Ready to unload'
+      : phase === 'service'
+        ? !a.arrival.auto && p.turn?.starts.arrival === undefined
+          ? 'Staff handled unloading'
+          : 'Aircraft service'
+        : phase === 'board'
+          ? `${cargo ? 'Loading' : 'Boarding'} · ${a.boarded + Math.floor(a.group * progress)} of ${quantity(total)}`
+          : current.running
+            ? `Taxiing to the runway`
+            : 'Ready for departure'
+  const paint = p.paint ?? s.color
+  const canAssist =
+    phase === 'service' ? a.services.some((j) => j.available && !(a.issue && j.key === 'fuel')) : ready
   return (
     <>
       <div className="gate-picture">
-        <GateScene
-          model={p.m}
-          color={p.paint ?? s.color}
-          code={code}
-          dest={dest}
-          gate={number}
-          phase={phase}
-          progress={progress}
-          services={a.services.map((j) => (j.skip ? 0 : j.progress))}
-          total={total}
-          boarded={a.boarded}
-          group={a.group}
-          cargo={cargo}
-          issue={a.issue}
-        />
+        {split.matches ? (
+          <div className="gate-portrait">
+            <Aircraft model={p.m} color={paint} />
+            <div>
+              <b>{p.name}</b>
+              <small>
+                {tag(p)} · {model.maker} {model.name}
+              </small>
+            </div>
+          </div>
+        ) : (
+          <GateScene
+            model={p.m}
+            color={paint}
+            code={code}
+            dest={dest}
+            gate={number}
+            phase={phase}
+            progress={progress}
+            services={a.services.map((j) => (j.skip ? 0 : j.progress))}
+            total={total}
+            boarded={a.boarded}
+            group={a.group}
+            cargo={cargo}
+            issue={a.issue}
+          />
+        )}
       </div>
-      <div className="gate-info">
+      <div className="gate-info turn-info">
         <div>
           <small>
-            {tag(p)} · {model.maker} {model.name}
+            Gate A{number} · {city[code].name}
+            {!split.matches && ` · ${p.name}`}
           </small>
           <strong>
-            {approaching ? dest : code}
-            <ArrowRight size={19} />
-            {approaching ? code : dest}
+            {approaching ? `Arriving at ${code} · from ${dest}` : `At ${code} · bound for ${dest}`}
           </strong>
         </div>
         <div>
-          <small>{status}</small>
+          <small>{quantity(total)}</small>
           <b>
-            {total} {unit}
+            {approaching ? 'Lands' : 'Departs'} in {eta}
           </b>
         </div>
       </div>
@@ -246,137 +284,110 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
           </div>
         ))}
       </div>
-      <div className="gate-work">
+      <div className="gate-work turn-work">
+        <h3>{status}</h3>
+        <p>
+          Staff handle every step automatically.
+          {canAssist ? ' Help for a bonus.' : ' No action needed.'}
+        </p>
         {a.issue && (
           <div className="gate-alert">
             <span>
-              <b>Fuel truck delayed</b>
-              <small>Local cover in {time((a.services[2].start - a.t) * q.turn)} · One shared spare</small>
+              <b>Fuel delay</b>
+              <small>Staff cover in {until(a.services[2].start)}</small>
             </span>
-            <button disabled={reserve > 0} onClick={() => send('spare')}>
-              {reserve ? `Busy · ${time(reserve)}` : `Send backup +${money(a.spare)}`}
-            </button>
+            {reserve ? (
+              <b>Backup busy · {time(reserve)}</b>
+            ) : (
+              <button onClick={() => send('spare')}>Send backup · +{money(a.spare)}</button>
+            )}
           </div>
         )}
-        {approaching && p.lastGateBonus !== undefined && p.sec < 10 && (
-          <div role="status" className="gate-earned">
-            <Check size={16} /> Departed {dest} · {money(p.lastGateBonus)} gate bonus paid
-          </div>
-        )}
-        <h3>
-          {approaching
-            ? `Inbound to ${city[code].name}`
-            : phase === 'unload'
-              ? `Welcome to ${code}`
-              : phase === 'service'
-                ? 'Prepare the aircraft'
-                : phase === 'board'
-                  ? `${cargo ? 'Loading' : 'Boarding'} for ${dest}`
-                  : current.running
-                    ? `Off to ${dest}!`
-                    : 'Ready for departure'}
-        </h3>
         {phase === 'service' ? (
-          <>
-            <p>
-              {small
-                ? 'Cleaning and fueling can run together.'
-                : cargo
-                  ? 'Move the freight while the tanker works.'
-                  : hired(s, 2)
-                    ? 'Your cabin teams can clean and cater together.'
-                    : 'One cabin team cleans, then caters. Fuel and bags can run alongside.'}
-            </p>
-            <div className="gate-services">
-              {a.services.map((j, i) => {
-                if (j.skip) return null
-                const Icon = vehicles[i],
-                  done = j.progress >= 1
+          <div className="gate-services">
+            {a.services.map((j, i) => {
+              if (j.skip) return null
+              const Icon = vehicles[i]
+              const delayed = i === 2 && a.issue
+              if (j.available && !delayed)
                 return (
-                  <button
-                    key={j.key}
-                    disabled={!j.available || (i === 2 && a.issue)}
-                    onClick={() => send(j.key)}
-                  >
-                    {done ? <Check /> : <Icon />}
+                  <button key={j.key} onClick={() => send(j.key)}>
                     {labels[i]}
-                    <small>
-                      {done
-                        ? 'Done'
-                        : j.running
-                          ? `${Math.floor(j.progress * 100)}%`
-                          : j.auto
-                            ? 'Auto'
-                            : i === 2 && a.issue
-                              ? 'Delayed'
-                              : j.available
-                                ? 'Start'
-                                : 'Queued'}
-                    </small>
+                    <b>+{money(a.unit)}</b>
+                    <small>{until(j.start)} left</small>
                   </button>
                 )
-              })}
-            </div>
-          </>
+              const done = j.progress >= 1
+              return (
+                <div key={j.key}>
+                  {done ? <Check size={16} /> : <Icon size={16} />}
+                  {labels[i]}
+                  <small>
+                    {done
+                      ? 'Done'
+                      : j.running
+                        ? `${Math.floor(j.progress * 100)}%`
+                        : delayed
+                          ? 'Delayed'
+                          : j.auto
+                            ? 'Auto'
+                            : 'Queued'}
+                  </small>
+                </div>
+              )
+            })}
+          </div>
         ) : (
           <>
-            <p>
-              {approaching
-                ? prebooked && fuelReady
-                  ? `Arrival and fuel teams are standing by for ${p.name}.`
-                  : `${p.name} is flying from ${dest}. Line up ground services before landing.`
-                : phase === 'board'
-                  ? `${a.boarded + Math.floor(a.group * progress)} of ${total} ${unit} ${cargo ? 'loaded' : 'aboard'}`
-                  : phase === 'unload'
-                    ? `${Math.ceil((1 - progress) * total)} ${unit} remaining on board.`
-                    : current.running
-                      ? 'Doors closed. Taxiing to the runway.'
-                      : current.auto
-                        ? 'Ramp lead has the departure slot.'
-                        : 'Doors closed. Release the aircraft to leave early.'}
-            </p>
             <div className="gate-progress">
               <i style={{ width: `${100 * progress}%` }} />
             </div>
-            {approaching && prebooked && !a.issue && !fuelReady ? (
-              <button className="gate-action" onClick={() => send('fuel')}>
-                <Fuel size={16} /> Stage fuel truck
-              </button>
-            ) : (
-              <button className="gate-action" disabled={!ready} onClick={() => send(current.key)}>
-                {ready ? (
-                  <>
-                    {next}
-                    <ArrowRight size={18} />
-                  </>
-                ) : approaching && prebooked ? (
-                  <>
-                    <Check size={18} />
-                    {doing}
-                  </>
-                ) : current.running ? (
-                  doing
-                ) : (
-                  `${current.auto ? 'Crew' : 'Team'} starts in ${time(waiting)}`
-                )}
+            {ready && (
+              <button
+                className="gate-action"
+                aria-label={next}
+                aria-description={`Bonus +${money(a.unit)} at departure. ${stageFuel ? eta : until(current.start)} left.`}
+                onClick={() => send(stageFuel ? 'fuel' : current.key)}
+              >
+                <span>
+                  {next} · +{money(a.unit)}
+                </span>
+                <small>
+                  {stageFuel ? `Before landing · ${eta}` : `Staff start in ${until(current.start)}`}
+                </small>
               </button>
             )}
           </>
         )}
-        <div className="gate-bonus">
-          <span>+{money(a.unit)} per job</span>
-          <b>At departure +{money(a.bonus)}</b>
-        </div>
+        {approaching && p.lastGateBonus !== undefined && (handoff || p.sec < 10) && (
+          <div role="status" className="gate-earned">
+            <Check size={16} /> Departed {dest} · {money(p.lastGateBonus)} gate bonus paid
+          </div>
+        )}
+        {!handoff && (
+          <div className="gate-bonus">
+            <span>{reserve && !a.issue ? `Backup busy · ${time(reserve)}` : 'Optional bonus'}</span>
+            <b>At departure +{money(a.bonus)}</b>
+          </div>
+        )}
       </div>
       <button className="gate-footer" onClick={onCrew}>
         <UsersRound size={18} />
-        {s.flights && !hired(s, 0) ? 'Hire arrivals · $400' : 'Ground crew'}{' '}
+        <div>
+          Ground crew
+          {!hired(s, 0) && (
+            <small className="crew-tip">
+              {s.flights
+                ? `Hire Sofia for ${money(teams[0].price)} · 6% less ground time`
+                : 'Hire after your first flight for faster stops'}
+            </small>
+          )}
+        </div>
         <span>
           {s.ground?.hires.filter((x) => x !== null).length ?? 0}/{teams.length}
         </span>
         <ArrowRight size={17} />
       </button>
-      <small className="gate-help">Airport staff finish any jobs you leave, even while you’re away.</small>
     </>
   )
 }
@@ -387,7 +398,7 @@ export function Gates({ view }: { view: View }) {
   const [network, setNetwork] = useState(!!view.network)
   const [selected, select] = useState(view.id)
   const [tab, setTab] = useState(view.teams ? 1 : 0)
-  const [valueFirst, setValueFirst] = useState(false)
+  const [valueFirst, setValueFirst] = useState(true)
   const desk = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     desk.current?.parentElement?.scrollTo(0, 0)
@@ -418,16 +429,18 @@ export function Gates({ view }: { view: View }) {
   const roster = network ? all : local
   const active = roster.find((x) => x.plane.id === selected) ?? roster[0]
   const p = active?.plane
-  const tabs = ['Gates', 'Teams', 'Flights']
+  const tabs = ['Gates', 'Ground crew', 'Flights']
   const symbols = [ConciergeBell, UsersRound, ClipboardList]
   const compare = [...roster].sort((a, b) => {
-    if (a.issue && b.issue) return (valueFirst ? b.bonus - a.bonus : 0) || a.deadline - b.deadline
+    if (a.issue && b.issue)
+      return (tab === 2 && valueFirst ? b.bonus - a.bonus : 0) || a.deadline - b.deadline
     return Number(b.issue) - Number(a.issue) || Number(b.ground) - Number(a.ground) || a.eta - b.eta
   })
+  const offers = tab === 2 ? compare.filter((x) => x.issue) : []
+  const best = offers.reduce((max, x) => Math.max(max, x.bonus), 0)
+  const cooldown = Math.max(0, (s.ground?.spareUntil ?? 0) - s.t)
   const nearby =
     roster.length > 3 && active ? [active, ...compare.filter((x) => x !== active).slice(0, 2)] : roster
-  const g = goal(s)
-  const newCafe = all.length >= 2 && local.length > 0 && !level(s, 'cafe', base)
   const earned = sales(s, base)
   const plan = () => go('plan', { code: base })
   return (
@@ -452,6 +465,7 @@ export function Gates({ view }: { view: View }) {
           <Hammer />
           Build
         </button>
+        <NotificationBell hub={base} />
       </div>
       <div className="gate-tabs">
         {tabs.map((title, i) => {
@@ -463,39 +477,23 @@ export function Gates({ view }: { view: View }) {
               {i === 1 && teams.some((_, index) => canHireGround(s, index)) && (
                 <i className="hire-dot" title="Team available to hire" aria-hidden="true" />
               )}
-              {i === 2 && all.some((x) => x.issue) && (
-                <i className="fuel-dot" title="Fuel delay" aria-hidden="true" />
+              {i === 2 && !cooldown && roster.some((x) => x.issue) && (
+                <i className="fuel-dot" title="Optional backup bonus" aria-hidden="true" />
               )}
             </button>
           )
         })}
       </div>
-      {g.ready ? (
-        <button
-          className="gate-grant"
-          onClick={() => {
-            if (claim(s)) change(`${money(g.reward)} ${s.goal === 1 ? 'grant' : 'reward'} collected`, true)
-          }}
-        >
-          <Trophy size={18} /> Claim {money(g.reward)}
-        </button>
-      ) : tab === 0 && s.goal === 1 && all.length === 1 ? (
-        <button className="gate-grant" onClick={plan}>
-          Open a second route <ArrowRight size={18} />
-        </button>
-      ) : tab === 0 && newCafe ? (
-        <button className="gate-grant" onClick={() => go('build', { code: 'cafe', hub: base })}>
-          <Hammer size={17} />
-          Open {base} café · {money(projects[0].prices[0])}
-        </button>
-      ) : null}
+      {(tab === 0 || (tab === 1 && (s.goal !== 2 || !canHireGround(s, 0)))) && (
+        <Objective hub={base} showCrew={() => setTab(1)} />
+      )}
       {tab === 1 ? (
         <GroundCrew />
       ) : tab === 2 ? (
         <div className="gate-list">
           {local.length !== all.length && (
             <label className="gate-order">
-              Flights
+              Viewing:
               <select
                 value={network ? 'all' : 'local'}
                 onChange={(e) => setNetwork(e.target.value === 'all')}
@@ -505,82 +503,129 @@ export function Gates({ view }: { view: View }) {
                 </option>
                 <option value="all">
                   All airports · {all.length}
-                  {all.some((x) => x.issue) ? ' · Fuel delay' : ''}
+                  {!cooldown && all.some((x) => x.issue) ? ' · Bonus available' : ''}
                 </option>
               </select>
             </label>
           )}
+          {local.length === all.length && <b>Viewing: {network ? 'All airports' : base}</b>}
+          <div className="gate-order">
+            <strong>
+              {offers.length} bonus {offers.length === 1 ? 'opportunity' : 'opportunities'}
+            </strong>
+            {offers.length > 1 && (
+              <select
+                aria-label="Sort bonus opportunities"
+                value={valueFirst ? 'bonus' : 'time'}
+                onChange={(e) => setValueFirst(e.target.value === 'bonus')}
+              >
+                <option value="bonus">Best payout</option>
+                <option value="time">Earliest deadline</option>
+              </select>
+            )}
+          </div>
+          <div className="flight-reserve">
+            <Fuel size={16} />
+            {cooldown ? `Backup ready in ${time(cooldown)}` : 'One backup every 45s'}
+            {' · '}Staff cover by default
+          </div>
+          {offers.map(({ plane: x, number, deadline, bonus, ground }) => {
+            const serial = x.flights
+            return (
+              <div className="flight-offer" key={x.id}>
+                <button onClick={() => choose(x.id)}>
+                  <span>
+                    <b>
+                      Gate A{number} · {station(x)}
+                    </b>
+                    <small>
+                      {ground ? station(x) : outbound(x)} → {ground ? outbound(x) : station(x)} · Fuel delay
+                    </small>
+                    <small>Staff cover in {time(deadline)}</small>
+                  </span>
+                </button>
+                <div>
+                  <strong>
+                    {bonus === best && <small>Best payout</small>} +{money(bonus)}
+                  </strong>
+                  <button
+                    className="soft"
+                    disabled={cooldown > 0}
+                    aria-label={`Send backup to A${number} at ${station(x)}`}
+                    onClick={() => {
+                      if (dispatchGround(s, x, 'spare', serial))
+                        change(`Backup sent to A${number} · ${station(x)}`)
+                    }}
+                  >
+                    Send backup
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+          <strong>Regular flights · {roster.length - offers.length}</strong>
+          {compare
+            .filter((x) => !x.issue)
+            .map(({ plane: x, number, eta, ground }) => (
+              <button className="flight-row" key={x.id} onClick={() => choose(x.id)}>
+                <b>A{number}</b>
+                <span>
+                  {ground ? station(x) : outbound(x)} → {ground ? outbound(x) : station(x)}
+                  <small>
+                    {tag(x)} · {x.turn?.spare !== undefined ? 'Backup sent' : models[x.m].name}
+                  </small>
+                </span>
+                <span>
+                  {ground ? 'Departs' : 'Arrives'}
+                  <small>{time(eta)}</small>
+                </span>
+              </button>
+            ))}
           <div className="gate-totals">
             <b>{num(s.ground?.assisted ?? 0)} assisted</b>
             <b>{money(s.ground?.earned ?? 0)} earned</b>
             <b>{num(s.ground?.rescues ?? 0)} backups</b>
           </div>
-          <p>One backup truck every 45s. Send it before the local crew takes over.</p>
-          {roster.length > 1 && (
-            <label className="gate-order">
-              Fuel delays
-              <select
-                value={valueFirst ? 'bonus' : 'time'}
-                onChange={(e) => setValueFirst(e.target.value === 'bonus')}
-              >
-                <option value="time">Shortest time left</option>
-                <option value="bonus">Highest bonus</option>
-              </select>
-            </label>
-          )}
-          {compare.map(({ plane: x, number, issue, deadline, eta, ground, bonus }) => (
-            <button key={x.id} onClick={() => choose(x.id)}>
-              <b>A{number}</b>
-              <span>
-                {tag(x)} · {ground ? station(x) : outbound(x)} → {ground ? outbound(x) : station(x)}
-                <small>{issue ? `Fuel delay · +${money(bonus)} for backup` : models[x.m].name}</small>
-              </span>
-              <span>
-                {issue ? 'Cover in' : ground ? 'Departs' : 'Arrives'}
-                <small>{time(issue ? deadline : eta)}</small>
-              </span>
-            </button>
-          ))}
           <button className="soft" onClick={plan}>
             Add a flight <ArrowRight size={17} />
           </button>
         </div>
       ) : p && active ? (
         <>
-          <div className="gate-strip">
-            {nearby.map(({ plane: x, number, ground, issue, deadline, eta }) => (
-              <button key={x.id} aria-pressed={x === p} onClick={() => choose(x.id)}>
-                <b>
-                  A{number} · {station(x)}
-                </b>
-                <small>
-                  {issue ? <Fuel size={13} /> : ground ? <PlaneTakeoff size={13} /> : <Clock3 size={13} />}
-                  {issue ? 'Fuel' : ground ? 'Out' : 'In'} {time(issue ? deadline : eta)}
-                </small>
-              </button>
-            ))}
-            {nearby.length === 1 && <button onClick={plan}>+ New route</button>}
-            {roster.length > 3 && (
-              <button aria-label="All flights" onClick={() => setTab(2)}>
-                <ChevronDown size={20} />
-              </button>
-            )}
-          </div>
+          {all.length > 1 && (
+            <div className="gate-strip">
+              {nearby.map(({ plane: x, number, ground, issue, deadline, eta }) => (
+                <button key={x.id} aria-pressed={x === p} onClick={() => choose(x.id)}>
+                  <b>
+                    A{number} · {station(x)}
+                  </b>
+                  <small>
+                    {issue ? <Fuel size={13} /> : ground ? <PlaneTakeoff size={13} /> : <Clock3 size={13} />}
+                    {issue ? 'Fuel' : ground ? 'Departs' : 'Lands'} {time(issue ? deadline : eta)}
+                  </small>
+                </button>
+              ))}
+              {local.length !== all.length && (
+                <button className="gate-scope" onClick={() => setTab(2)}>
+                  {network ? 'All airports' : `${base} routes`}
+                  <small>
+                    Filter <ChevronDown size={13} />
+                  </small>
+                </button>
+              )}
+              {roster.length > 3 && local.length === all.length && (
+                <button aria-label="All flights" onClick={() => setTab(2)}>
+                  <ChevronDown size={20} />
+                </button>
+              )}
+            </div>
+          )}
           <GateTurn p={p} number={active.number} onCrew={() => setTab(1)} />
           <button className="gate-footer" onClick={() => go('terminal', { hub: base })}>
             <Warehouse size={18} />
             {base} terminal <span>{money(earned)} sales</span>
             <ArrowRight size={17} />
           </button>
-          {!g.ready && s.goal >= 2 && g.reward > 0 && (
-            <button className="gate-footer" onClick={() => go('goal')}>
-              <Trophy size={18} />
-              {g.title}
-              <span>
-                {num(g.current)}/{num(g.target)}
-              </span>
-            </button>
-          )}
         </>
       ) : (
         <button className="soft" onClick={plan}>

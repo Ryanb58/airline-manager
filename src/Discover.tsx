@@ -269,12 +269,12 @@ export function Discover() {
         <div>
           <button onClick={() => go('build')}>
             <Coffee />
-            Develop
+            Build
           </button>
           {r >= 2 ? (
             <button onClick={() => go('crew')}>
               <Users />
-              Crew {staff || ''}
+              Specialists {staff || ''}
             </button>
           ) : (
             <button onClick={() => go('stories')}>

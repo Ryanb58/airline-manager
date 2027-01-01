@@ -1,0 +1,66 @@
+.gate-list .gate-order {
+  gap: 6px;
+}
+.gate-list .gate-order select {
+  min-width: 0;
+  font-size: 13px;
+}
+.flight-reserve {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #435e7c;
+  font-size: 12px;
+  font-weight: 650;
+}
+.flight-offer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  background: white;
+  border: 1px solid #bfd6f8;
+  border-radius: 16px;
+  padding-right: 9px;
+}
+.gate-list .flight-offer button:not(.soft) {
+  padding: 10px;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  align-self: stretch;
+}
+.flight-offer > div {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  padding-block: 7px;
+  color: var(--green);
+}
+.flight-offer .soft {
+  background: #ffc04b;
+  color: #493108;
+  padding: 8px;
+  min-height: 44px;
+  border-radius: 11px;
+  font-size: 13px;
+}
+.flight-offer .soft:disabled {
+  background: #edf1f6;
+  color: #52667e;
+  opacity: 1;
+}
+.flight-offer small,
+.flight-row small {
+  display: block;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.flight-offer span small,
+.flight-row small {
+  margin-top: 3px;
+  color: #435e7c;
+}
+.flight-row span:last-child {
+  text-align: right;
+}
