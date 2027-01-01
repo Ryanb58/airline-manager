@@ -5,11 +5,11 @@
     "dpr": 2,
     "stage": "early",
     "aircraft": 1,
-    "browserFps": 60.6,
+    "browserFps": 59.9,
     "mapFps": 30,
     "p95FrameMs": 16.7,
-    "fleetMs": 121,
-    "firstMapMs": 874
+    "fleetMs": 287,
+    "firstMapMs": 2954
   },
   {
     "width": 390,
@@ -17,11 +17,11 @@
     "dpr": 2,
     "stage": "middle",
     "aircraft": 18,
-    "browserFps": 60.4,
+    "browserFps": 57.9,
     "mapFps": 29.9,
-    "p95FrameMs": 16.7,
-    "fleetMs": 141,
-    "firstMapMs": 874
+    "p95FrameMs": 16.8,
+    "fleetMs": 577,
+    "firstMapMs": 2954
   },
   {
     "width": 390,
@@ -29,11 +29,11 @@
     "dpr": 2,
     "stage": "late",
     "aircraft": 260,
-    "browserFps": 60.3,
-    "mapFps": 30.4,
-    "p95FrameMs": 16.8,
-    "fleetMs": 112,
-    "firstMapMs": 874
+    "browserFps": 54.4,
+    "mapFps": 29.1,
+    "p95FrameMs": 33.3,
+    "fleetMs": 589,
+    "firstMapMs": 2954
   },
   {
     "width": 1440,
@@ -41,11 +41,11 @@
     "dpr": 1,
     "stage": "early",
     "aircraft": 1,
-    "browserFps": 56.7,
-    "mapFps": 28.7,
+    "browserFps": 60.5,
+    "mapFps": 30.6,
     "p95FrameMs": 16.7,
-    "fleetMs": 198,
-    "firstMapMs": 799
+    "fleetMs": 247,
+    "firstMapMs": 2548
   },
   {
     "width": 1440,
@@ -53,11 +53,11 @@
     "dpr": 1,
     "stage": "middle",
     "aircraft": 18,
-    "browserFps": 60.3,
-    "mapFps": 29.8,
-    "p95FrameMs": 16.8,
-    "fleetMs": 144,
-    "firstMapMs": 799
+    "browserFps": 60.6,
+    "mapFps": 30,
+    "p95FrameMs": 16.7,
+    "fleetMs": 441,
+    "firstMapMs": 2548
   },
   {
     "width": 1440,
@@ -65,10 +65,10 @@
     "dpr": 1,
     "stage": "late",
     "aircraft": 260,
-    "browserFps": 60.6,
-    "mapFps": 30,
+    "browserFps": 58.4,
+    "mapFps": 30.4,
     "p95FrameMs": 16.8,
-    "fleetMs": 157,
-    "firstMapMs": 799
+    "fleetMs": 333,
+    "firstMapMs": 2548
   }
 ]

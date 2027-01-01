@@ -1,50 +1,50 @@
 [
   [
-    2.5,
+    2.9,
     "Fresh flight on map"
   ],
   [
-    2.8,
+    3.5,
     "Previewed LAS; Nevada locked until first flight"
   ],
   [
-    29.5,
+    30,
     "First flight paid, grant offered"
   ],
   [
-    30.2,
+    30.8,
     "Opened SFO–LAS"
   ],
   [
-    31,
+    32.5,
     "Reload preserved service; contract signed"
   ],
   [
-    31.3,
+    33.2,
     "Simultaneous second writer blocked"
   ],
   [
-    31.4,
+    33.4,
     "Synthetic hidden → visible transition settled 62 seconds"
   ],
   [
-    31.7,
+    34.6,
     "Clock offset +132s: 7 cumulative flights, $23046, contract 5/5"
   ],
   [
-    32.5,
-    "Clock offset +3732s: 192 cumulative flights, $570716, contract 5/5"
+    36.4,
+    "Clock offset +3732s: 192 cumulative flights, $646624, contract 5/5"
   ],
   [
-    33.2,
-    "Clock offset +33972s: 1752 cumulative flights, $4868589, contract 5/5"
+    37.9,
+    "Clock offset +33972s: 1752 cumulative flights, $6368847, contract 5/5"
   ],
   [
-    34.3,
-    "Clock offset +120372s: 6210 cumulative flights, $16887466, contract 5/5"
+    40.3,
+    "Clock offset +120372s: 6210 cumulative flights, $21575945, contract 5/5"
   ],
   [
-    34.8,
-    "Clock offset +725172s: 37410 cumulative flights, $101001066, contract 5/5"
+    42,
+    "Clock offset +725172s: 37410 cumulative flights, $157178917, contract 5/5"
   ]
 ]
