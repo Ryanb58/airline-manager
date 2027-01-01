@@ -73,6 +73,7 @@ export function createWorld(
     prev = 0,
     ready = false
   let hits: Hit[] = [],
+    controls: Hit[] = [],
     planes: Hit[] = [],
     arcs: Arc[] = []
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -411,7 +412,15 @@ export function createWorld(
       for (const [ax, ay] of places) {
         const xx = x + ax,
           yy = y + ay
-        if (xx < ww + 4 || xx > w - ww - 4 || overlaps(xx, yy, ww, hh)) continue
+        if (
+          xx < ww + 4 ||
+          xx > w - ww - 4 ||
+          yy < hh + 4 ||
+          yy > h - hh - 4 ||
+          overlaps(xx, yy, ww, hh) ||
+          controls.some((r) => Math.abs(xx - r.x) < r.w + ww && Math.abs(yy - r.y) < r.h + hh)
+        )
+          continue
         if (major) {
           shadow(7)
           g.fillStyle = '#fff'
@@ -793,6 +802,10 @@ export function createWorld(
     },
     layer: (n: number) => {
       mode = n
+      dirty = true
+    },
+    reserveLabels: (bounds: Hit[]) => {
+      controls = bounds
       dirty = true
     },
     refresh: () => {

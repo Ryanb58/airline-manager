@@ -411,6 +411,34 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
   useEffect(() => {
     world.current?.pause(!!backdrop || (!!apron && v.page !== 'plan'))
   }, [backdrop, v.page, apron])
+  const onWorld = !stack.length
+  useEffect(() => {
+    if (!onWorld) return
+    const surface = canvas.current!
+    const controls = surface.parentElement!.querySelectorAll(
+      '.map-objective, .hud > *, .compass, .hangout, .live, .network-actions, nav, .legend',
+    )
+    // Cache control bounds in canvas CSS pixels, outside the pan/zoom loop.
+    const observer = new ResizeObserver(() => {
+      const origin = surface.getBoundingClientRect()
+      world.current?.reserveLabels(
+        Array.from(controls, (el) => el.getBoundingClientRect())
+          .filter((r) => r.width && r.height)
+          .map((r) => ({
+            x: r.left - origin.left + r.width / 2,
+            y: r.top - origin.top + r.height / 2,
+            w: r.width / 2 + 5,
+            h: r.height / 2 + 5,
+          })),
+      )
+    })
+    observer.observe(surface)
+    controls.forEach((el) => observer.observe(el))
+    return () => {
+      observer.disconnect()
+      world.current?.reserveLabels([])
+    }
+  }, [onWorld, layer])
   const intro = useRef(opening)
   useEffect(() => {
     if (intro.current && !opening) world.current?.fit(undefined, true)
