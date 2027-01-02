@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Hand } from 'lucide-react'
 import { models, type Plane } from './engine'
 import { parkShuttle, rotate, shuttles, vipPickup, type Task } from './ground'
 import { engineSound } from './audio'
@@ -142,17 +143,16 @@ export function RampControl({
               ? 'Release for pilot assist'
               : 'Release in green'
             : 'Aim for the gate'
-        : !playing
-          ? takeoff
-            ? 'Hold to fly'
-            : 'Hold to join · Drive shuttle'
-          : takeoff
-            ? 'Hold to take off'
-            : `Hold to ${reverse ? 'reverse' : 'drive'} · A${gate}`
+        : takeoff
+          ? 'Hold to take off'
+          : reverse
+            ? 'Hold to reverse'
+            : 'Hold to drive'
   return (
     <button
       type="button"
-      className={`ramp-control${aligned ? ' aligned' : ''}`}
+      className={`ramp-control${holding && aligned ? ' aligned' : ''}`}
+      data-holding={holding || undefined}
       aria-label={takeoff ? 'Take off' : `Drive shuttle to gate A${gate}`}
       aria-description="Hold Space or Enter to move. Release in green."
       onPointerDown={(e) => {
@@ -175,14 +175,16 @@ export function RampControl({
     >
       {scene(motion)}
       <span className="ramp-caption">
-        <b aria-live="polite">
-          {mode === 'retry' ? 'Try again · ' : ''}
+        <b className="ramp-hold" aria-live="polite">
+          <Hand size={19} aria-hidden="true" />
           {prompt}
         </b>
         <span>
-          {takeoff
-            ? `${Math.round((motion.throttle * rotation) / 0.75)} / ${rotation} kt`
-            : `${vipPickup(p) ? 'VIP · ' : ''}${Math.min(vehicle.seats, passengers)} ${task === 'arrival' ? 'waiting' : 'aboard'}`}
+          {mode === 'retry'
+            ? 'Try again'
+            : takeoff
+              ? `${Math.round((motion.throttle * rotation) / 0.75)} / ${rotation} kt`
+              : `${vipPickup(p) ? 'VIP · ' : ''}${Math.min(vehicle.seats, passengers)} ${task === 'arrival' ? 'waiting' : 'aboard'}`}
         </span>
       </span>
     </button>
