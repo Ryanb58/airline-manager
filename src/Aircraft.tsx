@@ -4,7 +4,7 @@ import { memo, useId } from 'react'
 // tail at (860,-30). Wings, engines and windows share that projection.
 const fleet = [
   // depth, windows, wing root, chord, near tip, far tip, tip chord
-  [1, 13, 305, 196, 631, 51, 94],
+  [1.08, 8, 305, 196, 634, 46, 94],
   [.86, 21, 318, 180, 657, 62, 79],
   [.76, 22, 358, 187, 821, 249, 58],
   [.83, 26, 302, 222, 808, 240, 56],
@@ -12,11 +12,11 @@ const fleet = [
   [.96, 31, 295, 230, 847, 237, 42],
   [1.12, 34, 294, 249, 840, 241, 54],
   [.68, 21, 228, 529, 854, 387, 59],
-  // General-aviation fleet: shorter wingspans read as small against the shared fuselage.
-  [.78, 3, 310, 165, 500, 175, 48],
-  [.74, 3, 285, 128, 590, 120, 34],
-  [.93, 5, 302, 192, 600, 192, 56],
-  [.9, 6, 296, 202, 660, 232, 62],
+  // Light aircraft have a deeper cabin and more span relative to body length.
+  [1.44, 2, 269, 166, 692, -15, 122],
+  [1.32, 2, 271, 201, 648, 1, 78],
+  [1.23, 5, 322, 160, 712, 62, 110],
+  [1.15, 6, 296, 202, 648, 48, 86],
 ]
 
 type AircraftProps = {model: number; color: string}
@@ -34,11 +34,20 @@ const Airframe = memo(function Airframe({model, color}: AircraftProps) {
   const prop = model < 2 || model >= 8, high = model === 1 || model === 4 || model === 8 || model === 10
   const tee = model === 1 || model === 2 || model === 11
   const cargo = model === 4, jumbo = model === 6, future = model === 7
-  const single = model === 8 || model === 9
+  const piston = model === 8 || model === 9
+  const single = piston || model === 10
+  const commuter = model === 0 || model === 11
   const nose = jumbo || cargo
     ? 'M0 10 C0 -6 16 -18 25 -26 Q47 -65 108 -65'
     : 'M0 8 C0 -9 19 -19 36 -28 C57 -44 74 -64 136 -65'
-  const shell = future
+  const lightShell = model===9
+    ? 'M0 4 Q3 -25 132 -34 C210 -42 223 -92 344 -81 C418 -74 468 -39 567 -34 L861 -30 Q883 -26 863 -13 L476 63 Q395 84 246 77 Q35 71 0 27Z'
+    : model===8
+    ? 'M0 -5 Q9 -31 135 -32 L222 -91 Q245 -103 368 -98 Q417 -97 502 -60 L855 -33 Q886 -25 860 -10 L407 84 Q356 99 182 84 L39 63 Q0 54 0 24Z'
+    : 'M0 -5 Q22 -33 139 -39 L212 -78 Q240 -89 485 -83 Q557 -82 644 -55 L856 -37 Q884 -28 860 -12 L554 69 Q512 80 201 78 L45 55 Q0 50 0 19Z'
+  const shell = single ? lightShell : commuter
+    ? 'M0 16 Q2 -15 76 -34 L135 -69 Q150 -79 230 -79 H480 Q560 -79 666 -54 L859 -40 Q882 -33 859 -19 L573 63 Q539 74 450 74 H180 Q4 70 0 16Z'
+    : future
     ? `M-20 19 Q25 -5 131 -43 Q201 -69 292 -68 L601 -65 Q798 -53 875 -35 Q890 -23 860 -17 Q653 73 438 64 L218 58 Q32 43 -20 19Z`
     : `${nose} L603 -65 Q684 -64 767 -52 L855 -43 Q884 -37 861 -24 C803 0 678 55 608 61 Q573 65 540 65 L147 65 C55 64 0 42 0 8Z`
   const livery = 'M-22 7 Q14 34 128 29 C333 24 449 56 628 15 C708 -3 729 -63 812 -65 L912 -64 V68 H-22Z'
@@ -79,7 +88,38 @@ const Airframe = memo(function Airframe({model, color}: AircraftProps) {
     <rect x="-5" y="-8" width="10" height="14" rx="4" fill={paint('glass')}/>
     <rect x="-9" y="12" width="8" height="2.5" rx="1" fill="#69809e"/>
   </g>
-  const body = <g transform={`scale(1 ${depth})`}>
+  const stripe = 'M-5 8 Q192 38 440 12 L865 -44 V100 H-5Z'
+  const lightBody = <g>
+    <path d={shell} fill={paint('ivory')} stroke="#829aba" strokeWidth="2"/>
+    <g clipPath={paint('shell')}>
+      <path d={stripe} fill="currentColor"/>
+      <path d={stripe} fill={paint('belly')}/>
+      <path d="M2 31 Q149 69 398 32 L746 -20 Q172 86 2 31Z" fill="white"/>
+      <path d="M40 4 Q230 31 440 4 L732 -26 Q280 34 40 4Z" fill="currentColor"/>
+      {single && <>
+        <path d="M113 -39 Q133 11 114 77" fill="none" stroke="#526989" strokeWidth="2" opacity=".55"/>
+        <path d="M52 -11 h10 l-6 20 H46Z M68 -11 h10 L72 9 H62Z M84 -11 h10 L88 9 H78Z" fill={paint('carbon')}/>
+      </>}
+      <g transform={single ? undefined : 'translate(-37 0) scale(.81 .94)'}>
+        <g fill={paint('glass')} stroke="#eef7ff" strokeWidth="4" strokeLinejoin="round">
+          <path d={model===9 ? 'M144 -29 Q190 -61 258 -69 L225 -11 Q166 -11 144 -29Z' : 'M139 -31 L211 -76 L231 -74 L211 -10 Q161 -11 139 -31Z'}/>
+          <path d={model===9 ? 'M266 -69 Q310 -78 348 -67 L335 -9 L234 -11Z M356 -65 Q411 -55 455 -25 Q463 -13 439 -12 L344 -9Z'
+            : 'M239 -74 H311 L314 -15 Q315 -5 303 -5 L220 -9Z'}/>
+          {model===8 && <path d="M322 -74 H367 Q394 -73 422 -35 Q430 -19 410 -11 L324 -5Z"/>}
+        </g>
+        <path d="M158 -29 L207 -61 L196 -42Z M246 -58 L295 -63 L240 -27Z" fill="#a5e2ff" opacity=".36"/>
+        <path d="M215 -8 L211 55 Q213 68 230 68 H305 Q324 68 323 49 V-4" fill="none" stroke="#344f76" strokeWidth="2" opacity=".6"/>
+        <rect x="288" y="4" width="21" height="5" rx="2" fill="#324b69"/>
+      </g>
+      {!piston && Array.from({length:seats}, (_,i) => {
+        const width = single ? 48 : model===11 ? 39 : 32
+        return <rect key={i} x={(single?329:230)+i*(width+12)} y="-47" width={width} height="44" rx={single?9:15} fill={paint('glass')} stroke="white" strokeWidth="3"/>
+      })}
+      {high && <path d="M286 -101 H511 L595 15 L354 1Z" fill="#153766" opacity=".21"/>}
+      {!high && <ellipse cx="435" cy="60" rx="203" ry="37" fill={paint('shadow')}/>}
+    </g>
+  </g>
+  const body = single || commuter ? lightBody : <g transform={`scale(1 ${depth})`}>
     <path d={shell} fill={paint('ivory')} stroke="#99aecb" strokeWidth="1.25"/>
     <g clipPath={paint('shell')}>
       <path d={shell} fill={paint('nose')}/>
@@ -105,12 +145,11 @@ const Airframe = memo(function Airframe({model, color}: AircraftProps) {
           <path d="M263 -19 Q335 -40 678 -31 Q326 -30 263 -19Z" fill={paint('aqua')}/>
         </>}
         {windowRow(seats, jumbo ? 2 : future ? -23 : -10,
-          high && model>=8 ? root+chord+22 : future ? 312 : 213,
-          high && model>=8 ? 620 : 589,
+          future ? 312 : 213, 589,
           future ? 8 : Math.min(17, 265/seats))}
         {jumbo && windowRow(30,-22,209,604,8)}
         {!future && door(171)}
-        {!future && !jumbo && model!==2 && !single && door(632)}
+        {!future && !jumbo && model!==2 && door(632)}
       </>}
       <g transform={future ? 'translate(96 0) scale(1.3 1)' : jumbo || cargo ? 'translate(-6 -4) scale(.95 1.01)' : 'scale(1.045 1.08)'}>
         <path d="M26 -25 Q43 -40 66 -40 L111 -29 L130 -11 L121 1 Q87 0 66 -4 Q46 -12 26 -25" fill="#8aa9cf" opacity=".45"/>
@@ -141,7 +180,7 @@ const Airframe = memo(function Airframe({model, color}: AircraftProps) {
     </g>
   }
   const rudder = 'M668 -54 Q693 -58 722 -81 L792 -131 Q798 -136 810 -136 H865 Q874 -136 875 -129 L858 -42 C813 -24 749 -3 680 3 Q720 -20 720 -32 Q712 -47 668 -54Z'
-  const fin = <g transform={`translate(0 ${21-21*depth}) scale(1 .93)`}>
+  const fin = <g transform={single ? 'translate(-85 24) scale(1.1 1.43)' : `translate(0 ${21-21*depth}) scale(1 .93)`}>
     <path d={rudder} fill="currentColor"/>
     <path d={rudder} fill={paint('fin')}/>
     <path d="M692 -59 Q727 -86 788 -130 L774 -113 Q725 -70 692 -59Z" fill="#95deff" opacity=".33"/>
@@ -154,15 +193,19 @@ const Airframe = memo(function Airframe({model, color}: AircraftProps) {
     </g>
   </g>
 
+  const wingY = single ? (high ? model===8 ? -94 : -81 : 49) : high ? -51 : future ? 9 : 34
   const wing = (front:boolean) => {
-    const y = high ? -51 : future ? 9 : 34
     const x = front ? near : far
-    const t = front ? (prop?243:270) : (prop?-224:future?-172:-182)
-    const a = front ? y : high ? -60*depth : 1
+    // Project both halves of a straight wing along the same chord midpoint axis.
+    const straight = single || commuter
+    const span = x + tip/2 - (root + chord/2)
+    const t = straight ? wingY + span * (high ? .72 : .78)
+      : front ? (prop?243:270) : (prop?-224:future?-172:-182)
+    const a = front || straight ? wingY : high ? -60*depth : 1
     // Interpolate the foils at the wing root, half-span and tip. Each
     // stripe follows the same curve as its control surface.
     const control = (f:number) => (root + x + f*(chord+tip))/2 +
-        (future ? (front?184:68)*(1-1.72*f) : prop ? -13+22*f : front ? -38+20*f : 15-60*f)
+        (straight ? 0 : future ? (front?184:68)*(1-1.72*f) : prop ? -13+22*f : front ? -38+20*f : 15-60*f)
     const station = (f:number, p:number) => (1-p)**2*(root+chord*f) +
         2*p*(1-p)*control(f) + p**2*(x+tip*f)
     const strip = (f:number, g:number) =>
@@ -189,7 +232,8 @@ const Airframe = memo(function Airframe({model, color}: AircraftProps) {
       </>}
       {[.42,.62,.8].map(p => <path key={p} d={`M${station(0,p)} ${a+(t-a)*p} H${station(1,p)}`} stroke="#547599" strokeWidth="1.55" opacity=".42"/>)}
       <path d={`M${x} ${t} h${tip} L${cut(1)} L${cut(0)}Z`} fill="currentColor"/>
-      {(!prop || model===9) && <g transform={`translate(${x} ${t})`}>
+      {straight && <path d={`M${x} ${t} q${tip*.25} ${front?12:-12} ${tip*.65} ${front?10:-10} Q${x+tip} ${t+(front?9:-9)} ${x+tip} ${t}Z`} fill="currentColor"/>}
+      {!prop && <g transform={`translate(${x} ${t})`}>
         <path d={winglet} fill="currentColor"/>
         <path d={winglet} fill={paint('fin')}/>
         <path d={front?'M3 -4 Q30 -4 44 -35':'M0 0 Q11 -7 12 -36'} stroke="#d6efff" strokeWidth="2" fill="none"/>
@@ -199,7 +243,7 @@ const Airframe = memo(function Airframe({model, color}: AircraftProps) {
     </g>
   }
   const propeller = (x:number, y:number, back:boolean) => {
-    const blades = model===0 ? 5 : model===8||model===9 ? 3 : model===10 ? 4 : 6
+    const blades = model===0 ? 5 : model===8 ? 2 : model===9 ? 3 : model===10 ? 4 : 6
     return <g transform={`translate(${x} ${y}) scale(${back?.9:1})`}>
     <ellipse cx="177" cy="20" rx="85" ry="26" fill={paint('shadow')} opacity=".5"/>
     <path d="M0 -34 Q83 -42 171 -27 Q220 -20 246 3 Q183 35 16 40 Q-29 39 0 -34Z" fill="currentColor"/>
@@ -269,28 +313,46 @@ const Airframe = memo(function Airframe({model, color}: AircraftProps) {
       case 5: return front ? turbofan(366,166,1.16) : turbofan(149,-93,1.03,true)
       case 6: return front ? <>{turbofan(342,118,.84)}{turbofan(530,191,.84)}</> : <>{turbofan(155,-134,.75,true)}{turbofan(194,-62,.75,true)}</>
       case 7: return ramjets(front)
-      case 8: return front ? <g transform="translate(-8 -4) scale(.42)">{propeller(0,0,false)}</g> : undefined
-      case 9: return front ? <g transform="translate(-10 -2) scale(.44)">{propeller(0,0,false)}</g> : undefined
-      case 10: return front ? <g transform="translate(-12 -8) scale(.52)">{propeller(0,0,false)}</g> : undefined
+      case 8: case 9: case 10: return front ? <g transform="translate(7 15) scale(.56 1.16)">{propeller(0,0,false)}</g> : undefined
       case 11: return front ? propeller(326, 92, false) : propeller(148, -80, true)
     }
   }
-  const noseMount = model===8||model===9||model===10
+  const wheel = (x:number,y:number) => <g transform={`translate(${x} ${y})`}>
+    <ellipse rx="23" ry="26" fill={paint('carbon')}/>
+    <ellipse cx="5" rx="11" ry="14" fill={paint('metal')}/>
+    <path d="M-29 0 Q-19 -45 43 -9 L58 -2Z" fill={paint('ivory')} stroke="#7892b1" strokeWidth="2"/>
+    <path d="M-26 -7 Q-17 -19 43 -5Z" fill="currentColor"/>
+  </g>
+  const fixedGear = single && model!==9 && <>
+    <path d="M94 47 L80 127 M289 56 L368 175 M271 56 L232 110" fill="none" stroke="#415a7d" strokeWidth="13"/>
+    <path d="M90 47 L76 127 M285 56 L364 175 M267 56 L228 110" fill="none" stroke="#dae8f8" strokeWidth="7"/>
+    {wheel(79,129)}{wheel(368,175)}{wheel(232,110)}
+  </>
+  const pose = piston ? 'translate(171 268) rotate(-9) scale(.74)'
+    : single ? 'translate(143 270) rotate(-9) scale(.79)'
+    : model===11 ? 'translate(79 273) rotate(-9) scale(.89)'
+    : model===0 ? 'translate(43 268) rotate(-9) scale(.96)'
+    : 'translate(28 273) rotate(-9)'
   return <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 1000 440" width="100%" style={{display:'block',color:color||'#1663ec'}}>
     <defs>{shades}</defs>
-    <g fill={paint('shadow')} opacity=".39">
+    <g fill={paint('shadow')} opacity=".39" transform={single?'translate(125 85) scale(.75)':undefined}>
       <ellipse cx="489" cy="339" rx="461" ry="54" transform="rotate(-5 489 339)"/>
       <ellipse cx="520" cy="348" rx="272" ry="45" transform="rotate(12 520 348)"/>
     </g>
-    <g transform={`translate(${noseMount?92:28} 273) rotate(-9)`}>
+    <g transform={pose}>
       {!prop && engines(false)}
       {wing(false)}
       {prop && engines(false)}
       {!tee && !future && tailplane(false)}
+      {fixedGear}
       {body}
       {fin}
       {tee && tailplane(false)}
       {!future && tailplane(true)}
+      {single && high && <g transform={`translate(${root-10} 73)`}>
+        <path d="M0 0 L280 -9" stroke="#466188" strokeWidth="13"/>
+        <path d="M0 -3 L280 -12" stroke="#e2efff" strokeWidth="8"/>
+      </g>}
       {wing(true)}
       {engines(true)}
     </g>
