@@ -39,6 +39,8 @@ import {
   upgradeShuttle,
   trainPilots,
   pilotPrice,
+  pilotFlights,
+  staffed,
   vipPickup,
   trainingFlights,
   turnaround,
@@ -103,12 +105,14 @@ function GroundCrew() {
         {title} · {hiredCount}/{teams.length} teams
       </h3>
       <p>
-        Airport staff finish jobs for free. Each permanent team starts its job automatically and saves 6% of
-        base ground time and crew costs on flights that use it, even offline.
+        {s.founder && !staffed(s)
+          ? 'Your flights wait for unstaffed jobs. Hire Sofia for pickups, Nia for boarding and train pilots for takeoff.'
+          : 'Your flights run while you’re away. Each ground team saves 6% of ground time and crew costs on flights that use it.'}
       </p>
       {!s.flights && <b className="crew-unlock">Hiring opens after your first departure.</b>}
       {hired(s, 5) && <Equipment />}
-      {teams.map((team, i) => {
+      {[0, 4, 1, 2, 3, 5].map((i) => {
+        const team = teams[i]
         const Icon = icons[i],
           start = s.ground?.hires[i],
           served = s.flights - (start ?? s.flights)
@@ -146,7 +150,11 @@ function GroundCrew() {
                 aria-label={`Hire ${team.name} · ${money(team.price)}`}
                 disabled={!canHireGround(s, i)}
                 onClick={() => {
-                  if (hireGround(s, i)) change(`${team.name} joined the team`, true)
+                  if (hireGround(s, i))
+                    change(
+                      i === 0 ? 'Sofia joined! She’ll handle pickups.' : `${team.name} joined the team`,
+                      true,
+                    )
                 }}
               >
                 Hire · {money(team.price)}
@@ -184,23 +192,24 @@ function GroundCrew() {
             </div>
           </>
         ) : (
-          <p>Automatic transfers active. You can still drive VIP pickups.</p>
+          <p>Automatic transfers active.</p>
         )}
       </div>
       <div className="gate-equipment">
         <b>Flight academy</b>
-        <p>Trained pilots earn 10% extra profit on automatic departures. Fly yourself for up to 35%.</p>
+        <p>Pilots take over departures and earn 10% extra profit. Fly yourself for up to 35%.</p>
         {s.ground?.pilots ? (
           <b>Pilots trained</b>
         ) : (
           <div>
             <button
-              disabled={tier(s) < 1 || s.cash < pilotPrice}
+              disabled={s.flights < pilotFlights || s.cash < pilotPrice}
               onClick={() => {
-                if (trainPilots(s)) change('Pilots trained', true)
+                if (trainPilots(s))
+                  change(staffed(s) ? 'Fully staffed! Flights now run offline.' : 'Pilots trained', true)
               }}
             >
-              {tier(s) < 1 ? 'Regional license' : 'Train pilots'} · {money(pilotPrice)}
+              {s.flights < pilotFlights ? `${pilotFlights} flights` : 'Train pilots'} · {money(pilotPrice)}
             </button>
           </div>
         )}
@@ -247,7 +256,7 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
   const progress = approaching ? p.sec / q.air : a.progress
   const eta = time((approaching ? q.air : q.duration) - p.sec)
   const vip = !cargo && vipPickup(p)
-  const prebooked = p.turn?.starts.arrival !== undefined || (a.arrival.auto && !vip)
+  const prebooked = p.turn?.starts.arrival !== undefined || (a.arrival.auto && (!vip || !!s.founder))
   // Give the first receipt and route recommendation priority after departure.
   const handoff = approaching && serial === 1 && s.goal < 2 && p.sec < 4 && !prebooked
   const ready = approaching ? !handoff && !prebooked : current.available
@@ -301,15 +310,9 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
   const status = takeoff
     ? 'Takeoff'
     : `${phase === 'board' ? 'Boarding' : 'Pickup'} · ${shuttles[level].name}`
-  const modeLabel = playing
-    ? interactive
-      ? 'Your turn · No timer'
-      : next
-        ? 'Crew working · Wait'
-        : 'Flight finishing'
-    : interactive
-      ? `Crew starts in ${until(current.start)}`
-      : 'Crew in control'
+  const required = !!s.founder && next?.key === current.key
+  const operator =
+    phase === 'unload' && hired(s, 0) ? 'Sofia' : phase === 'board' && hired(s, 4) ? 'Nia' : 'Airport'
   const paint = p.paint ?? s.color
   return (
     <>
@@ -320,8 +323,10 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
             p={p}
             gate={number}
             task={current.key}
-            playing={playing}
-            onJoin={play}
+            playing={playing || required}
+            onJoin={() => {
+              if (!required) play()
+            }}
             distance={distance}
             passengers={riders}
             scene={scene}
@@ -330,7 +335,9 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
           <>
             {scene()}
             <div className="ramp-caption crew-caption" role="status">
-              <b>Crew · {crewTask}</b>
+              <b>
+                {operator} · {crewTask}
+              </b>
               <span>
                 {handoff
                   ? `Pickup in ${time(4 - p.sec)}`
@@ -341,17 +348,6 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
             </div>
           </>
         )}
-        <div className="flight-mode">
-          <span>{modeLabel}</span>
-          <div role="group" aria-label="Flight controls">
-            <button aria-pressed={playing} onClick={play} disabled={!interactive && !next}>
-              Play
-            </button>
-            <button aria-pressed={!playing} onClick={auto}>
-              Auto
-            </button>
-          </div>
-        </div>
       </div>
       <div className="gate-info turn-info">
         <div>
@@ -365,7 +361,11 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
         </div>
         <div>
           <small>{quantity(total)}</small>
-          <b>{playing && next ? `Flight ${tag(p)}` : `${approaching ? 'Lands' : 'Departs'} in ${eta}`}</b>
+          <b>
+            {!approaching && (playing || s.founder) && next
+              ? `Flight ${tag(p)}`
+              : `${approaching ? 'Lands' : 'Departs'} in ${eta}`}
+          </b>
         </div>
       </div>
       <div className="gate-steps">
@@ -379,7 +379,10 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
       <div className="gate-work turn-work ramp-job">
         <h3>{interactive ? status : next ? `Up next · ${nextLabel}` : `Flying to ${dest}`}</h3>
         {takeoff ? (
-          <p>Release at the green mark for up to 35% extra profit.</p>
+          <p>
+            {s.ground?.pilots && !playing && 'Your pilot will fly unless you take over. '}Release at the green
+            mark for up to 35% extra profit.
+          </p>
         ) : shuttle ? (
           <p>
             {vip ? 'VIP · Triple tips! ' : ''}
@@ -388,11 +391,11 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
           </p>
         ) : (
           <p>
-            {next
-              ? playing
-                ? 'The crew will wait for you. Hold the scene when it’s your turn.'
-                : 'The crew will handle this flight unless you join.'
-              : 'The crew will finish this flight.'}
+            {approaching && hired(s, 0)
+              ? 'Sofia is driving the shuttle for this arrival.'
+              : next && (s.founder || playing)
+                ? 'The plane will wait for you. Hold the scene when it’s your turn.'
+                : 'Your crew is handling this flight.'}
           </p>
         )}
         {approaching && p.lastGateBonus !== undefined && (handoff || p.sec < 10) && (
@@ -413,7 +416,7 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
           <div>
             Ground crew
             {!hired(s, 0) && (
-              <small className="crew-tip">Hire Sofia for {money(teams[0].price)} · 6% less ground time</small>
+              <small className="crew-tip">Hire Sofia for {money(teams[0].price)} · Automate pickups</small>
             )}
           </div>
           <span>
@@ -447,11 +450,13 @@ export function Gates({ view }: { view: View }) {
       ground = plane.sec >= q.air
     if (q.net <= 0) return []
     const deadline = fuelDeadline(s, plane, q)
+    const job = ground && !staffed(s) ? turnaround(s, plane, q).nextInput : undefined
     return [
       {
         plane,
         number: i + 1,
         ground,
+        waiting: job?.available,
         issue: deadline > 0,
         deadline,
         eta: (ground ? q.duration : q.air) - plane.sec,
@@ -613,7 +618,7 @@ export function Gates({ view }: { view: View }) {
           <strong>Regular flights · {roster.length - offers.length}</strong>
           {compare
             .filter((x) => !x.issue)
-            .map(({ plane: x, number, eta, ground }) => (
+            .map(({ plane: x, number, eta, ground, waiting }) => (
               <button className="flight-row" key={x.id} onClick={() => choose(x.id)}>
                 <b>A{number}</b>
                 <span>
@@ -623,8 +628,8 @@ export function Gates({ view }: { view: View }) {
                   </small>
                 </span>
                 <span>
-                  {ground ? 'Departs' : 'Arrives'}
-                  <small>{time(eta)}</small>
+                  {waiting ? 'Your turn' : ground ? 'Departs' : 'Arrives'}
+                  {!waiting && <small>{time(eta)}</small>}
                 </span>
               </button>
             ))}
@@ -641,14 +646,16 @@ export function Gates({ view }: { view: View }) {
         <>
           {all.length > 1 && (
             <div className="gate-strip">
-              {nearby.map(({ plane: x, number, ground, issue, deadline, eta }) => (
+              {nearby.map(({ plane: x, number, ground, issue, deadline, eta, waiting }) => (
                 <button key={x.id} aria-pressed={x === p} onClick={() => choose(x.id)}>
                   <b>
                     A{number} · {station(x)}
                   </b>
                   <small>
                     {issue ? <Fuel size={13} /> : ground ? <PlaneTakeoff size={13} /> : <Clock3 size={13} />}
-                    {issue ? 'Fuel' : ground ? 'Departs' : 'Lands'} {time(issue ? deadline : eta)}
+                    {waiting
+                      ? 'Your turn'
+                      : `${issue ? 'Fuel' : ground ? 'Departs' : 'Lands'} ${time(issue ? deadline : eta)}`}
                   </small>
                 </button>
               ))}

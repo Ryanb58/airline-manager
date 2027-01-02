@@ -15,6 +15,7 @@ import {
   blocked,
   distance,
   fresh,
+  founderStart,
   limits,
   models,
   onDuty,
@@ -56,6 +57,7 @@ export function parseSave(text: string): Game {
   if (s.edition === undefined) s.edition = 1
   if (s.edition > 1) throw new FutureSave('Update Airline Manager to open this newer save.')
   check(s.edition === 1)
+  check(s.founder === undefined || typeof s.founder === 'boolean')
   check(s.guide === undefined || s.guide === 'welcome' || s.guide === 'first-route')
   check(
     s.notificationRead === undefined ||
@@ -359,7 +361,7 @@ export async function recover(): Promise<Game | undefined> {
 
 export async function load(): Promise<Game> {
   notice = ''
-  return (await read(slots)) ?? fresh()
+  return (await read(slots)) ?? founderStart()
 }
 
 async function write(s: Game, isBackup: boolean) {

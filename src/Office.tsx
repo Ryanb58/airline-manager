@@ -7,7 +7,7 @@ import { sales } from './port'
 import { connectionIncome, linkBoard } from './links'
 import { ToursPanel } from './ToursPanel'
 import { StateChallenge } from './Objective'
-import { shuttles, pilotPrice } from './ground'
+import { shuttles, pilotPrice, pilotFlights, staffed } from './ground'
 import { Tower, Honors } from './Tower'
 import { WorldLevels } from './WorldLevels'
 import { reach, zones } from './reach'
@@ -39,7 +39,7 @@ import {
   Ticket,
 } from 'lucide-react'
 import {
-  fresh,
+  founderStart,
   Game,
   models,
   tier,
@@ -294,7 +294,7 @@ function SettingsPage() {
               className="btn grow"
               onClick={() => {
                 reset.current?.close()
-                replace(fresh())
+                replace(founderStart())
               }}
             >
               Start over
@@ -469,8 +469,9 @@ function Goals() {
         </button>
       ) : g.link === 'flight' ? (
         <p>
-          Airport staff handle arrivals, service and boarding automatically. Help at the gate for extra pay.
-          When your plane departs, collect your grant and open a second route.
+          {s.founder
+            ? 'Drive the shuttle, board your passengers and take off. Use your first earnings to hire Sofia in Ground crew, then collect your expansion grant.'
+            : 'Help at the gate for extra pay. After departure, collect your grant and open a second route.'}
         </p>
       ) : (
         <button className="btn" onClick={() => go(g.link as 'plan' | 'fleet' | 'hubs')}>
@@ -505,7 +506,10 @@ function Goals() {
               </span>
             </div>
           ))}
-          <p>Flight academy · {s.ground?.pilots ? 'Pilots trained' : `Regional · ${money(pilotPrice)}`}</p>
+          <p>
+            Flight academy ·{' '}
+            {s.ground?.pilots ? 'Pilots trained' : `${pilotFlights} flights · ${money(pilotPrice)}`}
+          </p>
           {s.flights > 0 && (
             <button className="soft" onClick={() => go('apron', { teams: true })}>
               Open Ground crew
@@ -705,6 +709,14 @@ function Report() {
         </span>
       </div>
       <div className="arrival-notes">
+        {!staffed(s) && (
+          <Menu
+            icon={<PlaneTakeoff />}
+            title="Your plane is waiting at the gate"
+            sub="Finish the next job or staff it in Ground crew."
+            click={() => go('apron', { network: true })}
+          />
+        )}
         {ticket && (
           <button className="menu" onClick={() => go('stories', { id: ticket.index })}>
             <Pin index={ticket.index} chapter={ticket.chapter} size={59} />
@@ -962,7 +974,7 @@ export function Office() {
           {[
             [
               'Your first minute',
-              'Hold the airport scene to play this flight. Release in green to park or take off. The crew handles routine service and waits for you at each playable step. Choose Auto or leave the gate to let the crew finish.',
+              'Hold the airport scene and release in green to park or take off. Hire Sofia for pickups, Nia for boarding and train pilots for takeoff. Once staffed, flights keep earning while you’re away.',
             ],
             [
               'Ground operations',
@@ -1002,7 +1014,7 @@ export function Office() {
             ],
             [
               'Grow on your schedule',
-              'Markets shift every four hours. Your fleet flies offline for up to a year per absence. Check Briefing for contracts without deadlines.',
+              'Markets shift every four hours. Fully staffed flights run offline for up to a year per absence. Check Briefing for contracts without deadlines.',
             ],
             [
               'Run the network',

@@ -14,6 +14,8 @@ import {
   type Turn,
   crewFactor,
   groundSeconds,
+  hired,
+  staffed,
   settleGround,
   turnaround,
   vipPickup,
@@ -302,6 +304,7 @@ export type Plane = {
   earned: number
 }
 export type Game = {
+  founder?: boolean
   ground?: Ground
   edition: number
   story?: StoryState
@@ -360,6 +363,15 @@ export function startScreen(s: Game) {
   const developed =
     s.port && (Object.keys(s.port.lots).length > 0 || Object.keys(s.port.branches ?? {}).length > 0)
   return established || (staffed && developed) ? 'map' : 'apron'
+}
+// Existing airlines retain the scheduled service they started with.
+export function founderStart(): Game {
+  const s = fresh()
+  s.founder = true
+  s.cash = 0
+  const p = s.planes[0]
+  p.sec = stats(s, p).air
+  return s
 }
 export function fresh(): Game {
   const s = commuterStart()
@@ -826,7 +838,9 @@ export function milestones(s: Game) {
   const active = s.planes.filter((p) => p.a).length,
     hubs = Object.keys(s.hubs).length
   const list: [string, number, number, number, string][] = [
-    ['Complete your first flight', s.flights, 1, 6000, 'flight'],
+    s.founder
+      ? ['Fly your first plane & hire Sofia', Number(s.flights > 0) + Number(hired(s, 0)), 2, 8000, 'flight']
+      : ['Complete your first flight', s.flights, 1, 6000, 'flight'],
     ['Open a second route', active, 2, 12000, 'plan'],
     ['Fly 50 passengers', s.pax, 50, 20000, 'fleet'],
     ['Connect 5 airports', s.visited.length, 5, 65000, 'plan'],
@@ -907,8 +921,8 @@ export const snapshot = (s: Game) => ({
   level: tier(s),
   t: s.t,
 })
-// An attended gate belongs to one visible flight only. Never serialize it:
-// leaving the gate or settling offline always returns control to the crew.
+// Optional interventions last for one visit. Required jobs are derived from
+// the saved roster, including during offline catch-up.
 export type AttendedGate = { plane: Plane; serial: number }
 export function advance(s: Game, elapsed: number, trace = true, gate?: AttendedGate) {
   if (!Number.isFinite(elapsed) || elapsed <= 0) return
@@ -923,18 +937,35 @@ export function advance(s: Game, elapsed: number, trace = true, gate?: AttendedG
     const first = (Math.floor(s.t / 60) + 1) * 60
     const check = s.order && end >= first ? Math.min(market, nextDispatch(s)) : Infinity
     let until = Math.min(end, market, check, samples?.next ?? Infinity)
+    const owner = !staffed(s)
+    // Do not batch past a completed manual turn: the next leg needs its
+    // own pickup, boarding and takeoff decisions.
+    const waits = owner ? new Map<Plane, number>() : undefined
+    if (waits) {
+      for (const p of s.planes) {
+        if (!p.a) continue
+        const q = stats(s, p)
+        if (q.net <= 0) continue
+        const job = turnaround(s, p, q).nextInput
+        if (job) {
+          waits.set(p, Math.max(p.sec, q.air + job.ready * q.turn + 1e-6))
+          if (s.story?.active || tier(s) >= 2) until = Math.min(until, s.t + (q.duration - p.sec) / 2)
+        } else until = Math.min(until, s.t + (q.duration - p.sec))
+      }
+    }
     let waitAt = Infinity
     if (gate && gate.plane.flights === gate.serial) {
       const p = gate.plane,
         q = stats(s, p)
       const a = turnaround(s, p, q)
       if (
-        a.t < 0 &&
-        a.arrival.auto &&
-        vipPickup(p) &&
-        !a.cargo &&
-        a.total &&
-        p.turn?.starts.arrival === undefined
+        (a.phase === 'depart' && a.push.available) ||
+        (a.t < 0 &&
+          a.arrival.auto &&
+          vipPickup(p) &&
+          !a.cargo &&
+          a.total &&
+          p.turn?.starts.arrival === undefined)
       ) {
         waitAt = p.sec
       } else if (a.nextInput) {
@@ -963,8 +994,8 @@ export function advance(s: Game, elapsed: number, trace = true, gate?: AttendedG
       if (!p.a) continue
       const q = quotes[i] ?? stats(s, p)
       if (q.net <= 0) continue
-      const total = p === gate?.plane ? Math.min(p.sec + dt, waitAt) : p.sec + dt,
-        n = Math.floor((total + 1e-8) / q.duration)
+      const total = Math.min(p.sec + dt, waits?.get(p) ?? Infinity, p === gate?.plane ? waitAt : Infinity)
+      const n = Math.floor((total + 1e-8) / q.duration)
       p.sec = Math.max(0, total - n * q.duration)
       if (!n) continue
       settlePort(s, p, q, n)

@@ -11,7 +11,17 @@ import {
   UsersRound,
 } from 'lucide-react'
 import { catalog, claim, claimStates, goal, milestones, price, stateGoal, stats, type Game } from './engine'
-import { canHireGround, teams } from './ground'
+import {
+  canHireGround,
+  teams,
+  turnaround,
+  staffed,
+  train,
+  hired,
+  trainingFlights,
+  pilotFlights,
+  pilotPrice,
+} from './ground'
 import { projects, site } from './port'
 import { vip } from './stations'
 import { Bar, Menu, money, short, time, useUI } from './ui'
@@ -20,7 +30,7 @@ import './objective.css'
 // The airport and map share the same recommendation. Coaching is derived
 // from the save, so a player can take a shortcut or return after time away.
 function useObjective(hub: string, showCrew?: () => void, showDetails = false, crewOpen = false) {
-  const { s, go, change, attended } = useUI()
+  const { s, go, change } = useUI()
   const g = goal(s)
   const reward = money(g.reward)
   let Icon = Target
@@ -36,16 +46,23 @@ function useObjective(hub: string, showCrew?: () => void, showDetails = false, c
     Icon = Check
     label = 'Reward ready'
     title = `Claim ${reward}`
-    detail = s.goal === 0 ? 'Ground crew unlocked' : s.goal === 1 ? 'Terminal shops unlocked' : g.title
+    detail =
+      s.goal === 0
+        ? s.founder
+          ? 'Sofia has pickups'
+          : 'Ground crew unlocked'
+        : s.goal === 1
+          ? 'Terminal shops unlocked'
+          : g.title
     if (s.goal === 0 && s.flights === 1) {
       const flight = s.planes.find((p) => p.flights === 1)
       if (flight) detail += ` · ${money(flight.earned)} earned`
     }
     advice =
       s.goal === 0
-        ? 'Your plane is already flying again. Collect the grant to help pay for a second plane.'
+        ? 'Collect the expansion grant to buy a second plane.'
         : s.goal === 1
-          ? 'Both routes run automatically. Collect your reward to invest in faster stops or airport shops.'
+          ? 'Collect your reward to hire crew or open airport shops.'
           : 'Claim your reward to add it to your airline balance.'
     next = title
     open = () => {
@@ -58,20 +75,39 @@ function useObjective(hub: string, showCrew?: () => void, showDetails = false, c
     advice = 'Choose a tour and connect its stops to earn a gold seal.'
     next = 'Browse tours'
     open = () => go('tours')
+  } else if (s.founder && g.link === 'flight' && canHireGround(s, 0)) {
+    Icon = UsersRound
+    label = `First flight complete · ${money(s.cash)} saved`
+    title = `Hire Sofia · ${money(teams[0].price)}`
+    detail = `She takes over pickups · ${reward} grant`
+    action = crewOpen ? 'Details' : 'Crew'
+    advice =
+      'Sofia drives the shuttle for every arrival, even while you’re away. Hire her to earn your expansion grant.'
+    next = 'Meet Sofia'
+    open = crewOpen
+      ? () => go('notifications', { hub })
+      : (showCrew ?? (() => go('apron', { hub, teams: true })))
   } else if (g.link === 'flight') {
     Icon = PlaneTakeoff
     const first = s.planes.find((p) => p.a && stats(s, p).net > 0)
     if (first) {
       const remaining = stats(s, first).duration - first.sec
-      label = `First goal · ${reward} grant`
-      title = 'Complete your first flight'
-      detail =
-        attended?.current?.plane === first
-          ? 'Choose Auto to let the crew finish'
-          : `Automatic departure in ${time(remaining)}`
+      const bonus = turnaround(s, first).bonus
+      label = s.founder
+        ? `First hire · Sofia · ${money(s.cash)}/${money(teams[0].price)}`
+        : `First goal · ${reward} grant`
+      title = s.founder
+        ? s.flights
+          ? 'Earn the rest at the gate'
+          : 'Load your plane & take off'
+        : 'Complete your first flight'
+      detail = s.founder
+        ? bonus
+          ? `${money(bonus)} in bonuses due at takeoff`
+          : 'Your first fare pays for a shuttle driver'
+        : `Automatic departure in ${time(remaining)}`
       action = 'Details'
-      advice =
-        'Hold the airport scene to play. Release on green. The crew handles service and waits for you at boarding and takeoff. Choose Auto to let them finish. After departure, claim your grant and hire Ground crew for faster stops.'
+      advice = `Hold the scene and release in green to park the shuttle. After service, drive your passengers to the plane, then hold to take off. Fares are paid at departure. Hire Sofia for ${money(teams[0].price)} to take over pickups.`
       next = 'Watch at the gate'
       open = showDetails
         ? () => go('notifications', { hub })
@@ -96,10 +132,26 @@ function useObjective(hub: string, showCrew?: () => void, showDetails = false, c
     advice = idle
       ? 'You already own an available plane. Pick a destination and review the estimated profit before launching.'
       : s.cash < cost
-        ? 'Your flights keep earning while you wait. You can preview destinations before buying a plane.'
+        ? 'Finish another departure at the airport to earn the rest.'
         : 'Review the suggested destination first. Check how much cash you’ll have left, then buy and launch when you’re ready.'
     next = 'Plan second route'
     open = () => go('plan', { code: hub, id: idle?.id })
+  } else if (!staffed(s) && !crewOpen) {
+    Icon = UsersRound
+    const boarding = !hired(s, 4) && !train(s)
+    const remaining = (boarding ? trainingFlights(4) : pilotFlights) - s.flights
+    label = `Next goal · ${g.title}`
+    title = boarding ? `Hire Nia · ${money(teams[4].price)}` : `Train pilots · ${money(pilotPrice)}`
+    detail =
+      remaining > 0
+        ? `Fly ${remaining} more ${remaining === 1 ? 'flight' : 'flights'} to unlock`
+        : boarding
+          ? 'Nia takes over boarding'
+          : 'Pilots take over departures'
+    advice = 'Staff pickups, boarding and takeoff to keep your airline running while you’re away.'
+    action = 'Crew'
+    next = 'View Ground crew'
+    open = showCrew ?? (() => go('apron', { hub, teams: true }))
   } else if (s.goal === 2 && canHireGround(s, 0) && !crewOpen) {
     Icon = UsersRound
     label = `${g.title} · ${g.current}/${g.target}`

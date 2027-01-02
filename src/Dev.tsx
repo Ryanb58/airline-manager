@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import {
-  advance, buy, events, fares, fresh, limits, models, period, preset,
+  advance, buy, events, fares, founderStart, limits, models, period, preset,
   ranks, stats, tier, windowSec, type Game,
 } from './engine'
 
@@ -110,7 +110,7 @@ export function Dev({ s, speed, setSpeed, replace, changed }: {
     <strong>Test saves</strong>
     <small>Loading a preset or resetting backs up your current airline first.</small>
     <div className="row" style={wrap}>
-      <button className="btn soft" onClick={() => replace(fresh())}>Fresh game</button>
+      <button className="btn soft" onClick={() => replace(founderStart())}>Fresh game</button>
       <button className="btn soft" onClick={() => replace(preset(18))}>Mid game</button>
       <button className="btn soft" onClick={() => replace(preset(260))}>Late game</button>
     </div>
@@ -118,7 +118,7 @@ export function Dev({ s, speed, setSpeed, replace, changed }: {
       <button className="btn soft" onClick={() => {
         if (window.confirm('Reset the airline and simulation speed?')) {
           setSpeed(1)
-          replace(fresh())
+          replace(founderStart())
         }
       }}>Reset</button>
       <button className="btn" onClick={() => diagnostics(s, speed)}>Export diagnostics</button>

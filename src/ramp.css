@@ -42,34 +42,6 @@
 .crew-caption b {
   color: #d0ebff;
 }
-.flight-mode,
-.flight-mode div {
-  display: flex;
-  align-items: center;
-}
-.flight-mode {
-  background: white;
-  padding: 5px 9px;
-  justify-content: space-between;
-  color: #173c66;
-  font-size: 13px;
-  font-weight: 800;
-}
-.flight-mode div {
-  border-radius: 11px;
-  background: #edf3fb;
-  padding: 3px;
-}
-.flight-mode button {
-  min-height: 34px;
-  min-width: 54px;
-  font-weight: 800;
-  border-radius: 9px;
-}
-.flight-mode button[aria-pressed='true'] {
-  color: white;
-  background: var(--blue);
-}
 .aligned .ramp-caption {
   background: #007354;
 }

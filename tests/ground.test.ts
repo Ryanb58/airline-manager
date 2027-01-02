@@ -5,6 +5,7 @@ import {
   claim,
   commuterStart,
   defaultModel,
+  founderStart,
   fresh,
   hire,
   openRoute,
@@ -24,6 +25,51 @@ import {
   turnaround,
 } from '../src/ground'
 import { parseSave } from '../src/store'
+
+it('pays founder tips once, then delegates each job only after its hire', () => {
+  const initial = founderStart()
+  const plane = initial.planes[0]
+  advance(initial, 3600)
+  expect(initial.flights).toBe(0)
+  expect(initial.cash).toBe(0)
+  expect(parkShuttle(initial, plane, 'arrival', 0, 1)).toBe(30)
+  expect(initial.cash).toBe(30)
+  const s = parseSave(JSON.stringify(initial))
+  const p = s.planes[0]
+  expect(parkShuttle(s, p, 'arrival', 0, 1)).toBeUndefined()
+  advance(s, 600)
+  expect(turnaround(s, p).phase).toBe('board')
+  expect(parkShuttle(s, p, 'board0', 0, 1)).toBe(30)
+  expect(s.cash).toBe(60)
+  advance(s, 600)
+  expect(s.flights).toBe(0)
+  expect(rotate(s, p, 0, 0.75)).toBe(35)
+  const due = stats(s, p).net + turnaround(s, p).bonus
+  advance(s, 300)
+  expect(s.cash).toBe(60 + due)
+  expect(s.flights).toBe(1)
+  expect(claim(s)).toBe(false)
+  expect(hireGround(s, 0)).toBe(true)
+  expect(claim(s)).toBe(true)
+  expect(s.cash).toBeGreaterThanOrEqual(8000)
+  advance(s, 300)
+  expect(turnaround(s, p).phase).toBe('board')
+  expect(parkShuttle(s, p, 'board0', 1, 1)).toBeTruthy()
+  advance(s, 300)
+  expect(rotate(s, p, 1, 0.75)).toBe(35)
+  advance(s, 300)
+  expect(hireGround(s, 4)).toBe(true)
+  advance(s, 300)
+  expect(turnaround(s, p).phase).toBe('depart')
+  expect(trainPilots(s)).toBe(false)
+  expect(rotate(s, p, 2, 0.75)).toBe(35)
+  advance(s, 300)
+  expect(s.flights).toBe(3)
+  expect(trainPilots(s)).toBe(true)
+  const offline = parseSave(JSON.stringify(s))
+  advance(offline, 3600)
+  expect(offline.flights).toBeGreaterThan(30)
+})
 
 it('waits for input on only the attended flight and hands back control after departure', () => {
   const s = fresh(),

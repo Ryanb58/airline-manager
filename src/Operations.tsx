@@ -757,7 +757,9 @@ export function Planner({
               />
             )}
             {shortfall && !g.ready && s.goal === 0 && (
-              <p className="center">Your first flight unlocks a $6,000 grant.</p>
+              <p className="center">
+                {g.title} to unlock a {money(g.reward)} grant.
+              </p>
             )}
             <button
               className="soft"

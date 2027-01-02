@@ -6,10 +6,10 @@ import { retime } from './port'
 export const teams = [
   {
     name: 'Sofia Ramirez',
-    role: 'Arrivals',
+    role: 'Shuttle driver',
     price: 400,
     rank: 0,
-    job: 'Meet each aircraft and lead everyone off.',
+    job: 'I’ll pick up passengers at every arrival. You handle boarding and takeoff.',
   },
   {
     name: 'Leo Park',
@@ -35,9 +35,9 @@ export const teams = [
   {
     name: 'Nia Shah',
     role: 'Boarding',
-    price: 24000,
-    rank: 1,
-    job: 'Call every group and coordinate loading.',
+    price: 1200,
+    rank: 0,
+    job: 'Board every group so you only need to fly.',
   },
   {
     name: 'Eli Reed',
@@ -70,7 +70,10 @@ export const shuttles = [
   { name: 'Automated train', seats: 180, speed: 1.8, price: 1500000, rank: 3 },
 ]
 export const train = (s: Game) => s.ground?.shuttle === shuttles.length - 1
-export const pilotPrice = 40000
+export const pilotPrice = 3500
+export const pilotFlights = 3
+export const staffed = (s: Game) =>
+  !s.founder || (s.ground?.pilots && (train(s) || (hired(s, 0) && hired(s, 4))))
 export function upgradeShuttle(s: Game) {
   const level = (s.ground?.shuttle ?? 0) + 1
   const upgrade = shuttles[level]
@@ -80,15 +83,13 @@ export function upgradeShuttle(s: Game) {
   return true
 }
 export function trainPilots(s: Game) {
-  if (s.ground?.pilots || tier(s) < 1 || s.cash < pilotPrice) return false
+  if (s.ground?.pilots || s.flights < pilotFlights || s.cash < pilotPrice) return false
   s.cash -= pilotPrice
   init(s).pilots = true
   return true
 }
 export const vipPickup = (p: Plane) => (p.flights + p.id) % 5 === 2
-// Let players try the turnaround before handing it over. The first grant
-// plus the first fare covers Sofia and the next three-seat aircraft.
-export const trainingFlights = (i: number) => (i === 1 ? 3 : i === 2 ? 6 : 1)
+export const trainingFlights = (i: number) => (i === 4 ? 2 : i === 1 ? 3 : i === 2 ? 6 : 1)
 export function canHireGround(s: Game, i: number) {
   const team = teams[i]
   return (
@@ -169,11 +170,11 @@ export function fuelDeadline(s: Game, p: Plane, q: Quote) {
 }
 export const rescueBonus = (net: number) => Math.max(150, Math.round(net * 0.15))
 const unit = (q: Quote) => Math.max(24, Math.round(q.net * 0.025))
-const manualBonus = (p: Plane, q: Quote) =>
+const manualBonus = (s: Game, p: Plane, q: Quote) =>
   p.turn
     ? (Object.keys(p.turn.starts).length - (p.turn.rotation !== undefined ? 1 : 0)) * unit(q) +
       (p.turn.spare !== undefined ? rescueBonus(q.net) : 0) +
-      (p.turn.tips ?? 0) +
+      (s.founder ? 0 : (p.turn.tips ?? 0)) +
       Math.round((q.net * (p.turn.rotation ?? 0)) / 100)
     : 0
 // Use hardware for group count: a mid-turn fare or market change may change
@@ -200,7 +201,9 @@ export function turnaround(s: Game, p: Plane, q = stats(s, p)) {
     const auto =
       backup !== undefined ||
       (train(s) && passengers) ||
-      (hired(s, teamFor[key]) && !(key === 'fuel' && waitingForFuel))
+      (hired(s, teamFor[key]) &&
+        !(key === 'fuel' && waitingForFuel) &&
+        !(key === 'push' && s.founder && !s.ground?.pilots))
     const scheduled = auto && key !== 'push' ? (backup ?? ready) : Math.min(dispatch ?? fallback, fallback)
     const start = skip ? ready : Math.max(ready, scheduled)
     const end = skip ? start : start + length
@@ -239,7 +242,10 @@ export function turnaround(s: Game, p: Plane, q = stats(s, p)) {
   })
   // The ramp lead requests clearance immediately. Show taxiing for the
   // rest of the shorter scheduled turn instead of waiting at the gate.
-  const push = hired(s, 5) ? job('push', ready, ready, 1 - ready) : job('push', ready, 0.925, 0.075)
+  const push =
+    hired(s, 5) && (!s.founder || s.ground?.pilots)
+      ? job('push', ready, ready, 1 - ready)
+      : job('push', ready, 0.925, 0.075)
   const index = boarding.findIndex((j) => j.end > t)
   const phase =
     t < 0
@@ -266,7 +272,7 @@ export function turnaround(s: Game, p: Plane, q = stats(s, p)) {
           ),
         ]
       : []),
-    push,
+    ...(!s.ground?.pilots ? [push] : []),
   ].find((j) => !j.auto && t < j.start && p.turn?.starts[j.key] === undefined)
   return {
     t,
@@ -285,7 +291,7 @@ export function turnaround(s: Game, p: Plane, q = stats(s, p)) {
     push,
     issue,
     progress: phase === 'service' ? clamp((t - arrival.end) / (serviced - arrival.end)) : current.progress,
-    bonus: manualBonus(p, q) + pilotBonus(s, q, p.turn),
+    bonus: manualBonus(s, p, q) + pilotBonus(s, q, p.turn),
     unit: unit(q),
     spare: rescueBonus(q.net),
   } as const
@@ -331,6 +337,14 @@ export function parkShuttle(s: Game, p: Plane, task: Task, serial: number, accur
   if (!count || a.cargo || !dispatchGround(s, p, task, serial)) return
   const tip = Math.round(count * (accuracy >= 0.75 ? 10 : accuracy >= 0.4 ? 6 : 3) * (vipPickup(p) ? 3 : 1))
   p.turn!.tips = (p.turn!.tips ?? 0) + tip
+  // Founders can watch the first hire fund grow with each successful stop.
+  // Older saves may still have unpaid tips waiting for departure.
+  if (s.founder) {
+    s.cash += tip
+    s.gross += tip
+    p.earned += tip
+    init(s).earned += tip
+  }
   return tip
 }
 
@@ -351,7 +365,7 @@ export function settleGround(s: Game, p: Plane, q: Quote, legs: number) {
   // aircraft settling in the same offline batch must not overwrite it.
   if (p.lastGateBonus !== undefined) delete p.lastGateBonus
   if (!p.turn && !s.ground?.pilots) return
-  const first = manualBonus(p, q) + pilotBonus(s, q, p.turn)
+  const first = manualBonus(s, p, q) + pilotBonus(s, q, p.turn)
   const automatic = pilotBonus(s, q)
   const bonus = first + (legs - 1) * automatic
   const ledger = init(s)

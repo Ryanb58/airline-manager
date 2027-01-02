@@ -594,7 +594,7 @@ function paint(ctx: CanvasRenderingContext2D, f: GateProps, t: number, reduced: 
     r(cursor - 2, 135, 4, 19, white)
   }
   function apron() {
-    const automated = !reduced && f.auto && phase === 'board'
+    const automated = !reduced && f.auto && (phase === 'board' || phase === 'unload')
     const pos = f.motion?.position ?? (automated ? 1 - (1 - clamp(p * 3)) ** 2 : 1)
     const cam = reduced ? 0 : Math.max(0, f.distance - 190) * (1 - pos)
     const x = reduced ? 35 + pos * 190 : 225 - (1 - pos) * f.distance + cam

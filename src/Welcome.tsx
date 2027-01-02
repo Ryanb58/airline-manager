@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Plane, PlaneTakeoff, RefreshCw } from 'lucide-react'
 import { randomAirlineName } from './airlineNames'
 import { city } from './cities'
-import { station, outbound } from './ground'
-import { liveries, useUI } from './ui'
+import { station, outbound, teams } from './ground'
+import { liveries, money, useUI } from './ui'
 import './welcome.css'
 
 import { Skyline } from './Skyline'
@@ -16,6 +16,9 @@ export function Welcome() {
   const heading = useRef<HTMLHeadingElement>(null)
   const opening = s.guide === 'welcome' && !v.returnToReport
   const active = s.planes.find((p) => p.a)!
+  const first = s.founder && !s.flights
+  const from = first ? station(active) : outbound(active)
+  const to = first ? outbound(active) : station(active)
   const palette = liveries.filter(([, c]) => c !== '#004771' && c !== '#303b4c')
   if (!palette.some(([, c]) => c === s.color)) palette.push(['Current', s.color])
   useEffect(() => {
@@ -115,23 +118,29 @@ export function Welcome() {
         ) : (
           <>
             <p>
-              <strong>Hold the airport scene</strong> to play. Release on green. The crew handles service and
-              waits for you at boarding and takeoff. Choose Auto to let them finish.{' '}
-              {s.goal === 0
-                ? 'Claim your $6,000 grant after the first departure to help buy a second plane.'
-                : 'Hire Ground crew to get planes back in the air faster.'}
+              {first ? (
+                <>
+                  <strong>One plane. Just you.</strong> Drive the shuttle, board your passengers and take off.
+                  Save {money(teams[0].price)} from your first flight to hire Sofia, your shuttle driver.
+                </>
+              ) : (
+                <>
+                  Hold the airport scene and release in green. Hire ground crew and train pilots to run
+                  flights while you’re away.
+                </>
+              )}
             </p>
             <div className="boarding-route">
               <div>
-                {outbound(active)}
-                <small>{city[outbound(active)].name}</small>
+                {from}
+                <small>{city[from].name}</small>
               </div>
               <span>
                 <Plane size={21} fill="currentColor" />
               </span>
               <div>
-                {station(active)}
-                <small>{city[station(active)].name}</small>
+                {to}
+                <small>{city[to].name}</small>
               </div>
             </div>
           </>

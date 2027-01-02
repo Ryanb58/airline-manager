@@ -172,14 +172,15 @@ export function Flight({ p }: { p: Plane }) {
   const { s } = useUI(),
     q = stats(s, p),
     ground = p.sec >= q.air,
-    stage = ground
+    turn = ground ? turnaround(s, p, q) : undefined,
+    stage = turn
       ? {
           approach: 'In flight',
           unload: 'Unloading',
           service: 'Servicing',
           board: 'Boarding',
           depart: 'Taxi out',
-        }[turnaround(s, p, q).phase]
+        }[turn.phase]
       : 'In flight'
   return (
     <>
@@ -198,7 +199,9 @@ export function Flight({ p }: { p: Plane }) {
           {stage}
         </span>
         <span>
-          {time((ground ? q.duration : q.air) - p.sec)} to {ground ? 'takeoff' : 'landing'}
+          {s.founder && turn?.nextInput?.available
+            ? 'Waiting for you'
+            : `${time((ground ? q.duration : q.air) - p.sec)} to ${ground ? 'takeoff' : 'landing'}`}
         </span>
       </div>
     </>

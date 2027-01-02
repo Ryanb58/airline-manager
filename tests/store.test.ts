@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { advance, buy, fresh, offer, preset } from '../src/engine'
+import { advance, buy, founderStart, fresh, offer, preset } from '../src/engine'
 import { parseSave } from '../src/store'
 import { previousStorageKey } from '../src/storageKeys'
 
@@ -65,9 +65,9 @@ describe('synchronous pagehide mirror without IndexedDB', () => {
     s.wall = 1
     save(s)
     expect(data.size).toBe(3)
-    s.cash = 0
-    expect(await load()).toEqual({ ...fresh(), name: s.name, wall: 1 })
-    expect(await recover()).toEqual({ ...fresh(), name: s.name })
+    s.cash = 100
+    expect(await load()).toEqual({ ...founderStart(), name: s.name, wall: 1 })
+    expect(await recover()).toEqual({ ...founderStart(), name: s.name })
   })
 
   it('carries pre-rename progress forward without overwriting the original or losing its backup', async () => {

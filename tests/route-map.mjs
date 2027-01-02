@@ -2,6 +2,7 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
+import { hireFirstDriver } from './first-flight.mjs'
 const browser = await chromium.launch({ args: ['--no-sandbox'] }),
   url = process.env.BASE || 'http://localhost:8000/',
   dir = process.env.OUT || '/tmp/airline-route-map'
@@ -111,14 +112,9 @@ try {
         await tap('Fit route')
       }
       await tap('Close')
-      await p.evaluate(() => {
-        const real = Date.now.bind(Date)
-        Object.defineProperty(document, 'hidden', { value: true, configurable: true })
-        document.dispatchEvent(new Event('visibilitychange'))
-        Date.now = () => real() + 40000
-        delete document.hidden
-        document.dispatchEvent(new Event('visibilitychange'))
-      })
+      await tap('Airport')
+      await hireFirstDriver(p)
+      await tap('Network')
       await p.locator('.objective.compact.complete').tap()
       const before = await save()
       await tap('New route')
