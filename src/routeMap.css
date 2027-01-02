@@ -104,10 +104,19 @@ main.plotting canvas:not(:active) {
   color: var(--blue);
   width: 22px;
 }
+.plot-title {
+  flex: 1;
+  line-height: 1.1;
+}
+.plot-title .balance {
+  display: block;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .plot-bar h2 {
   font-size: 19px;
   letter-spacing: -0.65px;
-  flex: 1;
 }
 .plot-bar button {
   height: 42px;

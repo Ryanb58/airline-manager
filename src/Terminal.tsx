@@ -108,6 +108,7 @@ export function Terminal({ code = 'SFO', embedded = false }: { code?: string; em
               )}
               <button onClick={() => go('airport', { code })} className="termTitle">
                 <b>{code}</b> <span>{city[code].name}</span>
+                {!embedded && <small className="balance">{money(s.cash)}</small>}
               </button>
               <button onClick={() => go('airports')}>
                 <Network />

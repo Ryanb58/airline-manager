@@ -480,58 +480,60 @@ export function Gates({ view }: { view: View }) {
   const plan = () => go('plan', { code: base })
   return (
     <div className="gate-desk" ref={desk}>
-      <div className="apron-head">
-        <button className="apron-brand" onClick={() => go('books')}>
-          <img src="/logo.svg" width={36} alt="" />
-          <span>
-            <b>{s.name}</b>
-            <small>{money(s.cash)}</small>
-          </span>
-        </button>
-        {!expanded ? (
-          <button className="apron-link roadmap" onClick={() => go('goal')}>
-            <Trophy />
-            Goals & unlocks
+      <div className="gate-header">
+        <div className="apron-head">
+          <button className="apron-brand" onClick={() => go('books')}>
+            <img src="/logo.svg" width={36} alt="" />
+            <span>
+              <b>{s.name}</b>
+              <small>{money(s.cash)}</small>
+            </span>
           </button>
-        ) : (
-          <>
-            <button className="apron-link" onClick={() => go('airports')}>
-              <Network />
-              Hubs
+          {!expanded ? (
+            <button className="apron-link roadmap" onClick={() => go('goal')}>
+              <Trophy />
+              Goals & unlocks
             </button>
-            <button className="apron-link" onClick={() => go('terminal', { hub: base })}>
-              <Warehouse />
-              {base} Terminal
-            </button>
-            <button className="apron-link build" onClick={() => go('build', { hub: base })}>
-              <Hammer />
-              Build
-            </button>
-          </>
-        )}
-        <NotificationBell hub={base} />
-      </div>
-      {(s.flights > 0 || expanded || tab !== 0) && (
-        <div className="gate-tabs">
-          {tabs.map((title, i) => {
-            if (i === 2 && !expanded && tab !== 2) return null
-            const Icon = symbols[i]
-            return (
-              <button key={title} aria-pressed={tab === i} onClick={() => setTab(i)}>
-                <Icon size={16} />
-                {title}
-                {i === 1 && teams.some((_, index) => canHireGround(s, index)) && (
-                  <i className="hire-dot" title="Team available to hire" aria-hidden="true" />
-                )}
-                {i === 2 && !cooldown && roster.some((x) => x.issue) && (
-                  <i className="fuel-dot" title="Optional backup bonus" aria-hidden="true" />
-                )}
+          ) : (
+            <>
+              <button className="apron-link" onClick={() => go('airports')}>
+                <Network />
+                Hubs
               </button>
-            )
-          })}
+              <button className="apron-link" onClick={() => go('terminal', { hub: base })}>
+                <Warehouse />
+                {base} Terminal
+              </button>
+              <button className="apron-link build" onClick={() => go('build', { hub: base })}>
+                <Hammer />
+                Build
+              </button>
+            </>
+          )}
+          <NotificationBell hub={base} />
         </div>
-      )}
-      <Objective hub={base} showCrew={tab === 1 ? undefined : () => setTab(1)} crewOpen={tab === 1} />
+        {(s.flights > 0 || expanded || tab !== 0) && (
+          <div className="gate-tabs">
+            {tabs.map((title, i) => {
+              if (i === 2 && !expanded && tab !== 2) return null
+              const Icon = symbols[i]
+              return (
+                <button key={title} aria-pressed={tab === i} onClick={() => setTab(i)}>
+                  <Icon size={16} />
+                  {title}
+                  {i === 1 && teams.some((_, index) => canHireGround(s, index)) && (
+                    <i className="hire-dot" title="Team available to hire" aria-hidden="true" />
+                  )}
+                  {i === 2 && !cooldown && roster.some((x) => x.issue) && (
+                    <i className="fuel-dot" title="Optional backup bonus" aria-hidden="true" />
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        )}
+        <Objective hub={base} showCrew={tab === 1 ? undefined : () => setTab(1)} crewOpen={tab === 1} />
+      </div>
       {tab === 1 ? (
         <GroundCrew />
       ) : tab === 2 ? (

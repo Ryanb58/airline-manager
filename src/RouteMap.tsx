@@ -206,7 +206,10 @@ export function RouteMap({
           ) : (
             <Route className="plot-icon" />
           )}
-          <h2>{title}</h2>
+          <div className="plot-title">
+            <h2>{title}</h2>
+            <span className="balance">Cash {money(s.cash)}</span>
+          </div>
           <button className="plot-list" onClick={() => setMode('list')}>
             <List size={18} /> Airport list
           </button>

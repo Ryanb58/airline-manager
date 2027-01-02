@@ -108,19 +108,23 @@
   flex: none;
   color: var(--sub);
 }
-@media (min-height: 540px) {
-  .gate-desk .objective {
+.gate-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: inherit;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f4f8fd;
+}
+@media (max-height: 539px) {
+  .gate-header {
+    display: contents;
+  }
+  .gate-header .apron-head {
     position: sticky;
     top: 0;
-    z-index: 1;
-  }
-  .gate-tabs + .objective {
-    top: 48px;
-  }
-}
-@media (min-height: 540px) and (max-height: 710px) {
-  .gate-tabs + .objective {
-    top: 40px;
+    z-index: 2;
   }
 }
 .objective.compact strong {

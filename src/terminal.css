@@ -84,6 +84,17 @@
 .termWorld .termTitle {
   overflow: hidden;
 }
+.termWorld .termBar .termTitle:has(.balance) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 4px;
+  padding-block: 3px;
+  line-height: 1.1;
+}
+.termTitle .balance {
+  grid-column: 1 / -1;
+  font-size: 12px;
+}
 @media (max-width: 520px), (max-height: 520px) and (max-width: 880px) {
   .termWorld .termBar button {
     padding-inline: 9px;
