@@ -25,6 +25,7 @@ import {
   allocateEquipment,
   canHireGround,
   equipmentPrice,
+  finalApproachSeconds,
   fleetFor,
   fleets,
   fuelDeadline,
@@ -34,6 +35,7 @@ import {
   hired,
   outbound,
   station,
+  takeoffSeconds,
   teams,
   shuttles,
   upgradeShuttle,
@@ -48,6 +50,7 @@ import {
 import { GateScene } from './GateScene'
 import { Sofia } from './Approach'
 import { RampControl, type Motion } from './RampControl'
+import { Terminal } from './Terminal'
 import './flight-list.css'
 import './gateTurn.css'
 import { money, num, tag, time, useUI, type View } from './ui'
@@ -220,12 +223,6 @@ function GroundCrew() {
 }
 
 function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () => void }) {
-  // Only the selected stand needs subsecond updates for short service jobs.
-  const [, refresh] = useReducer((n: number) => n + 1, 0)
-  useEffect(() => {
-    const tick = window.setInterval(refresh, 100)
-    return () => clearInterval(tick)
-  }, [])
   const { s, v, attended } = useUI(),
     q = stats(s, p),
     a = turnaround(s, p, q),
@@ -254,7 +251,14 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
   const step = approaching ? -1 : phase === 'unload' ? 0 : phase === 'service' ? 1 : phase === 'board' ? 2 : 3
   const quantity = (n: number) => `${n} ${cargo ? 't' : n === 1 ? 'guest' : 'guests'}`
   const until = (start: number) => time((start - a.t) * q.turn)
-  const progress = approaching ? p.sec / q.air : a.progress
+  const progress = approaching ? Math.max(0, 1 - (q.air - p.sec) / finalApproachSeconds) : a.progress
+  const route = !approaching
+    ? `At ${code} · bound for ${dest}`
+    : p.sec < takeoffSeconds(q.air)
+      ? `Taking off from ${dest} · to ${code}`
+      : q.air - p.sec <= finalApproachSeconds
+        ? `Landing at ${code} · from ${dest}`
+        : `Flying to ${code} · from ${dest}`
   const eta = time((approaching ? q.air : q.duration) - p.sec)
   const vip = !cargo && vipPickup(p)
   const prebooked = p.turn?.starts.arrival !== undefined || (a.arrival.auto && (!vip || !!s.founder))
@@ -356,9 +360,7 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
             Gate A{number} · {city[code].name}
             {` · ${p.name}`}
           </small>
-          <strong>
-            {approaching ? `Arriving at ${code} · from ${dest}` : `At ${code} · bound for ${dest}`}
-          </strong>
+          <strong>{route}</strong>
         </div>
         <div>
           <small>{quantity(total)}</small>
@@ -436,6 +438,13 @@ export function Gates({ view }: { view: View }) {
   const [network, setNetwork] = useState(!!view.network)
   const [selected, select] = useState(view.id)
   const [tab, setTab] = useState(view.teams ? 1 : 0)
+  // Refresh the gate strip and selected turn together, including at leg rollover.
+  const [, refresh] = useReducer((n: number) => n + 1, 0)
+  useEffect(() => {
+    if (tab !== 0) return
+    const tick = window.setInterval(refresh, 100)
+    return () => clearInterval(tick)
+  }, [tab])
   const [valueFirst, setValueFirst] = useState(true)
   const desk = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -484,7 +493,7 @@ export function Gates({ view }: { view: View }) {
   const earned = sales(s, base)
   const expanded = expandedAirport(s)
   const plan = () => go('plan', { code: base })
-  return (
+  const panel = (
     <div className="gate-desk" ref={desk}>
       <div className="gate-header">
         <div className="apron-head">
@@ -690,5 +699,11 @@ export function Gates({ view }: { view: View }) {
         </button>
       )}
     </div>
+  )
+  return (
+    <>
+      <Terminal code={base} embedded selectedPlane={tab === 0 ? p?.id : undefined} />
+      <div className="apron-panel">{panel}</div>
+    </>
   )
 }

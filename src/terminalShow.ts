@@ -1,5 +1,5 @@
 import { stats, tier, type Game } from './engine'
-import { turnaround } from './ground'
+import { finalApproachSeconds, outbound, station, takeoffSeconds, turnaround } from './ground'
 import { city } from './cities'
 import type { Go } from './ui'
 import { level, terminal } from './port'
@@ -19,16 +19,50 @@ export function movements(s: Game, code = 'SFO') {
     .filter((p) => p.a && p.b && (p.a === code || p.b === code))
     .map((p) => {
       const { air, turn, duration, pax, tons, net } = stats(s, p)
-      const inbound = (p.back ? p.a : p.b) === code,
+      const inbound = station(p) === code,
         dest = p.a === code ? p.b : p.a
       const dep = net > 0 ? (inbound ? 1 : 2) * duration - p.sec : Infinity
-      return { p, dep, eta: dep - turn, air, pax, tons, turn, net, dest, inbound }
+      const eta = inbound && net > 0 ? air - p.sec : dep - turn
+      return { p, dep, eta, air, pax, tons, turn, net, dest, inbound }
     })
     .sort((a, b) => a.dep - b.dep || a.p.id - b.p.id)
 }
 
+export function terminalFocus(
+  flights: ReturnType<typeof movements>,
+  story: ReturnType<typeof journey>,
+  selectedPlane?: number,
+) {
+  const service = flights.filter((f) => f.inbound && f.eta <= finalApproachSeconds)
+  // A selected flight owns the center lane even while other turns are underway.
+  const candidates = selectedPlane === undefined ? flights : flights.filter((f) => f.p.id === selectedPlane)
+  const runway = candidates.filter((f) => !f.inbound && f.p.sec < takeoffSeconds(f.air))
+  const departure = runway.find((f) => story?.aboard && story.planeId === f.p.id) ?? runway[0]
+  const parked = selectedPlane === undefined ? service : service.filter((f) => f.p.id === selectedPlane)
+  const focus =
+    story?.aboard && departure?.p.id === story.planeId
+      ? undefined
+      : (parked.find((f) => f.p.id === story?.planeId && (story.aboard || story.takeoff <= f.turn)) ??
+        parked.find((f) => f.pax) ??
+        parked[0])
+  const away =
+    focus || departure
+      ? undefined
+      : (candidates.find((f) => f.p.id === story?.planeId && story.aboard) ??
+        candidates.find((f) => f.air > f.p.sec))
+  const gate = focus ?? departure ?? away ?? candidates[0]
+  return { gate, focus, departure, away, service }
+}
+
 type Target = { x: number; y: number; w: number; h: number; open: () => void; priority: number }
-export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code = 'SFO', active = true) {
+export function animateTerminal(
+  canvas: HTMLCanvasElement,
+  s: Game,
+  go: Go,
+  code = 'SFO',
+  active = true,
+  selectedPlane?: number,
+) {
   const c = canvas.getContext('2d', { alpha: false })!,
     b = brushes(c),
     { plane, bag, truck, person, cab } = actors(c, b)
@@ -140,10 +174,10 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
       if (eta <= 0) shadow(x, y, 56, 4)
       plane(x, y, 0.59, p.m, p.paint || s.color, p.id, t, (u - 1) * 0.15)
     }
-    const leaving = flights.find((f) => !f.inbound && f.p.sec < Math.min(7, f.air * 0.68))
+    const leaving = flights.find((f) => !f.inbound && f.p.sec < takeoffSeconds(f.air))
     if (leaving && !arriving.length) {
       const { p, air } = leaving,
-        u = p.sec / Math.min(7, air * 0.68)
+        u = p.sec / takeoffSeconds(air)
       plane(179 + u * u * 335, 225 - 113 * u, 0.63 - 0.22 * u, p.m, p.paint || s.color, p.id, t, 0.25 * u)
     }
     text('DEPARTURES', 45, 298, 11, gold, 'left')
@@ -263,24 +297,13 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
       }
     }
     if (l.museum) text(String(Object.keys(s.port!.archive).length), layout.campus[1], 167, 11, gold)
-    // Long apron; side gates use real movement data too. Pairs stay in
-    // their own stands while the gate closest to departure is in focus.
-    const service = flights.filter((f) => f.eta < 6 && f.inbound)
-    const gate =
-      service.find((f) => f.p.id === story?.planeId && (story.aboard || story.takeoff <= f.turn)) ||
-      service.find((f) => f.pax) ||
-      active[0] ||
-      flights[0]
-    if (gate && service.includes(gate)) service.unshift(...service.splice(service.indexOf(gate), 1))
-    const runway = flights.filter((f) => !f.inbound && f.p.sec < Math.min(7, f.air * 0.68))
+    const { gate, focus, departure, away, service } = terminalFocus(flights, story, selectedPlane)
     const openPlane = (id: number) => () => go('plane', { id })
-    // Only park a second aircraft if there is a whole stand to spare.
-    // An inbound story flight or a story taking off gets the center lane.
-    const departure = runway.find((q) => story?.aboard && story.planeId === q.p.id) ?? runway[0]
-    const focus = story?.aboard && departure?.p.id === story.planeId ? undefined : service[0]
-    if (spread >= 100 && focus && focus.eta <= 0) {
-      for (const [i, q] of service.slice(1, 3).entries()) {
-        if (q.eta > 0) continue
+    if (spread >= 100 && !departure && (!focus || focus.eta <= 0)) {
+      for (const [i, q] of service
+        .filter((f) => f !== focus && f.eta <= 0)
+        .slice(0, 2)
+        .entries()) {
         const x = 195 + (i ? 1 : -1) * (235 + spread)
         shadow(x, 230, 73, 5)
         plane(x, 230, 0.7, q.p.m, q.p.paint || s.color, q.p.id, t, 0)
@@ -323,8 +346,6 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
     if (!focus && !departure) {
       // Between turns, show the real flight above the bay, not an invented
       // service on the ground. A parked exhibit is a separate museum target.
-      const away =
-        flights.find((f) => f.p.id === story?.planeId && story.aboard) ?? flights.find((f) => f.air > f.p.sec)
       if (away) {
         const d = away.inbound ? -1 : 1,
           u = clamp(away.p.sec / away.air),
@@ -342,23 +363,34 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
         plane(x, 242, 0.65, 0, coral, 0, t, 0)
         hit(x, 222, 127, 55, build('museum'))
       }
-      if (flights.length) {
+      if (gate) {
         const x = 84 + Math.sin(t * 0.29) * 27 - spread
         truck(x, 243, 0.91, 0, t)
         worker(165 - spread, 244, 0.68, 1)
         line(174 - spread, 226, 177 - spread, 211 + Math.sin(t * 3) * 4, coral, 3)
         hit(x, 231, 74, 28, crew)
-        const q = away ?? flights[0],
+        const q = gate,
           label = away
             ? `${q.inbound ? q.dest : code} → ${q.inbound ? code : q.dest} · ${Math.ceil(q.air - q.p.sec)}s`
             : `At ${q.dest} · ${Math.ceil(q.air + q.turn - q.p.sec)}s`
         status(label, openPlane(q.p.id))
-      } else status('Plan a flight  →', () => go('plan', { code }))
+      } else {
+        // Network selection can be entirely outside this hub.
+        const remote = s.planes.find((p) => p.id === selectedPlane)
+        if (remote) {
+          const q = stats(s, remote)
+          const label =
+            remote.sec < q.air
+              ? `${outbound(remote)} → ${station(remote)} · ${Math.ceil(q.air - remote.sec)}s`
+              : `At ${station(remote)} · ${Math.ceil(q.duration - remote.sec)}s`
+          status(label, openPlane(remote.id))
+        } else status('Plan a flight  →', () => go('plan', { code }))
+      }
     }
     if (focus) {
       const { eta, p } = focus,
         turn = turnaround(s, p),
-        progress = clamp(1 - eta / 6),
+        progress = clamp(1 - eta / finalApproachSeconds),
         push = turn.push.progress,
         x = 195 - (1 - progress) * 324 + 38 * push,
         y = 244 - 84 * (1 - progress),
@@ -384,7 +416,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
       if (story?.planeId === p.id && story.aboard) storyMark(x + 32, y - 67)
     } else if (departure) {
       const q = departure,
-        u = q.p.sec / Math.min(7, q.air * 0.68),
+        u = q.p.sec / takeoffSeconds(q.air),
         x = 233 + u * u * (w * 0.5 + 180),
         y = 244 - u * 144,
         k = 1.05 - u * 0.45
@@ -442,7 +474,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
       line(clock, 328, clock + 12 * Math.sin(t / 10), 328 - 12 * Math.cos(t / 10), coral, 1.5)
       hit(clock, 328, 42, 42, () => go('routes'))
     }
-    const atGate = gate && gate.eta < 0 && gate.pax ? turnaround(s, gate.p) : undefined
+    const atGate = gate && gate.eta <= 0 && gate.pax ? turnaround(s, gate.p) : undefined
     const boarding = atGate?.phase === 'board'
     const door = boarding ? 4 : 33
     place(doorX, 0)
@@ -450,7 +482,7 @@ export function animateTerminal(canvas: HTMLCanvasElement, s: Game, go: Go, code
       rect(a, 333, door, 70, '#81bdd1')
       line(a, 398, a + door, 358, '#ffffec55', 3)
     }
-    const gateName = l.intl ? 'B' + l.intl : 'A' + s.hubs[code]
+    const gateName = gate ? 'A' + (s.planes.indexOf(gate.p) + 1) : l.intl ? 'B' + l.intl : 'A' + s.hubs[code]
     rect(-48, 309, 96, 27, midnight, 6)
     rect(-48, 309, 37, 27, gold, [6, 0, 0, 6])
     text(gateName, -30, l.intl ? 323 : 327, 15, ink)

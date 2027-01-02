@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { Motion } from './RampControl'
+import { drawPiston } from './piston'
 
 type GateProps = {
   model: number
@@ -254,10 +255,11 @@ function paint(ctx: CanvasRenderingContext2D, f: GateProps, t: number, reduced: 
 
   // Keep the sill and wheel contact points fixed for every aircraft size.
   const width = [204, 219, 227, 238, 246, 250, 258, 254, 162, 174, 188, 197][model] ?? 210
+  const piston = model === 8 || model === 9
   const tail = 157 - width / 2,
     nose = tail + width,
-    door = nose - (cargo ? 57 : 44)
-  const single = model === 8 || model === 9 || model === 10
+    door = nose - (piston ? Math.round((width * 55) / 174) : cargo ? 57 : 44)
+  const single = piston || model === 10
   const prop = single || model === 11 || model < 2
   const high = [1, 4, 8, 10].includes(model)
   const jumbo = model === 6,
@@ -291,6 +293,13 @@ function paint(ctx: CanvasRenderingContext2D, f: GateProps, t: number, reduced: 
     } else if (!leaving) {
       r(tail + 8, 101, width - 10, 4, '#6986a4')
       r(tail + 28, 105, width - 58, 2, '#93acc2')
+    }
+    if (piston) {
+      ctx.translate(tail, ground)
+      ctx.scale(width / 174, 1)
+      drawPiston(ctx, model, color, taxi && !reduced ? 19 * Math.cos(31 * t) : 19, !arriving || p > 0, open)
+      ctx.restore()
+      return
     }
     for (const x of [137, nose - 27]) {
       r(x - 2, 89, 4, 12, ink)

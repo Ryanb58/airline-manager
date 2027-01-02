@@ -62,7 +62,15 @@ export function Airports() {
   )
 }
 
-export function Terminal({ code = 'SFO', embedded = false }: { code?: string; embedded?: boolean }) {
+export function Terminal({
+  code = 'SFO',
+  embedded = false,
+  selectedPlane,
+}: {
+  code?: string
+  embedded?: boolean
+  selectedPlane?: number
+}) {
   const { s, v, go, home } = useUI(),
     canvas = useRef<HTMLCanvasElement>(null),
     goto = useRef(go),
@@ -72,8 +80,16 @@ export function Terminal({ code = 'SFO', embedded = false }: { code?: string; em
     preview = v.page === 'airport' || v.page === 'build'
   goto.current = go
   useLayoutEffect(
-    () => animateTerminal(canvas.current!, s, (page, opts) => goto.current(page, opts), code, active),
-    [s, code, active, preview, hub],
+    () =>
+      animateTerminal(
+        canvas.current!,
+        s,
+        (page, opts) => goto.current(page, opts),
+        code,
+        active,
+        selectedPlane,
+      ),
+    [s, code, active, preview, hub, selectedPlane],
   )
   const j = active ? journey(s) : undefined,
     flights = active ? movements(s, code) : [],

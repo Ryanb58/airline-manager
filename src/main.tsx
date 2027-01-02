@@ -721,10 +721,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
           inert={v.page !== 'apron'}
           aria-hidden={v.page !== 'apron'}
         >
-          <Terminal code={apron.hub} embedded />
-          <div className="apron-panel">
-            <Gates key={`${apron.hub}:${apron.id}:${apron.network}:${apron.teams}`} view={apron} />
-          </div>
+          <Gates key={`${apron.hub}:${apron.id}:${apron.network}:${apron.teams}`} view={apron} />
           {navigation}
           {storageStatus() && <div className="notice">{storageStatus()}</div>}
         </section>

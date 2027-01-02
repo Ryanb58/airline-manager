@@ -1,4 +1,5 @@
 import { brushes, ink, midnight, white, gold, coral, cycle, sea } from './terminalArt'
+import { drawPiston } from './piston'
 
 export type Look = { color: string; bag: string; skin: string; hair: string }
 export function actors(c: CanvasRenderingContext2D, b: ReturnType<typeof brushes>) {
@@ -22,8 +23,23 @@ export function actors(c: CanvasRenderingContext2D, b: ReturnType<typeof brushes
     place(x, y, k)
     c.rotate(-climb)
     c.scale([0.85, 0.92, 1, 1.04, 1.06, 1.16, 1.21, 1.18, 0.62, 0.64, 0.78, 0.88][m], 1)
+    if (m === 8 || m === 9) {
+      c.scale(1.2, 1)
+      c.translate(-87, 0)
+      drawPiston(
+        c,
+        m,
+        paint,
+        19 * Math.cos(14 * t),
+        !airborne && Math.abs(climb) < 0.17,
+        false,
+        id ? 'AM' + String(id).padStart(3, '0') : '',
+      )
+      end()
+      return
+    }
     const prop = m < 2 || m >= 8,
-      single = m === 8 || m === 9 || m === 10,
+      single = m === 10,
       halo = m === 7
     if (!airborne && Math.abs(climb) < 0.17) {
       for (const a of [-5, 76]) {
@@ -55,7 +71,7 @@ export function actors(c: CanvasRenderingContext2D, b: ReturnType<typeof brushes
       line(74, -39, 77, -32, white, 2)
     }
     if (m !== 4) {
-      const windows = m === 8 || m === 9 ? 3 : m === 10 ? 5 : prop ? 10 : 17
+      const windows = m === 10 ? 5 : prop ? 10 : 17
       for (let i = 0; i < windows; i++) {
         const X = single ? 34 - i * 15 : -39 + i * (prop ? 9 : 5)
         rect(X, -33, prop ? 4 : 3.2, 5, midnight, 1.4)

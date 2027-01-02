@@ -1,7 +1,7 @@
 import { createContext, useContext, ReactNode } from 'react'
 import { ChevronRight, Plane as Jet } from 'lucide-react'
 import { Game, Plane, stats, snapshot, quote, type AttendedGate } from './engine'
-import { turnaround } from './ground'
+import { outbound, station, turnaround } from './ground'
 export type Page =
   | 'apron'
   | 'airports'
@@ -172,6 +172,8 @@ export function Flight({ p }: { p: Plane }) {
   const { s } = useUI(),
     q = stats(s, p),
     ground = p.sec >= q.air,
+    from = ground ? station(p) : outbound(p),
+    to = ground ? outbound(p) : station(p),
     turn = ground ? turnaround(s, p, q) : undefined,
     stage = turn
       ? {
@@ -185,13 +187,13 @@ export function Flight({ p }: { p: Plane }) {
   return (
     <>
       <div className="row between">
-        <strong>{p.back ? p.b : p.a}</strong>
+        <strong>{from}</strong>
         <div className="track">
-          <i style={{ width: 100 * Math.min(1, p.sec / q.air) + '%' }}>
+          <i key={from} style={{ width: (ground ? 0 : (100 * p.sec) / q.air) + '%' }}>
             <Jet size={18} fill="currentColor" />
           </i>
         </div>
-        <strong>{p.back ? p.a : p.b}</strong>
+        <strong>{to}</strong>
       </div>
       <div className="row between fine">
         <span className={'status ' + (ground ? 'ground' : '')}>

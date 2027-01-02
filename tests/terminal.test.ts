@@ -1,6 +1,7 @@
 import { it, expect } from 'vitest'
 import { fresh, stats, advance } from '../src/engine'
-import { movements } from '../src/terminalShow'
+import { movements, terminalFocus } from '../src/terminalShow'
+import { journey } from '../src/stories'
 import { concourseTraffic, terminalLayout } from '../src/terminalLayout'
 
 it('spreads built lots on the exposed concourse without losing the outer tap targets', () => {
@@ -45,6 +46,34 @@ it('departure board uses actual airborne and turn seconds, even with a connectin
   expect(movements(s)[0]).toMatchObject({ eta: -1, dep: turn - 1 })
   advance(s, turn - 1)
   expect(movements(s)[0]).toMatchObject({ inbound: false, dep: 2 * duration })
+})
+
+it('keeps the selected arrival, turn and takeoff in focus despite another departure', () => {
+  const s = fresh()
+  const p = s.planes[0]
+  const other = { ...p, id: 3, a: 'SFO', b: 'RNO', back: true }
+  s.planes.push(other)
+  other.sec = stats(s, other).duration - 3
+  const view = (id = p.id) => terminalFocus(movements(s), journey(s), id)
+  const { air, duration } = stats(s, p)
+  p.sec = air - 15
+  expect(movements(s)[0].p).toBe(other)
+  expect(view().away?.p).toBe(p)
+  expect(view().focus).toBeUndefined()
+  expect(view(3).focus?.p).toBe(other)
+  p.sec = air - 3
+  expect(view().focus).toMatchObject({ dest: 'LAX', eta: 3 })
+  p.sec = air
+  expect(view().focus).toMatchObject({ dest: 'LAX', eta: 0 })
+  p.sec = duration - 1
+  advance(s, 1)
+  expect(view().focus).toBeUndefined()
+  expect(view().departure?.p).toBe(p)
+  expect(view().gate?.p).toBe(p)
+  p.sec = air + 1
+  expect(view().away).toBeUndefined()
+  expect(view().gate?.dest).toBe('LAX')
+  expect(view(99).gate).toBeUndefined()
 })
 
 it('only schedules actual SFO assignments; supports reverse, idle and cargo aircraft', () => {
