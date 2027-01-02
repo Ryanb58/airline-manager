@@ -23,6 +23,7 @@ import { sales, level as shopLevel } from './port'
 import { NotificationBell, Objective } from './Objective'
 import {
   allocateEquipment,
+  airStage,
   canHireGround,
   equipmentPrice,
   finalApproachSeconds,
@@ -128,9 +129,7 @@ function GroundCrew() {
               : ''
         return (
           <div className="gate-hire" key={team.name}>
-            <i>
-              {i === 0 ? <Sofia /> : <Icon size={20} />}
-            </i>
+            <i>{i === 0 ? <Sofia /> : <Icon size={20} />}</i>
             <div>
               <b>{team.role}</b> · {team.name}
               <p>{team.job}</p>
@@ -251,12 +250,13 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
   const step = approaching ? -1 : phase === 'unload' ? 0 : phase === 'service' ? 1 : phase === 'board' ? 2 : 3
   const quantity = (n: number) => `${n} ${cargo ? 't' : n === 1 ? 'guest' : 'guests'}`
   const until = (start: number) => time((start - a.t) * q.turn)
-  const progress = approaching ? Math.max(0, 1 - (q.air - p.sec) / finalApproachSeconds) : a.progress
+  const stage = airStage(p.sec, q.air)
+  const progress = approaching ? Math.max(0, 1 - (q.air - p.sec) / finalApproachSeconds(q.air)) : a.progress
   const route = !approaching
     ? `At ${code} · bound for ${dest}`
-    : p.sec < takeoffSeconds(q.air)
+    : stage === 'Taking off'
       ? `Taking off from ${dest} · to ${code}`
-      : q.air - p.sec <= finalApproachSeconds
+      : stage === 'Landing'
         ? `Landing at ${code} · from ${dest}`
         : `Flying to ${code} · from ${dest}`
   const eta = time((approaching ? q.air : q.duration) - p.sec)
@@ -271,19 +271,21 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
   const interactive = shuttle || takeoff
   const level = s.ground?.shuttle ?? 0
   const riders = Math.min(shuttles[level].seats, phase === 'board' ? a.group : total)
-  const adjacent = s.planes.find((other) => other !== p && (other.a === code || other.b === code))
+  const adjacent = s.planes.some((other) => other !== p && (other.a === code || other.b === code))
   const distance = 224 + Math.min(4, number - 1) * 46 + (adjacent ? 100 : 0)
   const parked =
     !cargo && (approaching ? prebooked : current.auto || p.turn?.starts[current.key] !== undefined)
   const scene = (motion?: Motion) => (
     <GateScene
       model={p.m}
+      registration={tag(p).replace(' ', '')}
       color={paint}
       code={code}
       dest={dest}
       gate={number}
       phase={phase}
       progress={progress}
+      climb={approaching && stage === 'Taking off' ? p.sec / takeoffSeconds(q.air) : undefined}
       services={a.services.map((j) => (j.skip ? 0 : j.progress))}
       total={total}
       boarded={a.boarded}
@@ -297,21 +299,22 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
       vip={vip}
       distance={distance}
       motion={motion}
-      adjacent={adjacent && (adjacent.a === code ? adjacent.b : adjacent.a)}
       shops={shopLevel(s, 'cafe', code)}
     />
   )
   const next = a.nextInput
   const nextLabel = next?.key === 'push' ? 'Takeoff' : next?.key === 'arrival' ? 'Pickup' : 'Boarding'
   const crewTask = approaching
-    ? 'Landing'
+    ? stage
     : phase === 'unload'
       ? 'Unloading'
       : phase === 'service'
         ? 'Cleaning & fueling'
         : phase === 'board'
-          ? 'Boarding'
-          : 'Taking off'
+          ? cargo
+            ? 'Loading'
+            : 'Boarding'
+          : 'Taxi out'
   const status = takeoff
     ? 'Takeoff'
     : `${phase === 'board' ? 'Boarding' : 'Pickup'} · ${shuttles[level].name}`
@@ -348,7 +351,7 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
                   ? `Pickup in ${time(4 - p.sec)}`
                   : next
                     ? `${nextLabel} in ${until(next.ready)}`
-                    : `Departure in ${time(q.duration - p.sec)}`}
+                    : `${approaching ? 'Landing' : 'Departure'} in ${eta}`}
               </span>
             </div>
           </>
@@ -380,7 +383,15 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
         ))}
       </div>
       <div className="gate-work turn-work ramp-job">
-        <h3>{interactive ? status : next ? `Up next · ${nextLabel}` : `Flying to ${dest}`}</h3>
+        <h3>
+          {interactive
+            ? status
+            : next
+              ? `Up next · ${nextLabel}`
+              : approaching
+                ? `Flying to ${code}`
+                : `Bound for ${dest}`}
+        </h3>
         {takeoff ? (
           <p>
             {s.ground?.pilots && !playing && 'Your pilot will fly unless you take over. '}Release at the green

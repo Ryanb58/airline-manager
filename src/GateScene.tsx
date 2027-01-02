@@ -4,12 +4,14 @@ import { drawPiston } from './piston'
 
 type GateProps = {
   model: number
+  registration: string
   color: string
   code: string
   dest: string
   gate: number
   phase: 'approach' | 'unload' | 'service' | 'board' | 'depart' | 'done'
   progress: number
+  climb?: number
   services: number[]
   total: number
   boarded: number
@@ -23,7 +25,6 @@ type GateProps = {
   parked: boolean
   auto: boolean
   vip: boolean
-  adjacent?: string
   shops: number
 }
 
@@ -126,7 +127,8 @@ function paint(ctx: CanvasRenderingContext2D, f: GateProps, t: number, reduced: 
     }
     r(0, 47, 320, 8, '#40bccc')
     for (let i = 0; i < 28; i++) r(((i * 53 + t * 3) % 330) - 10, 48 + (i % 5), 4 + (i % 9), 1, '#9feced')
-    if (f.code === 'SFO') {
+    const airport = f.climb === undefined ? f.code : f.dest
+    if (airport === 'SFO') {
       for (const x of [63, 118]) {
         r(x, 19, 4, 32, '#b24441')
         r(x, 19, 2, 30, '#ff7350')
@@ -143,10 +145,10 @@ function paint(ctx: CanvasRenderingContext2D, f: GateProps, t: number, reduced: 
       r(24, 43, 136, 1, '#ff8451')
     } else {
       // Give the two ends of the first route distinct silhouettes.
-      const coast = ['LAX', 'SAN', 'MIA', 'HNL', 'SJD', 'CUN'].includes(f.code)
+      const coast = ['LAX', 'SAN', 'MIA', 'HNL', 'SJD', 'CUN'].includes(airport)
       for (let i = 0; i < 9; i++) {
         const x = 50 + i * 12,
-          h = 10 + ((i * 13 + f.code.charCodeAt(0)) % 17)
+          h = 10 + ((i * 13 + airport.charCodeAt(0)) % 17)
         r(x, 48 - h, 11, h, '#648eb1')
         r(x, 48 - h, 3, h, '#8fc7dd')
         for (let y = 50 - h; y < 47; y += 4) r(x + 4, y, 6, 1, '#aeddef')
@@ -276,28 +278,31 @@ function paint(ctx: CanvasRenderingContext2D, f: GateProps, t: number, reduced: 
           ? (boarded + p * group) / Math.max(1, total)
           : 0
   function plane() {
-    const dx = arriving && !reduced ? -Math.min(72, tail + 10) * (1 - p) : 0
+    const dx = leaving ? 28 * p : arriving ? -Math.min(72, tail + 10) * (1 - p) : 0
     ctx.save()
-    if (leaving && !reduced) {
-      const lift = clamp((p - 0.12) / 0.88)
-      ctx.translate(157 + Math.round(210 * lift ** 2), 102 - 84 * lift)
-      ctx.rotate(-Math.min(0.22, lift * 0.6))
+    // The push job is the runway roll. Lift off when the engine starts the next leg.
+    if (f.climb !== undefined && !reduced) {
+      const lift = f.climb
+      ctx.translate(185 + 52 * lift, 102 - 54 * lift)
+      ctx.rotate(-0.22 * Math.sin(Math.PI * lift))
+      ctx.scale(1 - lift * 0.44, 1 - lift * 0.44)
       ctx.translate(-157, -102)
-    } else ctx.translate(Math.round(dx), 0)
-    if (arriving) {
+    } else if (!reduced) ctx.translate(Math.round(dx), 0)
+    if (arriving && (f.climb === undefined || reduced)) {
       // Descend onto the ramp as the real arrival clock counts down.
-      const approach = reduced ? 0.5 : clamp((1 - p) * 2)
+      const approach = reduced ? 0.5 : 1 - p
       ctx.translate(157, 107 - Math.round(approach * 54))
       ctx.scale(1 - approach * 0.44, 1 - approach * 0.44)
       ctx.translate(-157, -107)
-    } else if (!leaving) {
+    } else if (!leaving && !arriving) {
       r(tail + 8, 101, width - 10, 4, '#6986a4')
       r(tail + 28, 105, width - 58, 2, '#93acc2')
     }
     if (piston) {
       ctx.translate(tail, ground)
       ctx.scale(width / 174, 1)
-      drawPiston(ctx, model, color, taxi && !reduced ? 19 * Math.cos(31 * t) : 19, !arriving || p > 0, open)
+      const gear = !arriving || p > 0 || (f.climb !== undefined && f.climb < 0.2)
+      drawPiston(ctx, model, color, taxi && !reduced ? 19 * Math.cos(31 * t) : 19, gear, open, f.registration)
       ctx.restore()
       return
     }
@@ -618,15 +623,6 @@ function paint(ctx: CanvasRenderingContext2D, f: GateProps, t: number, reduced: 
         r(u + 4, 71, 88, 6, '#add5eb')
         text(i >= 3 - f.shops ? 'AIRPORT CAFÉ' : 'HANGAR', u + 9, 94, white, 10, 78)
       }
-      if (f.adjacent) {
-        ctx.save()
-        ctx.translate(-190, 41)
-        ctx.scale(0.65, 0.65)
-        plane()
-        ctx.restore()
-        r(-114, 43, 42, 15, ink)
-        text(f.adjacent, -105, 54, white, 11, 28)
-      }
       ctx.save()
       ctx.translate(-165, 0)
       vehicle(2, 0.5)
@@ -634,7 +630,7 @@ function paint(ctx: CanvasRenderingContext2D, f: GateProps, t: number, reduced: 
     }
     plane()
     if (open) stairs()
-    const sign = `A${f.gate} · ${phase === 'board' ? f.dest : f.code}`
+    const sign = `A${f.gate} · ${f.dest}`
     r(188, 20, 77, 20, ink)
     r(190, 22, 73, 16, '#ffcf47')
     text(sign, 194, 34, ink, 12, 65)

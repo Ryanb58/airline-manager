@@ -1,7 +1,7 @@
 import { createContext, useContext, ReactNode } from 'react'
 import { ChevronRight, Plane as Jet } from 'lucide-react'
 import { Game, Plane, stats, snapshot, quote, type AttendedGate } from './engine'
-import { outbound, station, turnaround } from './ground'
+import { airStage, outbound, station, turnaround } from './ground'
 export type Page =
   | 'apron'
   | 'airports'
@@ -180,10 +180,10 @@ export function Flight({ p }: { p: Plane }) {
           approach: 'In flight',
           unload: 'Unloading',
           service: 'Servicing',
-          board: 'Boarding',
-          depart: 'Taxi out',
+          board: turn.cargo ? 'Loading' : 'Boarding',
+          depart: turn.push.running ? 'Taxi out' : 'Ready for takeoff',
         }[turn.phase]
-      : 'In flight'
+      : airStage(p.sec, q.air)
   return (
     <>
       <div className="row between">

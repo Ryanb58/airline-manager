@@ -33,7 +33,7 @@ export function terminalFocus(
   story: ReturnType<typeof journey>,
   selectedPlane?: number,
 ) {
-  const service = flights.filter((f) => f.inbound && f.eta <= finalApproachSeconds)
+  const service = flights.filter((f) => f.inbound && f.eta <= finalApproachSeconds(f.air))
   // A selected flight owns the center lane even while other turns are underway.
   const candidates = selectedPlane === undefined ? flights : flights.filter((f) => f.p.id === selectedPlane)
   const runway = candidates.filter((f) => !f.inbound && f.p.sec < takeoffSeconds(f.air))
@@ -165,9 +165,9 @@ export function animateTerminal(
       roster = movements(s, code),
       flights = roster.filter((f) => f.net > 0)
     cloud(left + cycle(t * 3 + 30, w + 140) - 70, 72, 0.6)
-    const arriving = flights.filter((f) => f.inbound && f.eta < 5).slice(0, 2)
-    for (const [i, { p, eta, dep }] of arriving.entries()) {
-      const u = clamp(1 - eta / 5),
+    const arriving = flights.filter((f) => f.inbound && f.eta <= finalApproachSeconds(f.air)).slice(0, 2)
+    for (const [i, { p, eta, dep, air }] of arriving.entries()) {
+      const u = clamp(1 - eta / finalApproachSeconds(air)),
         x = (arriving.length === 1 ? 195 : 100 + i * 182) - (1 - u) * 250 + 15 * clamp(1 - dep / 2),
         y = 229 - (1 - u) * 42
       if (i && u < 1) continue
@@ -369,28 +369,23 @@ export function animateTerminal(
         worker(165 - spread, 244, 0.68, 1)
         line(174 - spread, 226, 177 - spread, 211 + Math.sin(t * 3) * 4, coral, 3)
         hit(x, 231, 74, 28, crew)
-        const q = gate,
-          label = away
-            ? `${q.inbound ? q.dest : code} → ${q.inbound ? code : q.dest} · ${Math.ceil(q.air - q.p.sec)}s`
-            : `At ${q.dest} · ${Math.ceil(q.air + q.turn - q.p.sec)}s`
-        status(label, openPlane(q.p.id))
-      } else {
-        // Network selection can be entirely outside this hub.
-        const remote = s.planes.find((p) => p.id === selectedPlane)
-        if (remote) {
-          const q = stats(s, remote)
-          const label =
-            remote.sec < q.air
-              ? `${outbound(remote)} → ${station(remote)} · ${Math.ceil(q.air - remote.sec)}s`
-              : `At ${station(remote)} · ${Math.ceil(q.duration - remote.sec)}s`
-          status(label, openPlane(remote.id))
-        } else status('Plan a flight  →', () => go('plan', { code }))
       }
+      // Network selections can be entirely outside this hub. Report the
+      // actual leg without placing a remote aircraft on the local runway.
+      const p = gate?.p ?? s.planes.find((p) => p.id === selectedPlane)
+      if (p) {
+        const q = stats(s, p)
+        const label =
+          p.sec < q.air
+            ? `${outbound(p)} → ${station(p)} · ${Math.ceil(q.air - p.sec)}s`
+            : `At ${station(p)} · ${s.founder && turnaround(s, p, q).nextInput?.available ? 'Your turn' : Math.ceil(q.duration - p.sec) + 's'}`
+        status(label, openPlane(p.id))
+      } else status('Plan a flight  →', () => go('plan', { code }))
     }
     if (focus) {
       const { eta, p } = focus,
         turn = turnaround(s, p),
-        progress = clamp(1 - eta / finalApproachSeconds),
+        progress = clamp(1 - eta / finalApproachSeconds(focus.air)),
         push = turn.push.progress,
         x = 195 - (1 - progress) * 324 + 38 * push,
         y = 244 - 84 * (1 - progress),
@@ -407,11 +402,21 @@ export function animateTerminal(
         truck(fuelX, 251, -0.86, 1, t)
         hit(fuelX, 238, 66, 27, () => go('apron', { id: p.id, hub: code }), 3)
       }
-      status(
-        eta > 0
-          ? `Landing from ${focus.dest}`
-          : `To ${focus.dest} · ${fueling ? 'Refueling' : turn.phase === 'board' ? 'Boarding' : push ? 'Taxiing' : 'At gate'}`,
-        () => go('apron', { id: p.id, hub: code }),
+      const activity = fueling
+        ? 'Refueling'
+        : turn.phase === 'board'
+          ? turn.cargo
+            ? 'Loading'
+            : 'Boarding'
+          : turn.phase === 'depart'
+            ? push
+              ? 'Taxiing'
+              : 'Runway'
+            : turn.phase === 'unload'
+              ? 'Unloading'
+              : 'At gate'
+      status(eta > 0 ? `Landing from ${focus.dest}` : `To ${focus.dest} · ${activity}`, () =>
+        go('apron', { id: p.id, hub: code }),
       )
       if (story?.planeId === p.id && story.aboard) storyMark(x + 32, y - 67)
     } else if (departure) {
@@ -436,19 +441,21 @@ export function animateTerminal(
     if (!boardCount) text('Open a route  →', 0, 31, 12, white)
     roster.slice(0, 3).forEach((f, i) => {
       const y = 30 + i * 14
-      const turn = f.eta < 0 ? turnaround(s, f.p) : undefined
+      const turn = f.eta <= 0 ? turnaround(s, f.p) : undefined
       text('AM ' + f.p.id, -71, y, 10, '#c0d9e7', 'left', 44)
       text(f.dest, -8, y, 11, white)
       text(
         f.net <= 0
           ? 'Paused'
-          : turn?.push.running
-            ? 'Taxi'
-            : turn?.phase === 'board'
-              ? f.pax
-                ? 'Boarding'
-                : 'Loading'
-              : Math.ceil(f.dep) + 's',
+          : s.founder && turn?.nextInput?.available
+            ? 'Your turn'
+            : turn?.push.running
+              ? 'Taxi'
+              : turn?.phase === 'board'
+                ? f.pax
+                  ? 'Boarding'
+                  : 'Loading'
+                : Math.ceil(f.dep) + 's',
         72,
         y,
         11,

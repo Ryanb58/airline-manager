@@ -2,6 +2,8 @@ import { it, expect } from 'vitest'
 import { fresh, stats, advance } from '../src/engine'
 import { movements, terminalFocus } from '../src/terminalShow'
 import { journey } from '../src/stories'
+import { airStage, rotate, turnaround } from '../src/ground'
+import { traveler } from '../src/traveler'
 import { concourseTraffic, terminalLayout } from '../src/terminalLayout'
 
 it('spreads built lots on the exposed concourse without losing the outer tap targets', () => {
@@ -74,6 +76,31 @@ it('keeps the selected arrival, turn and takeoff in focus despite another depart
   expect(view().away).toBeUndefined()
   expect(view().gate?.dest).toBe('LAX')
   expect(view(99).gate).toBeUndefined()
+})
+
+it('keeps a manual Nimbus departure and its passenger on the same short leg through liftoff', () => {
+  const s = fresh()
+  const p = s.planes[0]
+  p.m = 9
+  p.b = 'RNO'
+  const q = stats(s, p)
+  p.sec = q.duration - 3
+  expect(rotate(s, p, p.flights, 0.75)).toBe(35)
+  advance(s, (q.duration - p.sec) / 2)
+  expect(turnaround(s, p).push.running).toBe(true)
+  expect(traveler(s, 0, p.id)).toMatchObject({ from: 'SFO', code: 'RNO' })
+  const view = (code: string) => terminalFocus(movements(s, code), journey(s), p.id)
+  expect(view('SFO').focus?.p).toBe(p)
+  advance(s, q.duration - p.sec)
+  expect(view('SFO').departure?.p).toBe(p)
+  expect(airStage(p.sec, q.air)).toBe('Taking off')
+  expect(traveler(s, 0, p.id)).toMatchObject({ from: 'SFO', code: 'RNO' })
+  advance(s, q.air - 3)
+  expect(view('SFO').departure).toBeUndefined()
+  expect(view('RNO').focus?.eta).toBeCloseTo(3)
+  expect(airStage(p.sec, q.air)).toBe('Landing')
+  advance(s, 3)
+  expect(traveler(s, 0, p.id)).toMatchObject({ from: 'RNO', code: 'SFO' })
 })
 
 it('only schedules actual SFO assignments; supports reverse, idle and cargo aircraft', () => {

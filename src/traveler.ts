@@ -4,6 +4,7 @@ import { complexion, shirtColor } from './stories'
 import { level } from './port'
 import { festival } from './festivals'
 import { connecting } from './links'
+import { outbound, station } from './ground'
 
 // A window-seat sample, not a second demand pool. These passengers pay the same
 // fares as everyone else. Only the sixteen counters in Game travel with a save.
@@ -172,8 +173,8 @@ export function traveler(s: Game, index: number, planeId?: number, concourse: bo
       opts: { code: airport },
     }
   const q = stats(s, p)
-  // On the concourse look at the next outbound service, in the cabin at the current leg.
-  const from = !concourse && planeId === p.id ? (p.back ? p.b : p.a) : airport,
+  // The aircraft card switches to the return leg at touchdown.
+  const from = !concourse && planeId === p.id ? (p.sec >= q.air ? station(p) : outbound(p)) : airport,
     code = from === p.a ? p.b : p.a
   const ticket = { ...ref, from, code }
   const ideas: {

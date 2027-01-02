@@ -160,8 +160,12 @@ const clamp = (n: number) => Math.max(0, Math.min(n, 1))
 type Quote = ReturnType<typeof stats>
 export const station = (p: Plane) => (p.back ? p.a : p.b)
 export const outbound = (p: Plane) => (p.back ? p.b : p.a)
-export const takeoffSeconds = (air: number) => Math.min(7, air * 0.68)
-export const finalApproachSeconds = 6
+export const takeoffSeconds = (air: number) => Math.min(7, air * 0.5)
+export const finalApproachSeconds = (air: number) => Math.min(6, air * 0.5)
+export function airStage(sec: number, air: number) {
+  if (sec < takeoffSeconds(air)) return 'Taking off'
+  return air - sec <= finalApproachSeconds(air) ? 'Landing' : 'In flight'
+}
 const priority = (p: Plane) => p.flights >= 6 && (p.id + p.flights) % 5 === 0
 const delayed = (s: Game, p: Plane) => priority(p) && s.planes.length > 1 && p.turn?.starts.fuel === undefined
 const localCover = 0.36
