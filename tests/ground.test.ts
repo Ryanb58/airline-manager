@@ -25,6 +25,30 @@ import {
 } from '../src/ground'
 import { parseSave } from '../src/store'
 
+it('waits for input on only the attended flight and hands back control after departure', () => {
+  const s = fresh(),
+    p = s.planes[0]
+  s.cash = 100000
+  s.miles = 100000
+  const other = openRoute(s, 8, 'SFO', 'LAS', 1)!
+  const gate = { plane: p, serial: 0 }
+  advance(s, 120, true, gate)
+  expect(other.flights).toBeGreaterThan(0)
+  expect(p.flights).toBe(0)
+  expect(parkShuttle(s, p, 'arrival', 0, 1)).toBe(30)
+  advance(s, 60, true, gate)
+  expect(turnaround(s, p).phase).toBe('board')
+  expect(parkShuttle(s, p, 'board0', 0, 1)).toBe(30)
+  advance(s, 60, true, gate)
+  expect(turnaround(s, p).phase).toBe('depart')
+  const offline = parseSave(JSON.stringify(s))
+  advance(offline, 90)
+  expect(offline.planes[0].flights).toBeGreaterThan(0)
+  expect(rotate(s, p, 0, 0.75)).toBe(35)
+  advance(s, 90, true, gate)
+  expect(p.flights).toBeGreaterThan(1)
+})
+
 it('pays a precision tip and rotation premium only once, including across a reload', () => {
   const s = fresh(),
     p = s.planes[0],

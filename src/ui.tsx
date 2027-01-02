@@ -1,6 +1,6 @@
 import { createContext, useContext, ReactNode } from 'react'
 import { ChevronRight, Plane as Jet } from 'lucide-react'
-import { Game, Plane, stats, snapshot, quote } from './engine'
+import { Game, Plane, stats, snapshot, quote, type AttendedGate } from './engine'
 import { turnaround } from './ground'
 export type Page =
   | 'apron'
@@ -59,6 +59,7 @@ export type Go = (page: Page, opts?: Omit<View, 'page'>) => void
 export const UI = createContext(
   null! as {
     s: Game
+    attended: { current: AttendedGate | null }
     v: View
     go: Go
     home: (p?: Plane) => void

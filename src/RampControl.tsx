@@ -13,7 +13,8 @@ export function RampControl({
   p,
   gate,
   task,
-  seconds,
+  playing,
+  onJoin,
   distance,
   passengers,
   scene,
@@ -21,7 +22,8 @@ export function RampControl({
   p: Plane
   gate: number
   task: Task
-  seconds: number
+  playing: boolean
+  onJoin: () => void
   distance: number
   passengers: number
   scene: (motion: Motion) => ReactNode
@@ -61,15 +63,18 @@ export function RampControl({
       document.removeEventListener('visibilitychange', cancel)
     }
   }, [])
+  useEffect(() => {
+    if (!playing) cancel()
+  }, [playing])
 
   function start(id: number | string) {
     if (input.current !== null || mode === 'braking') return
+    onJoin()
     input.current = id
     setMode('hold')
     const start = performance.now()
-    // Keep even the shortest staffed turns playable. Big jets spool up slowly.
-    const spool = Math.min(2.8 + model.rank * 0.2, Math.max(0.45, seconds * 0.92))
-    const travel = Math.min(distance / (135 * vehicle.speed), Math.max(0.35, seconds * 0.55))
+    const spool = 2.8 + model.rank * 0.2
+    const travel = distance / (135 * vehicle.speed)
     const direction = reverse ? -1 : 1
     const ramp = Math.min(0.42, travel * 0.35)
     if (takeoff) sound.current = engineSound(s)
@@ -97,6 +102,11 @@ export function RampControl({
     if (input.current !== id) return
     stop()
     if (takeoff) {
+      if (motion.throttle < 0.15) {
+        setMotion(initial)
+        setMode('retry')
+        return
+      }
       const rate = rotate(s, p, serial, motion.throttle)
       if (rate !== undefined) {
         const grade = rate === 35 ? 'Perfect' : rate === 20 ? 'Excellent' : 'Good'
@@ -132,9 +142,13 @@ export function RampControl({
               ? 'Release for pilot assist'
               : 'Release in green'
             : 'Aim for the gate'
-        : takeoff
-          ? 'Hold plane for takeoff'
-          : `Hold ${reverse ? 'to reverse' : 'shuttle to drive'} · A${gate}`
+        : !playing
+          ? takeoff
+            ? 'Hold to fly'
+            : 'Hold to join · Drive shuttle'
+          : takeoff
+            ? 'Hold to take off'
+            : `Hold to ${reverse ? 'reverse' : 'drive'} · A${gate}`
   return (
     <button
       type="button"

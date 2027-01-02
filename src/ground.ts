@@ -206,6 +206,7 @@ export function turnaround(s: Game, p: Plane, q = stats(s, p)) {
     const end = skip ? start : start + length
     return {
       key,
+      ready,
       start,
       end,
       skip,
@@ -216,10 +217,18 @@ export function turnaround(s: Game, p: Plane, q = stats(s, p)) {
     }
   }
   const arrival = job('arrival', 0, 0.12, 0.08)
-  const clean = job('clean', arrival.end, 0.3, 0.075, cargo)
-  const cater = job('cater', hired(s, 2) ? arrival.end : clean.end, 0.415, 0.065, cargo || small)
-  const fuel = job('fuel', arrival.end, waitingForFuel ? localCover : 0.31, 0.12)
-  const bags = job('bags', arrival.end, 0.31, 0.12, small)
+  // A successful pickup brings the service team to the stand with the cart.
+  const staged = p.turn?.tips && p.turn.starts.arrival !== undefined
+  const clean = job('clean', arrival.end, staged ? arrival.end : 0.3, 0.075, cargo)
+  const cater = job(
+    'cater',
+    hired(s, 2) ? arrival.end : clean.end,
+    staged ? clean.end : 0.415,
+    0.065,
+    cargo || small,
+  )
+  const fuel = job('fuel', arrival.end, waitingForFuel ? localCover : staged ? arrival.end : 0.31, 0.12)
+  const bags = job('bags', arrival.end, staged ? arrival.end : 0.31, 0.12, small)
   const services = [clean, cater, fuel, bags]
   const serviced = Math.max(...services.map((j) => j.end))
   let ready = serviced
@@ -246,6 +255,19 @@ export function turnaround(s: Game, p: Plane, q = stats(s, p)) {
   const boarded = index < 0 ? total : Math.floor((total * index) / groups)
   const group = index < 0 ? 0 : Math.floor((total * (index + 1)) / groups) - boarded
   const issue = fuelDeadline(s, p, q) > 0
+  // The live gate can wait at the next playable job. Skip hired teams, empty
+  // groups and any task the staff have already begun.
+  const nextInput = [
+    ...(!cargo && total
+      ? [
+          arrival,
+          ...boarding.filter(
+            (_, i) => Math.floor((total * (i + 1)) / groups) > Math.floor((total * i) / groups),
+          ),
+        ]
+      : []),
+    push,
+  ].find((j) => !j.auto && t < j.start && p.turn?.starts[j.key] === undefined)
   return {
     t,
     phase,
@@ -259,6 +281,7 @@ export function turnaround(s: Game, p: Plane, q = stats(s, p)) {
     services,
     arrival,
     current,
+    nextInput,
     push,
     issue,
     progress: phase === 'service' ? clamp((t - arrival.end) / (serviced - arrival.end)) : current.progress,

@@ -962,7 +962,7 @@ export function Office() {
           {[
             [
               'Your first minute',
-              'Hold the shuttle and release when the white arrow reaches green. Hold again to adjust. For takeoff, hold the plane and release at the center mark. Staff take over if you wait. Open Ground crew to upgrade your ride and train pilots.',
+              'Hold the airport scene to play this flight. Release in green to park or take off. The crew handles routine service and waits for you at each playable step. Choose Auto or leave the gate to let the crew finish.',
             ],
             [
               'Ground operations',

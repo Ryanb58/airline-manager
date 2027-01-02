@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import {
   advance,
+  type AttendedGate,
   resume,
   startScreen,
   Game,
@@ -150,6 +151,7 @@ function Panel({ page }: { page: Page }) {
 }
 function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnType<typeof snapshot> }) {
   const game = useRef(initial),
+    attended = useRef<AttendedGate | null>(null),
     s = game.current,
     world = useRef<ReturnType<typeof createWorld> | null>(null),
     canvas = useRef<HTMLCanvasElement>(null),
@@ -324,7 +326,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
         showReport()
         save(state)
       } else {
-        advance(state, dt * rate.current)
+        advance(state, dt * rate.current, true, attended.current ?? undefined)
         state.wall = Math.max(state.wall, Date.now())
       }
       if (tier(state) !== level) {
@@ -503,6 +505,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
     <UI.Provider
       value={{
         s,
+        attended,
         v,
         go,
         home,

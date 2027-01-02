@@ -9,7 +9,15 @@ import { type LinkState, connectionIncome, dropLinks, settleLinks, transfers } f
 import { type WorldState, worldMods, settleWorld, syncWorld, wins } from './festivals'
 import { type PatchState, settlePatches } from './patches'
 import type { ParadeState } from './parade'
-import { type Ground, type Turn, crewFactor, groundSeconds, settleGround } from './ground'
+import {
+  type Ground,
+  type Turn,
+  crewFactor,
+  groundSeconds,
+  settleGround,
+  turnaround,
+  vipPickup,
+} from './ground'
 export const models = [
   [
     'Redwood',
@@ -899,7 +907,10 @@ export const snapshot = (s: Game) => ({
   level: tier(s),
   t: s.t,
 })
-export function advance(s: Game, elapsed: number, trace = true) {
+// An attended gate belongs to one visible flight only. Never serialize it:
+// leaving the gate or settling offline always returns control to the crew.
+export type AttendedGate = { plane: Plane; serial: number }
+export function advance(s: Game, elapsed: number, trace = true, gate?: AttendedGate) {
   if (!Number.isFinite(elapsed) || elapsed <= 0) return
   const end = s.t + Math.min(elapsed, 366 * 86400)
   // Economic replays can omit historical graph sampling, not any settlement.
@@ -912,6 +923,27 @@ export function advance(s: Game, elapsed: number, trace = true) {
     const first = (Math.floor(s.t / 60) + 1) * 60
     const check = s.order && end >= first ? Math.min(market, nextDispatch(s)) : Infinity
     let until = Math.min(end, market, check, samples?.next ?? Infinity)
+    let waitAt = Infinity
+    if (gate && gate.plane.flights === gate.serial) {
+      const p = gate.plane,
+        q = stats(s, p)
+      const a = turnaround(s, p, q)
+      if (
+        a.t < 0 &&
+        a.arrival.auto &&
+        vipPickup(p) &&
+        !a.cargo &&
+        a.total &&
+        p.turn?.starts.arrival === undefined
+      ) {
+        waitAt = p.sec
+      } else if (a.nextInput) {
+        waitAt = Math.max(p.sec, q.air + a.nextInput.ready * q.turn + 1e-6)
+      }
+      // Keep story and connection accounting before the held departure,
+      // even when a long frame spans several jobs.
+      if (Number.isFinite(waitAt)) until = Math.min(until, s.t + (q.duration - p.sec) / 2)
+    }
     if (autoGate.some(([, d]) => !d.gate)) until = Math.min(until, (Math.floor(s.t / 900) + 1) * 900)
 
     // National unlocks automatic banks and events. Stop at the exact earning
@@ -931,7 +963,7 @@ export function advance(s: Game, elapsed: number, trace = true) {
       if (!p.a) continue
       const q = quotes[i] ?? stats(s, p)
       if (q.net <= 0) continue
-      const total = p.sec + dt,
+      const total = p === gate?.plane ? Math.min(p.sec + dt, waitAt) : p.sec + dt,
         n = Math.floor((total + 1e-8) / q.duration)
       p.sec = Math.max(0, total - n * q.duration)
       if (!n) continue

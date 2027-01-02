@@ -20,7 +20,7 @@ import './objective.css'
 // The airport and map share the same recommendation. Coaching is derived
 // from the save, so a player can take a shortcut or return after time away.
 function useObjective(hub: string, showCrew?: () => void, showDetails = false, crewOpen = false) {
-  const { s, go, change } = useUI()
+  const { s, go, change, attended } = useUI()
   const g = goal(s)
   const reward = money(g.reward)
   let Icon = Target
@@ -65,10 +65,13 @@ function useObjective(hub: string, showCrew?: () => void, showDetails = false, c
       const remaining = stats(s, first).duration - first.sec
       label = `First goal · ${reward} grant`
       title = 'Complete your first flight'
-      detail = `Automatic departure in ${time(remaining)}`
+      detail =
+        attended?.current?.plane === first
+          ? 'Choose Auto to let the crew finish'
+          : `Automatic departure in ${time(remaining)}`
       action = 'Details'
       advice =
-        'Hold the shuttle. Release when the white arrow reaches green. Hold the plane for takeoff and release at the green mark. After departure, claim your grant and hire Ground crew for faster stops.'
+        'Hold the airport scene to play. Release on green. The crew handles service and waits for you at boarding and takeoff. Choose Auto to let them finish. After departure, claim your grant and hire Ground crew for faster stops.'
       next = 'Watch at the gate'
       open = showDetails
         ? () => go('notifications', { hub })

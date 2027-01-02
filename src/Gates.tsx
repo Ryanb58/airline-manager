@@ -10,7 +10,6 @@ import {
   PlaneTakeoff,
   Sparkles,
   UsersRound,
-  Utensils,
   TrafficCone,
   Clock3,
   Hammer,
@@ -43,7 +42,6 @@ import {
   vipPickup,
   trainingFlights,
   turnaround,
-  type Task,
 } from './ground'
 import { GateScene } from './GateScene'
 import { RampControl, type Motion } from './RampControl'
@@ -52,7 +50,6 @@ import './gateTurn.css'
 import { money, num, tag, time, useUI, type View } from './ui'
 
 const icons = [ConciergeBell, Fuel, Sparkles, BaggageClaim, UsersRound, TrafficCone]
-const vehicles = [Sparkles, Utensils, Fuel, BaggageClaim]
 const steps = ['Unload', 'Service', 'Board', 'Depart']
 
 function Equipment() {
@@ -219,36 +216,43 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
     const tick = window.setInterval(refresh, 100)
     return () => clearInterval(tick)
   }, [])
-  const { s, change } = useUI(),
+  const { s, v, attended } = useUI(),
     q = stats(s, p),
     a = turnaround(s, p, q),
     serial = p.flights
+  const [playing, setPlaying] = useState(false)
+  const play = () => {
+    attended.current = { plane: p, serial }
+    setPlaying(true)
+  }
+  const auto = () => {
+    attended.current = null
+    setPlaying(false)
+  }
+  useLayoutEffect(() => {
+    if (v.page !== 'apron') auto()
+    document.addEventListener('visibilitychange', auto)
+    return () => {
+      document.removeEventListener('visibilitychange', auto)
+      attended.current = null
+    }
+  }, [v.page, attended])
   const code = station(p),
     dest = outbound(p)
-  const { phase, current, cargo, total, small } = a
+  const { phase, current, cargo, total } = a
   const approaching = phase === 'approach'
   const step = approaching ? -1 : phase === 'unload' ? 0 : phase === 'service' ? 1 : phase === 'board' ? 2 : 3
   const quantity = (n: number) => `${n} ${cargo ? 't' : n === 1 ? 'guest' : 'guests'}`
-  const reserve = Math.max(0, (s.ground?.spareUntil ?? 0) - s.t)
-  const send = (task: Task | 'spare') => {
-    if (dispatchGround(s, p, task, serial)) change()
-  }
   const until = (start: number) => time((start - a.t) * q.turn)
   const progress = approaching ? p.sec / q.air : a.progress
   const eta = time((approaching ? q.air : q.duration) - p.sec)
   const vip = !cargo && vipPickup(p)
   const prebooked = p.turn?.starts.arrival !== undefined || (a.arrival.auto && !vip)
-  const stageFuel =
-    approaching && prebooked && !a.issue && !a.services[2].auto && p.turn?.starts.fuel === undefined
-  // Give the first receipt and route recommendation priority until final approach.
+  // Give the first receipt and route recommendation priority after departure.
   const handoff = approaching && serial === 1 && s.goal < 2 && p.sec < 4 && !prebooked
-  const ready = approaching ? !handoff && (!prebooked || stageFuel) : current.available
+  const ready = approaching ? !handoff && !prebooked : current.available
   const shuttle =
-    ready &&
-    !cargo &&
-    total > 0 &&
-    !stageFuel &&
-    (approaching || phase === 'unload' || (phase === 'board' && a.group > 0))
+    ready && !cargo && total > 0 && (approaching || phase === 'unload' || (phase === 'board' && a.group > 0))
   const takeoff = phase === 'depart' && ready
   const interactive = shuttle || takeoff
   const level = s.ground?.shuttle ?? 0
@@ -283,63 +287,71 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
       shops={shopLevel(s, 'cafe', code)}
     />
   )
-  const next = approaching
-    ? stageFuel
-      ? 'Stage fuel truck'
-      : `Meet flight at ${code}`
+  const next = a.nextInput
+  const nextLabel = next?.key === 'push' ? 'Takeoff' : next?.key === 'arrival' ? 'Pickup' : 'Boarding'
+  const crewTask = approaching
+    ? 'Landing'
     : phase === 'unload'
-      ? cargo
-        ? 'Unload freight'
-        : `Welcome ${quantity(total)}`
-      : phase === 'board'
-        ? cargo
-          ? `Load ${a.group} t`
-          : small
-            ? 'Escort guests'
-            : `Board group ${String.fromCharCode(65 + a.index)}`
-        : small
-          ? 'Request taxi clearance'
-          : 'Request pushback'
-  const labels = ['Clean', 'Cater', 'Fuel', cargo ? 'Freight' : 'Bags']
-  const status = shuttle
-    ? `${phase === 'board' ? 'Boarding' : 'Pickup'} · ${shuttles[level].name}`
-    : approaching
-      ? prebooked
-        ? 'Arrival team ready'
-        : 'Staff on duty'
-      : phase === 'unload'
-        ? current.running
-          ? `Unloading · ${quantity(Math.ceil((1 - progress) * total))} left`
-          : 'Ready to unload'
-        : phase === 'service'
-          ? !a.arrival.auto && p.turn?.starts.arrival === undefined
-            ? 'Staff handled unloading'
-            : 'Aircraft service'
-          : phase === 'board'
-            ? `${cargo ? 'Loading' : 'Boarding'} · ${a.boarded + Math.floor(a.group * progress)} of ${quantity(total)}`
-            : current.running
-              ? `Taking off for ${dest}`
-              : 'Ready for departure'
+      ? 'Unloading'
+      : phase === 'service'
+        ? 'Cleaning & fueling'
+        : phase === 'board'
+          ? 'Boarding'
+          : 'Taking off'
+  const status = takeoff
+    ? 'Takeoff'
+    : `${phase === 'board' ? 'Boarding' : 'Pickup'} · ${shuttles[level].name}`
+  const modeLabel = playing
+    ? interactive
+      ? 'Your turn · No timer'
+      : next
+        ? 'Crew working · Wait'
+        : 'Flight finishing'
+    : interactive
+      ? `Crew starts in ${until(current.start)}`
+      : 'Crew in control'
   const paint = p.paint ?? s.color
-  const canAssist =
-    phase === 'service' ? a.services.some((j) => j.available && !(a.issue && j.key === 'fuel')) : ready
   return (
     <>
-      <div className={`gate-picture${interactive || phase === 'depart' || parked ? ' playable' : ''}`}>
+      <div className="gate-picture playable">
         {interactive ? (
           <RampControl
             key={`${p.id}:${serial}:${current.key}`}
             p={p}
             gate={number}
             task={current.key}
-            seconds={(current.start - a.t) * q.turn}
+            playing={playing}
+            onJoin={play}
             distance={distance}
             passengers={riders}
             scene={scene}
           />
         ) : (
-          scene()
+          <>
+            {scene()}
+            <div className="ramp-caption crew-caption" role="status">
+              <b>Crew · {crewTask}</b>
+              <span>
+                {handoff
+                  ? `Pickup in ${time(4 - p.sec)}`
+                  : next
+                    ? `${nextLabel} in ${until(next.ready)}`
+                    : `Departure in ${time(q.duration - p.sec)}`}
+              </span>
+            </div>
+          </>
         )}
+        <div className="flight-mode">
+          <span>{modeLabel}</span>
+          <div role="group" aria-label="Flight controls">
+            <button aria-pressed={playing} onClick={play} disabled={!interactive && !next}>
+              Play
+            </button>
+            <button aria-pressed={!playing} onClick={auto}>
+              Auto
+            </button>
+          </div>
+        </div>
       </div>
       <div className="gate-info turn-info">
         <div>
@@ -353,9 +365,7 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
         </div>
         <div>
           <small>{quantity(total)}</small>
-          <b>
-            {approaching ? 'Lands' : 'Departs'} in {eta}
-          </b>
+          <b>{playing && next ? `Flight ${tag(p)}` : `${approaching ? 'Lands' : 'Departs'} in ${eta}`}</b>
         </div>
       </div>
       <div className="gate-steps">
@@ -366,107 +376,34 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
           </div>
         ))}
       </div>
-      <div className={`gate-work turn-work${interactive ? ' ramp-job' : ''}`}>
-        <h3>{status}</h3>
+      <div className="gate-work turn-work ramp-job">
+        <h3>{interactive ? status : next ? `Up next · ${nextLabel}` : `Flying to ${dest}`}</h3>
         {takeoff ? (
-          <p>
-            Hold the plane to accelerate. Release at the center of green for up to 35% extra profit. Pilot
-            takes over in {until(current.start)}.
-          </p>
+          <p>Release at the green mark for up to 35% extra profit.</p>
         ) : shuttle ? (
           <p>
             {vip ? 'VIP · Triple tips! ' : ''}
-            {phase === 'board'
-              ? `Drive ${quantity(riders)} to the plane.`
-              : `Pick up ${quantity(riders)}.`}{' '}
-            Release when the white arrow reaches green. Staff take over in {until(current.start)}.
+            Release when the white arrow reaches green to {phase === 'board' ? 'board' : 'pick up'}{' '}
+            {quantity(riders)}.
           </p>
         ) : (
           <p>
-            {canAssist || (a.issue && !reserve)
-              ? 'Help before staff take over to earn a cash bonus.'
-              : 'Staff handle every step automatically. No action needed.'}
+            {next
+              ? playing
+                ? 'The crew will wait for you. Hold the scene when it’s your turn.'
+                : 'The crew will handle this flight unless you join.'
+              : 'The crew will finish this flight.'}
           </p>
-        )}
-        {a.issue && (
-          <div className="gate-alert">
-            <span>
-              <b>Fuel delay</b>
-              <small>Staff cover in {until(a.services[2].start)}</small>
-            </span>
-            {reserve ? (
-              <b>Backup busy · {time(reserve)}</b>
-            ) : (
-              <button onClick={() => send('spare')}>Send backup · Earn {money(a.spare)}</button>
-            )}
-          </div>
-        )}
-        {interactive ? null : phase === 'service' ? (
-          <div className="gate-services">
-            {a.services.map((j, i) => {
-              if (j.skip) return null
-              const Icon = vehicles[i]
-              const delayed = i === 2 && a.issue
-              if (j.available && !delayed)
-                return (
-                  <button key={j.key} onClick={() => send(j.key)}>
-                    {labels[i]}
-                    <b>Earn {money(a.unit)}</b>
-                    <small>{until(j.start)} left</small>
-                  </button>
-                )
-              const done = j.progress >= 1
-              return (
-                <div key={j.key}>
-                  {done ? <Check size={16} /> : <Icon size={16} />}
-                  {labels[i]}
-                  <small>
-                    {done
-                      ? 'Done'
-                      : j.running
-                        ? `${Math.floor(j.progress * 100)}%`
-                        : delayed
-                          ? 'Delayed'
-                          : j.auto
-                            ? 'Auto'
-                            : 'Queued'}
-                  </small>
-                </div>
-              )
-            })}
-          </div>
-        ) : (
-          <>
-            <div className="gate-progress">
-              <i style={{ width: `${100 * progress}%` }} />
-            </div>
-            {ready && (
-              <button
-                className="gate-action"
-                aria-label={next}
-                aria-description={`Bonus +${money(a.unit)} at departure. ${stageFuel ? eta : until(current.start)} left.`}
-                onClick={() => send(stageFuel ? 'fuel' : current.key)}
-              >
-                <span>
-                  {next} · Earn {money(a.unit)}
-                </span>
-                <small>
-                  {stageFuel ? `Before landing · ${eta}` : `Staff start in ${until(current.start)}`}
-                </small>
-              </button>
-            )}
-          </>
         )}
         {approaching && p.lastGateBonus !== undefined && (handoff || p.sec < 10) && (
           <div role="status" className="gate-earned">
             <Check size={16} /> Departed {dest} · {money(p.lastGateBonus)} gate bonus paid
           </div>
         )}
-        {!handoff && reserve > 0 && !a.issue && <small>Backup busy · {time(reserve)}</small>}
-        {!handoff && (
+        {!handoff && a.bonus > 0 && (
           <div className="gate-bonus" role="status">
-            {a.bonus > 0 && <b>Bonus earned: {money(a.bonus)}</b>}
-            <span>{a.bonus > 0 ? 'Paid at departure' : 'Bonuses are paid when the plane departs.'}</span>
+            <b>Bonus earned: {money(a.bonus)}</b>
+            <span>Paid at departure</span>
           </div>
         )}
       </div>
@@ -728,7 +665,7 @@ export function Gates({ view }: { view: View }) {
               )}
             </div>
           )}
-          <GateTurn p={p} number={active.number} onCrew={() => setTab(1)} />
+          <GateTurn key={`${p.id}:${p.flights}`} p={p} number={active.number} onCrew={() => setTab(1)} />
           {expanded && (
             <button className="gate-footer" onClick={() => go('terminal', { hub: base })}>
               <Warehouse size={18} />

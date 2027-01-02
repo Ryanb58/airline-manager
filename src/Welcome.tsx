@@ -115,8 +115,8 @@ export function Welcome() {
         ) : (
           <>
             <p>
-              <strong>Hold the shuttle</strong> to drive. Release just before the gate to coast into green. At
-              takeoff, hold the plane and release at the green mark.{' '}
+              <strong>Hold the airport scene</strong> to play. Release on green. The crew handles service and
+              waits for you at boarding and takeoff. Choose Auto to let them finish.{' '}
               {s.goal === 0
                 ? 'Claim your $6,000 grant after the first departure to help buy a second plane.'
                 : 'Hire Ground crew to get planes back in the air faster.'}
