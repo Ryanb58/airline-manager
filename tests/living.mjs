@@ -1,6 +1,7 @@
 // Touch the production game, not a demo UI. The only acceleration here is
 // advancing the browser's clock; no purchases or rewards are injected.
 import { chromium } from 'playwright'
+import { land } from './first-flight.mjs'
 import { mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const out = process.env.OUT || '/tmp/living-airline',
@@ -54,9 +55,9 @@ try {
     Date.now = () => real() + Number(sessionStorage.clock || 0)
   })
   await page.goto(url)
-  await page.waitForSelector('.termWorld canvas')
+  await page.waitForSelector('.approach-airfield')
   await shot('01-launch')
-  await btn('Set up my airline')
+  await land(page)
   await page.getByLabel('Airline name').fill('Bluebell Air')
   await btn('Start at the gate')
   await btn('Network')

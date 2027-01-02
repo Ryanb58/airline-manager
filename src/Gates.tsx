@@ -46,6 +46,7 @@ import {
   turnaround,
 } from './ground'
 import { GateScene } from './GateScene'
+import { Sofia } from './Approach'
 import { RampControl, type Motion } from './RampControl'
 import './flight-list.css'
 import './gateTurn.css'
@@ -125,7 +126,7 @@ function GroundCrew() {
         return (
           <div className="gate-hire" key={team.name}>
             <i>
-              <Icon size={20} />
+              {i === 0 ? <Sofia /> : <Icon size={20} />}
             </i>
             <div>
               <b>{team.role}</b> · {team.name}

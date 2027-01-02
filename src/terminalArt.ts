@@ -325,7 +325,7 @@ export function brushes(c: CanvasRenderingContext2D) {
     rect(left, y + 5, w, 6, '#6989a2')
     rect(left, y + 11, w, 10, grad(y + 11, 10, '#27456f30', '#27456f00'))
   }
-  function scenery(
+  function airfield(
     l: Campus,
     layout: ReturnType<typeof terminalLayout>,
     left: number,
@@ -334,7 +334,6 @@ export function brushes(c: CanvasRenderingContext2D) {
     h: number,
     code: string,
   ) {
-    const { spread, gate } = layout
     // The bay recedes behind the runway. Leave open sky around the aircraft.
     rect(left, top, w, h, grad(-75, 226, '#47adf3', '#9ee3fe', '#fff1cc'))
     dot(150, 78, 38, '#fff6c33d')
@@ -393,6 +392,18 @@ export function brushes(c: CanvasRenderingContext2D) {
       rect(123, 232, 2.5, 16, '#f4c463')
       end()
     }
+  }
+  function scenery(
+    l: Campus,
+    layout: ReturnType<typeof terminalLayout>,
+    left: number,
+    w: number,
+    top: number,
+    h: number,
+    code: string,
+  ) {
+    airfield(l, layout, left, w, top, h, code)
+    const { spread, gate } = layout
     // One continuous glass wall. Concentrate furniture near the gate and
     // leave quiet stretches instead of repeating an entire terminal bay.
     rect(left, 290, w, 107, grad(300, 90, '#73bcdc', '#cbeef2', '#fff2cd'))
@@ -500,6 +511,7 @@ export function brushes(c: CanvasRenderingContext2D) {
     shadow,
     box,
     cloud,
+    airfield,
     scenery,
     outstation,
     plant,

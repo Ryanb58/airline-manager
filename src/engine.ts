@@ -319,7 +319,7 @@ export type Game = {
   guestCount?: number
   miles: number
   trace?: Reading[]
-  guide?: 'welcome' | 'first-route'
+  guide?: 'welcome' | 'landed' | 'first-route'
   notificationRead?: string
   startView?: 'apron' | 'map'
   exchangeDay?: number
@@ -363,6 +363,14 @@ export function startScreen(s: Game) {
   const developed =
     s.port && (Object.keys(s.port.lots).length > 0 || Object.keys(s.port.branches ?? {}).length > 0)
   return established || (staffed && developed) ? 'map' : 'apron'
+}
+export const welcoming = (s: Game) => s.guide === 'welcome' || s.guide === 'landed'
+export const landingReward = 50
+export function landFirstPlane(s: Game) {
+  if (!s.founder || s.guide !== 'welcome' || s.flights) return false
+  s.guide = 'landed'
+  s.cash += landingReward
+  return true
 }
 // Existing airlines retain the scheduled service they started with.
 export function founderStart(): Game {

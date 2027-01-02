@@ -1,4 +1,5 @@
 import { chromium } from 'playwright'
+import { land } from './first-flight.mjs'
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 const browser = await chromium.launch({ args: ['--no-sandbox'] })
@@ -48,10 +49,10 @@ async function audit(width, height) {
   }
   await p.goto(url)
   await p.locator('#welcome-title').waitFor()
-  await p.locator('.termWorld canvas').waitFor()
+  await p.locator('.approach-airfield').waitFor()
   assert.equal(await p.locator('.install-offer').count(), 0)
   await snap('00-welcome')
-  await btn('Set up my airline')
+  await land(p)
   await snap('00a-setup')
   await btn('Start at the gate')
   await snap('00b-airport')

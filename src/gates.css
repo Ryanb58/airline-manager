@@ -584,6 +584,13 @@ nav button:has(.fuel-dot),
   color: #0e5aca;
   background: #e5efff;
 }
+.gate-hire .crew-sofia {
+  position: static;
+  width: 36px;
+  height: 48px;
+  opacity: 1;
+  pointer-events: none;
+}
 .gate-hire div,
 .gate-list button span:first-of-type {
   flex: 1;

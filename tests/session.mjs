@@ -1,4 +1,5 @@
 import { chromium } from 'playwright'
+import { land } from './first-flight.mjs'
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 const browser = await chromium.launch({ args: ['--no-sandbox'] }),
@@ -29,7 +30,7 @@ p.on('pageerror', (e) => record('ERROR ' + e.message))
 p.setDefaultTimeout(4000)
 try {
   await p.goto(url)
-  await btn('Set up my airline')
+  await land(p)
   await btn('Start at the gate')
   await btn('Network')
   await p.locator('canvas[data-ready]').waitFor()

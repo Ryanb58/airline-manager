@@ -16,6 +16,7 @@ import {
   distance,
   fresh,
   founderStart,
+  welcoming,
   limits,
   models,
   onDuty,
@@ -58,7 +59,7 @@ export function parseSave(text: string): Game {
   if (s.edition > 1) throw new FutureSave('Update Airline Manager to open this newer save.')
   check(s.edition === 1)
   check(s.founder === undefined || typeof s.founder === 'boolean')
-  check(s.guide === undefined || s.guide === 'welcome' || s.guide === 'first-route')
+  check(s.guide === undefined || welcoming(s) || s.guide === 'first-route')
   check(
     s.notificationRead === undefined ||
       (typeof s.notificationRead === 'string' && s.notificationRead.length <= 80),

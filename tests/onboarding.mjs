@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
-import { finishJob, hireFirstDriver } from './first-flight.mjs'
+import { finishJob, hireFirstDriver, land } from './first-flight.mjs'
 const browser = await chromium.launch({ args: ['--no-sandbox'] })
 const url = process.env.BASE || 'http://localhost:8000/'
 try {
@@ -39,25 +39,46 @@ try {
     await page.locator('#welcome-title').waitFor()
     assert.equal(await page.locator('.install-offer').count(), 0)
     await dialog.waitFor()
-    await page.locator('.termWorld canvas').waitFor()
+    await page.locator('.approach-airfield').waitFor()
+    assert.equal(await page.getByLabel('Airline name').count(), 0)
+    assert.equal(await page.locator('nav:visible').count(), 0)
     await capture('intro')
-    await btn('Set up my airline')
+    await btn('Hold to land')
+    await page.getByText(/Try again!/).waitFor()
+    if (width === 390) {
+      const touch = await page.context().newCDPSession(page)
+      const box = await page.locator('.landing-prompt').boundingBox()
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+      })
+      await page.locator('.landing-control.aligned').waitFor()
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await page.getByLabel('Airline name').waitFor()
+      await page.reload()
+    } else await land(page)
     const field = page.getByLabel('Airline name')
     const first = await field.inputValue()
+    assert.equal((await save()).guide, 'landed')
+    assert.equal((await save()).cash, 50)
+    assert.equal((await save()).flights, 0)
     assert(first.trim() && first.length <= 21)
     await btn('Refresh suggestion')
     const rerolled = await field.inputValue()
     assert(rerolled && rerolled !== first && rerolled.length <= 21)
-    await btn('Back')
-    await btn('Set up my airline')
-    assert.equal(await field.inputValue(), rerolled)
     await page.getByLabel('Airline name').fill('   ')
     assert(await page.getByText('Start at the gate').isDisabled())
     await page.getByLabel('Airline name').fill('Sunset Air')
     await btn('Coral')
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('.approach-airfield')
+      const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+      let coral = 0
+      for (let i = 0; i < data.length; i += 4)
+        if (data[i] === 225 && data[i + 1] === 67 && data[i + 2] === 56) coral++
+      return coral > 100
+    })
     await capture('paint')
-    await btn('Back')
-    await btn('Set up my airline')
     await btn('Start at the gate')
     await dialog.waitFor({ state: 'hidden' })
     assert.equal((await save()).name, 'Sunset Air')
@@ -70,11 +91,12 @@ try {
     await btn('Airline')
     await btn(/How to play/)
     await btn('Replay welcome')
-    await btn('Set up my airline')
+    await land(page)
     assert.equal(await field.inputValue(), 'Sunset Air')
     await btn('Refresh suggestion')
     await btn('Teal')
     await btn('Skip')
+    assert.equal((await save()).cash, 50)
     assert.equal((await save()).name, 'Sunset Air')
     assert.equal((await save()).color, '#e14338')
     await page.goto(url + '#welcome')
@@ -95,7 +117,7 @@ try {
     assert.equal(await page.evaluate(() => localStorage.getItem('airline-manager.backup')), null)
     await btn('Reset game')
     await btn('Start over')
-    await page.getByText('Welcome aboard!', { exact: true }).waitFor()
+    await page.getByText(/Your first plane is coming in/).waitFor()
     await page.reload()
     await dialog.waitFor()
     const reset = await save()
@@ -115,7 +137,7 @@ try {
     assert.equal((await save()).name, 'Sunset Air')
     assert.equal((await save()).color, '#e14338')
     await page.close()
-    console.log(width, 'setup, back, skip, reopen, escape, reset, persistence and restore passed')
+    console.log(width, 'landing, livery preview, skip, replay, reset, persistence and restore passed')
   }
   const p = await browser.newPage()
   p.setDefaultTimeout(6000)
@@ -133,7 +155,7 @@ try {
   assert.match(await p.locator('.gate-desk .objective').innerText(), /Load your plane/)
   console.log('Skip on arrival persists')
   await p.goto(url + '#welcome')
-  await p.getByRole('button', { name: 'Set up my airline' }).click()
+  await land(p)
   await p.getByRole('button', { name: 'Start at the gate' }).click()
   await hireFirstDriver(p)
   const objective = p.locator('.gate-desk .objective')

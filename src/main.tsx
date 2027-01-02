@@ -24,6 +24,7 @@ import {
   type AttendedGate,
   resume,
   startScreen,
+  welcoming,
   Game,
   Plane as Airplane,
   models,
@@ -134,7 +135,7 @@ const scenes = {
 function startAt(s: Game): View[] {
   return startScreen(s) === 'map' ? [] : [{ page: 'apron' }]
 }
-const settingUp = (s: Game) => s.guide === 'welcome' && s.flights === 0 && s.t < 1
+const settingUp = (s: Game) => welcoming(s) && s.flights === 0 && s.t < 1
 function catchUp(s: Game) {
   if (settingUp(s)) s.wall = Date.now()
   return resume(s)
@@ -164,7 +165,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
       if (location.hash === '#lab') return [{ page: 'dev' }]
       const screens = startAt(initial)
       if (away) screens.push({ page: 'report' })
-      if (initial.guide === 'welcome' || location.hash === '#welcome')
+      if (welcoming(initial) || location.hash === '#welcome')
         screens.push({ page: 'welcome', returnToReport: away })
       return screens
     }),
@@ -179,10 +180,9 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
   // shortcuts from Airline, Piper, connections and crew, outside the terminal.
   const atHQ = stack.findLast(({ page }) => page === 'terminal' || page === 'build')
   const apron = stack[0]?.page === 'apron' ? stack[0] : undefined
-  const opening = v.page === 'welcome' && s.guide === 'welcome' && !v.returnToReport
-  const backdrop = opening
-    ? 'SFO'
-    : v.page === 'airport'
+  const opening = v.page === 'welcome' && welcoming(s) && !v.returnToReport
+  const backdrop =
+    v.page === 'airport'
       ? v.code && s.visited.includes(v.code)
         ? v.code
         : undefined
@@ -193,7 +193,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
     p = s.planes.find((p) => p.id === focus && p.a) || s.planes.find((p) => p.a)!,
     q = stats(s, p)
   function dismissIntro() {
-    if (game.current.guide !== 'welcome') return
+    if (!welcoming(game.current)) return
     delete game.current.guide
     save(game.current)
     stackSet((a) => a.filter((view) => view.page !== 'welcome'))
@@ -261,7 +261,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
     setBefore(snapshot(next))
     setFocus(next.planes[0].id)
     enable(next)
-    const opening = next.guide === 'welcome'
+    const opening = welcoming(next)
     if (opening) {
       setLayer(0)
       setToast('')
@@ -714,7 +714,7 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
         ) : (
           <Terminal code={backdrop} />
         ))}
-      {apron && !backdrop && !plotting && (
+      {apron && !backdrop && !plotting && v.page !== 'welcome' && (
         <section
           className="airport-home"
           aria-label="Airport"
