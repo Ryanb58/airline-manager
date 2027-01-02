@@ -56,3 +56,25 @@ export function ding(s: Game, celebrate = false) {
   }
   if (s.haptic && navigator.vibrate) navigator.vibrate(celebrate ? [14, 50, 12] : 10)
 }
+
+export function engineSound(s: Game) {
+  if (!s.sound || !ctx || ctx.state !== 'running') return
+  const audio = ctx,
+    motor = audio.createOscillator(),
+    volume = audio.createGain()
+  motor.type = 'triangle'
+  motor.frequency.value = 42
+  volume.gain.value = 0.015
+  motor.connect(volume).connect(audio.destination)
+  motor.start()
+  return {
+    set(power: number) {
+      motor.frequency.setTargetAtTime(42 + power * 140, audio.currentTime, 0.04)
+      volume.gain.setTargetAtTime(0.015 + power * 0.07, audio.currentTime, 0.05)
+    },
+    stop() {
+      volume.gain.setTargetAtTime(0, audio.currentTime, 0.045)
+      motor.stop(audio.currentTime + 0.25)
+    },
+  }
+}

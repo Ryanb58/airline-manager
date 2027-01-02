@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
+import type { Motion } from './RampControl'
 
 type GateProps = {
   model: number
@@ -14,6 +15,15 @@ type GateProps = {
   group: number
   cargo: boolean
   issue: boolean
+  motion?: Motion
+  distance: number
+  level: number
+  riders: number
+  parked: boolean
+  auto: boolean
+  vip: boolean
+  adjacent?: string
+  shops: number
 }
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n))
@@ -24,13 +34,13 @@ const ink = '#203956',
   metal = '#829eb9'
 
 // The ramp is painted at one logical resolution, including the sloping edges.
-function paint(ctx: CanvasRenderingContext2D, f: GateProps, t: number, reduced: boolean) {
+function paint(ctx: CanvasRenderingContext2D, f: GateProps, t: number, reduced: boolean, elapsed: number) {
   const { phase, model, color, cargo, total, boarded, group } = f
   const p = f.progress
   const arriving = phase === 'approach',
     leaving = phase === 'depart'
   const open = phase === 'unload' || phase === 'service' || phase === 'board'
-  const taxi = arriving || (leaving && p > 0)
+  const taxi = arriving || (leaving && (p > 0 || !!f.motion?.throttle))
   function r(x: number, y: number, w: number, h: number, c: string) {
     ctx.fillStyle = c
     ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h))
@@ -264,24 +274,21 @@ function paint(ctx: CanvasRenderingContext2D, f: GateProps, t: number, reduced: 
           ? (boarded + p * group) / Math.max(1, total)
           : 0
   function plane() {
-    const pushback = leaving && !single && !reduced
-    const taxiProgress = pushback ? clamp((p - 0.35) / 0.65) : p
-    const dx = reduced
-      ? 0
-      : arriving
-        ? -Math.min(72, tail + 10) * (1 - p)
-        : leaving
-          ? (330 - tail) * taxiProgress * taxiProgress - (pushback ? 24 * clamp(p / 0.35) : 0)
-          : 0
+    const dx = arriving && !reduced ? -Math.min(72, tail + 10) * (1 - p) : 0
     ctx.save()
-    ctx.translate(Math.round(dx), 0)
+    if (leaving && !reduced) {
+      const lift = clamp((p - 0.12) / 0.88)
+      ctx.translate(157 + Math.round(210 * lift ** 2), 102 - 84 * lift)
+      ctx.rotate(-Math.min(0.22, lift * 0.6))
+      ctx.translate(-157, -102)
+    } else ctx.translate(Math.round(dx), 0)
     if (arriving) {
       // Descend onto the ramp as the real arrival clock counts down.
       const approach = reduced ? 0.5 : clamp((1 - p) * 2)
       ctx.translate(157, 107 - Math.round(approach * 54))
       ctx.scale(1 - approach * 0.44, 1 - approach * 0.44)
       ctx.translate(-157, -107)
-    } else {
+    } else if (!leaving) {
       r(tail + 8, 101, width - 10, 4, '#6986a4')
       r(tail + 28, 105, width - 58, 2, '#93acc2')
     }
@@ -290,17 +297,6 @@ function paint(ctx: CanvasRenderingContext2D, f: GateProps, t: number, reduced: 
       r(x, 90, 1, 9, white)
       wheel(x, 100)
       if (x === 137 && !single) wheel(x + 7, 100)
-    }
-    if (pushback && p < 0.55) {
-      const tug = nose - 13 + Math.round(115 * clamp((p - 0.35) / 0.2))
-      if (p < 0.35) r(nose - 26, 99, 17, 2, ink)
-      r(tug, 94, 28, 8, ink)
-      r(tug, 94, 28, 5, gold)
-      r(tug + 12, 86, 12, 9, ink)
-      r(tug + 14, 88, 8, 5, '#92d9fb')
-      r(tug + 14, 84, 4, 2, '#ff6536')
-      wheel(tug + 5, 101)
-      wheel(tug + 23, 101)
     }
     const tip = top - (single ? 24 : 29)
     band(tip, top - tip + 10, tail + 2, tail + 19, tail + 16, tail + 61, ink)
@@ -558,24 +554,133 @@ function paint(ctx: CanvasRenderingContext2D, f: GateProps, t: number, reduced: 
     r(269, 148, 15, 6, '#91c5d8')
     r(269, 148, 2, 6, '#b7e4ef')
   }
-  function transfer() {
+  function transfer(fromCart = false, progress = p) {
     const unload = phase === 'unload'
     const count = Math.min(7, unload ? total : group)
     for (let j = 0; j < count; j++) {
       const i = unload ? count - j - 1 : j
-      const k = p * (1 + (count - 1) * 0.16) - i * 0.16
+      const k = progress * (1 + (count - 1) * 0.16) - i * 0.16
       if (k <= 0 || k >= 1) continue
       const d = unload ? k : 1 - k
       const a = clamp(d / 0.45),
         b = clamp((d - 0.45) / 0.55)
       const step = single ? 24 : 37
-      const x = door + step * a + ((unload ? 328 : 247) - door - step) * b
-      const y = floor + (ground - floor) * a + 45 * b
+      const x = door + step * a + ((fromCart ? 225 : unload ? 328 : 247) - door - step) * b
+      const y = floor + (ground - floor) * a + (fromCart ? 34 : 45) * b
       if (cargo) crate(x, y, i)
       else person(x, y, i + boarded + f.gate, true, false, !unload)
     }
   }
+  function runway() {
+    const power = f.motion?.throttle ?? 0
+    const scroll = reduced ? 0 : power ** 2 * 410 + p * 920
+    r(0, 75, 320, 85, '#4b637c')
+    for (const y of [79, 123]) r(0, y, 320, 3, white)
+    for (let x = -(scroll % 62); x < 320; x += 62) {
+      r(x, 108, 31, 3, white)
+      r(x + 6, 74, 4, 3, gold)
+      r(x + 6, 125, 4, 3, gold)
+    }
+    plane()
+    if (p > 0) return
+    r(0, 129, 320, 31, ink)
+    r(12, 139, 296, 11, '#809ab7')
+    r(175, 139, 118, 11, gold)
+    r(201, 137, 66, 15, '#19bc83')
+    r(221, 137, 26, 15, '#a2ffe4')
+    r(232, 134, 3, 21, ink)
+    const cursor = 12 + power * 296
+    r(cursor - 4, 134, 8, 21, '#122543')
+    r(cursor - 2, 135, 4, 19, white)
+  }
+  function apron() {
+    const automated = !reduced && f.auto && phase === 'board'
+    const pos = f.motion?.position ?? (automated ? 1 - (1 - clamp(p * 3)) ** 2 : 1)
+    const cam = reduced ? 0 : Math.max(0, f.distance - 190) * (1 - pos)
+    const x = reduced ? 35 + pos * 190 : 225 - (1 - pos) * f.distance + cam
+    ctx.save()
+    ctx.translate(Math.round(cam), 0)
+    if (cam > 0) {
+      for (let i = 0; i < 3; i++) {
+        const u = -330 + i * 104
+        r(u, 63, 95, 43, '#7394b6')
+        r(u + 4, 69, 88, 37, ink)
+        r(u, 60, 95, 6, white)
+        r(u + 4, 71, 88, 6, '#add5eb')
+        text(i >= 3 - f.shops ? 'AIRPORT CAFÉ' : 'HANGAR', u + 9, 94, white, 10, 78)
+      }
+      if (f.adjacent) {
+        ctx.save()
+        ctx.translate(-190, 41)
+        ctx.scale(0.65, 0.65)
+        plane()
+        ctx.restore()
+        r(-114, 43, 42, 15, ink)
+        text(f.adjacent, -105, 54, white, 11, 28)
+      }
+      ctx.save()
+      ctx.translate(-165, 0)
+      vehicle(2, 0.5)
+      ctx.restore()
+    }
+    plane()
+    if (open) stairs()
+    const sign = `A${f.gate} · ${phase === 'board' ? f.dest : f.code}`
+    r(188, 20, 77, 20, ink)
+    r(190, 22, 73, 16, '#ffcf47')
+    text(sign, 194, 34, ink, 12, 65)
+    band(40, 6, 219, 232, 225, 226, ink)
+    ctx.restore()
+    r(0, 121, 320, 39, '#506984')
+    r(0, 121, 320, 2, white)
+    for (let u = (cam % 32) - 32; u < 320; u += 32) r(u, 148, 16, 2, white)
+    const bay = 225 + cam
+    const half = (reduced ? 190 : f.distance) * 0.115
+    r(bay - half, 122, 2 * half, 38, '#14956e')
+    r(bay - half, 122, 3, 38, '#adffdd')
+    r(bay + half - 3, 122, 3, 38, '#adffdd')
+    r(bay - 2, 122, 4, 38, '#84f6cb')
+    if (bay > 318) text(`A${f.gate} >`, 267, 138, white, 12, 50)
+    const size = [37, 40, 51, 65, 84, 96][f.level]
+    const paint = [gold, '#73e4ad', '#fff9ec', '#6ad3ff', '#ff9751', '#e8f7ff'][f.level]
+    const left = x - size / 2
+    const waiting = f.motion || !open ? 0 : automated ? clamp((p - 1 / 3) * 1.5) : p
+    const boardedNow = phase === 'board' ? 1 - waiting : waiting
+    const seats = Math.min(f.riders, Math.floor(size / 11))
+    if (f.motion && phase === 'unload') {
+      for (let i = 0; i < seats; i++) person(bay + 12 + i * 10, 119, i + f.gate, false, false, true)
+    }
+    r(left - 1, 142, size + 3, 6, ink)
+    r(left, 125, size, 19, ink)
+    r(left + 2, 126, size - 4, 16, '#c7efff')
+    for (let i = 0; i < seats; i++) {
+      const sx = left + 7 + i * 10
+      if (i < Math.round(boardedNow * seats)) {
+        const load = f.motion && !reduced ? clamp((elapsed + pos * 4 - i * 0.06) * 2) : 1
+        person(sx + (1 - load) * (49 + i * 5), 144 - (1 - load) * 26, i + f.gate + boarded, load < 1)
+        if (f.vip && !i) r(sx - 4, 127, 9, 3, '#e84464')
+      }
+    }
+    r(left - 2, 123, size + 3, 3, paint)
+    r(left, 138, size + 3, 7, paint)
+    r(left + size - 2, 130, 3, 10, ink)
+    r(left + size, 140, 4, 3, white)
+    if (f.level >= 4) r(x - 3, 124, 6, 21, ink)
+    wheel(left + 6, 146)
+    wheel(left + size - 5, 146)
+    if (f.motion) {
+      const stop = x + (f.motion.stop - pos) * (reduced ? 190 : f.distance)
+      const aligned = Math.abs(f.motion.stop - 1) <= 0.115
+      if (aligned) {
+        r(bay - half, 121, half * 2, 2, white)
+        r(bay - half, 158, half * 2, 2, white)
+      }
+      band(151, 7, stop - 6, stop + 7, stop, stop + 1, white)
+    } else if (!reduced && open && waiting > 0) transfer(true, waiting)
+  }
   backdrop()
+  if (leaving) return runway()
+  if (f.motion || (f.parked && !cargo && phase !== 'service')) return apron()
   if (phase !== 'done') plane()
   if (open) stairs()
   for (const x of [51, 193, 290]) {
@@ -619,6 +724,7 @@ export function GateScene(props: GateProps) {
     const ctx = canvas.current?.getContext('2d', { alpha: false })
     if (!ctx) return
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const started = performance.now()
     let frame = 0,
       last = 0,
       shown = target.current
@@ -636,7 +742,7 @@ export function GateScene(props: GateProps) {
         progress: smooth(shown.progress, f.progress),
         services: f.services.map((v, i) => smooth(shown.services[i], v)),
       }
-      paint(ctx!, shown, still ? 0 : now / 1000, still)
+      paint(ctx!, shown, still ? 0 : now / 1000, still, (now - started) / 1000)
       last = now
     }
     function tick(now: number) {

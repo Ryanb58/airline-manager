@@ -48,6 +48,8 @@ export const teams = [
   },
 ]
 export type Ground = {
+  shuttle?: number
+  pilots?: boolean
   hires: (number | null)[]
   equipment?: number
   assisted: number
@@ -55,10 +57,35 @@ export type Ground = {
   spareUntil: number
   rescues: number
 }
-export type Turn = { starts: Partial<Record<Task, number>>; spare?: number }
+export type Turn = { starts: Partial<Record<Task, number>>; spare?: number; tips?: number; rotation?: number }
 const init = (s: Game) =>
   (s.ground ??= { hires: teams.map(() => null), assisted: 0, earned: 0, spareUntil: 0, rescues: 0 })
 export const hired = (s: Game, i: number) => s.ground?.hires[i] != null
+export const shuttles = [
+  { name: 'Golf cart', seats: 4, speed: 1, price: 0, rank: 0 },
+  { name: 'Electric cart', seats: 4, speed: 1.25, price: 1500, rank: 0 },
+  { name: 'Passenger van', seats: 8, speed: 1.35, price: 8500, rank: 1 },
+  { name: 'Airport bus', seats: 24, speed: 1.45, price: 48000, rank: 1 },
+  { name: 'Articulated bus', seats: 60, speed: 1.55, price: 250000, rank: 2 },
+  { name: 'Automated train', seats: 180, speed: 1.8, price: 1500000, rank: 3 },
+]
+export const train = (s: Game) => s.ground?.shuttle === shuttles.length - 1
+export const pilotPrice = 40000
+export function upgradeShuttle(s: Game) {
+  const level = (s.ground?.shuttle ?? 0) + 1
+  const upgrade = shuttles[level]
+  if (!upgrade || !s.flights || tier(s) < upgrade.rank || s.cash < upgrade.price) return false
+  s.cash -= upgrade.price
+  init(s).shuttle = level
+  return true
+}
+export function trainPilots(s: Game) {
+  if (s.ground?.pilots || tier(s) < 1 || s.cash < pilotPrice) return false
+  s.cash -= pilotPrice
+  init(s).pilots = true
+  return true
+}
+export const vipPickup = (p: Plane) => (p.flights + p.id) % 5 === 2
 // Let players try the turnaround before handing it over. The first grant
 // plus the first fare covers Sofia and the next three-seat aircraft.
 export const trainingFlights = (i: number) => (i === 1 ? 3 : i === 2 ? 6 : 1)
@@ -144,7 +171,10 @@ export const rescueBonus = (net: number) => Math.max(150, Math.round(net * 0.15)
 const unit = (q: Quote) => Math.max(24, Math.round(q.net * 0.025))
 const manualBonus = (p: Plane, q: Quote) =>
   p.turn
-    ? Object.keys(p.turn.starts).length * unit(q) + (p.turn.spare !== undefined ? rescueBonus(q.net) : 0)
+    ? (Object.keys(p.turn.starts).length - (p.turn.rotation !== undefined ? 1 : 0)) * unit(q) +
+      (p.turn.spare !== undefined ? rescueBonus(q.net) : 0) +
+      (p.turn.tips ?? 0) +
+      Math.round((q.net * (p.turn.rotation ?? 0)) / 100)
     : 0
 // Use hardware for group count: a mid-turn fare or market change may change
 // the passenger count, but cannot create a new round of dispatchable jobs.
@@ -166,7 +196,11 @@ export function turnaround(s: Game, p: Plane, q = stats(s, p)) {
   function job(key: Task, ready: number, fallback: number, length: number, skip = false) {
     const dispatch = p.turn?.starts[key]
     const backup = key === 'fuel' ? p.turn?.spare : undefined
-    const auto = backup !== undefined || (hired(s, teamFor[key]) && !(key === 'fuel' && waitingForFuel))
+    const passengers = !cargo && (key === 'arrival' || key.startsWith('board'))
+    const auto =
+      backup !== undefined ||
+      (train(s) && passengers) ||
+      (hired(s, teamFor[key]) && !(key === 'fuel' && waitingForFuel))
     const scheduled = auto && key !== 'push' ? (backup ?? ready) : Math.min(dispatch ?? fallback, fallback)
     const start = skip ? ready : Math.max(ready, scheduled)
     const end = skip ? start : start + length
@@ -228,7 +262,7 @@ export function turnaround(s: Game, p: Plane, q = stats(s, p)) {
     push,
     issue,
     progress: phase === 'service' ? clamp((t - arrival.end) / (serviced - arrival.end)) : current.progress,
-    bonus: manualBonus(p, q),
+    bonus: manualBonus(p, q) + pilotBonus(s, q, p.turn),
     unit: unit(q),
     spare: rescueBonus(q.net),
   } as const
@@ -251,7 +285,7 @@ export function dispatchGround(s: Game, p: Plane, task: Task | 'spare', serial: 
   const prebook =
     (task === 'arrival' || task === 'fuel') &&
     turn.t < 0 &&
-    !item.auto &&
+    (!item.auto || (task === 'arrival' && !turn.cargo && vipPickup(p))) &&
     !item.skip &&
     p.turn?.starts[task] === undefined &&
     !(task === 'fuel' && turn.issue)
@@ -267,17 +301,40 @@ export function dispatchGround(s: Game, p: Plane, task: Task | 'spare', serial: 
   return true
 }
 
+export function parkShuttle(s: Game, p: Plane, task: Task, serial: number, accuracy: number) {
+  if (!(accuracy >= 0 && accuracy <= 1) || (task !== 'arrival' && !task.startsWith('board'))) return
+  const a = turnaround(s, p)
+  const count = Math.min(shuttles[s.ground?.shuttle ?? 0].seats, task === 'arrival' ? a.total : a.group)
+  if (!count || a.cargo || !dispatchGround(s, p, task, serial)) return
+  const tip = Math.round(count * (accuracy >= 0.75 ? 10 : accuracy >= 0.4 ? 6 : 3) * (vipPickup(p) ? 3 : 1))
+  p.turn!.tips = (p.turn!.tips ?? 0) + tip
+  return tip
+}
+
+export function rotate(s: Game, p: Plane, serial: number, speed: number) {
+  if (!(speed >= 0 && speed <= 1) || !dispatchGround(s, p, 'push', serial)) return
+  const error = Math.abs(speed - 0.75)
+  const rate = error <= 0.045 ? 35 : error <= 0.11 ? 20 : error <= 0.2 ? 10 : 0
+  // Pilot assistance carries no manual bonus, even on an early release.
+  p.turn!.rotation = rate
+  return rate
+}
+const pilotBonus = (s: Game, q: Quote, turn?: Turn) =>
+  s.ground?.pilots && !turn?.rotation ? Math.round(q.net * 0.1) : 0
+
 // Only the first leg of an elapsed batch could have received a manual assist.
 export function settleGround(s: Game, p: Plane, q: Quote, legs: number) {
   // A receipt belongs to the aircraft's most recent departure. Another
   // aircraft settling in the same offline batch must not overwrite it.
   if (p.lastGateBonus !== undefined) delete p.lastGateBonus
-  if (!p.turn) return
-  const bonus = manualBonus(p, q)
+  if (!p.turn && !s.ground?.pilots) return
+  const first = manualBonus(p, q) + pilotBonus(s, q, p.turn)
+  const automatic = pilotBonus(s, q)
+  const bonus = first + (legs - 1) * automatic
   const ledger = init(s)
-  ledger.assisted++
+  ledger.assisted += automatic ? legs : 1
   ledger.earned += bonus
-  if (legs === 1) p.lastGateBonus = bonus
+  if (legs === 1 || automatic) p.lastGateBonus = legs === 1 ? first : automatic
   s.cash += bonus
   s.gross += bonus
   p.earned += bonus
@@ -290,6 +347,8 @@ export function validateGround(s: Game) {
   if (g !== undefined) {
     if (
       !g ||
+      (g.shuttle !== undefined && (!count(g.shuttle) || !shuttles[g.shuttle])) ||
+      (g.pilots !== undefined && typeof g.pilots !== 'boolean') ||
       !Array.isArray(g.hires) ||
       g.hires.length !== teams.length ||
       !g.hires.every((n) => n === null || (count(n) && n > 0 && n <= s.flights)) ||
@@ -321,6 +380,16 @@ export function validateGround(s: Game) {
     )
       return false
     const seats = models[p.m].seats
+    if (w.rotation !== undefined && (w.starts.push === undefined || ![0, 10, 20, 35].includes(w.rotation)))
+      return false
+    if (
+      w.tips !== undefined &&
+      (!count(w.tips) ||
+        !seats ||
+        w.tips > seats * 60 ||
+        !Object.keys(w.starts).some((k) => k === 'arrival' || k.startsWith('board')))
+    )
+      return false
     if (w.spare === undefined && !Object.keys(w.starts).length) return false
     return Object.entries(w.starts).every(([k, t]) => {
       if (!Object.hasOwn(teamFor, k) || !valid(t)) return false

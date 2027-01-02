@@ -62,7 +62,7 @@ try {
     assert.equal((await save()).name, 'Sunset Air')
     assert.equal((await save()).color, '#e14338')
     await page.reload()
-    await page.locator('.airport-home .gate-action').waitFor()
+    await page.locator('.airport-home .ramp-control, .airport-home .gate-action').first().waitFor()
     assert.equal(await dialog.count(), 0)
     assert.equal(await page.locator('nav [aria-current]').innerText(), 'Airport')
     await page.screenshot({ path: `/tmp/airline-manager-${width}-tip.png` })

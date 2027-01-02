@@ -79,7 +79,7 @@ try {
       await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 18000 })
       await page.context().setOffline(true)
       await page.reload()
-      await page.locator('.airport-home .gate-action').waitFor()
+      await page.locator('.airport-home .ramp-control, .airport-home .gate-action').first().waitFor()
       assert.equal(await dialog.count(), 0)
       for (const path of ['/favicon.svg', '/favicon.ico', '/icon-32.png'])
         assert(

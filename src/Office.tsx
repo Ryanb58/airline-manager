@@ -7,6 +7,7 @@ import { sales } from './port'
 import { connectionIncome, linkBoard } from './links'
 import { ToursPanel } from './ToursPanel'
 import { StateChallenge } from './Objective'
+import { shuttles, pilotPrice } from './ground'
 import { Tower, Honors } from './Tower'
 import { WorldLevels } from './WorldLevels'
 import { reach, zones } from './reach'
@@ -490,6 +491,27 @@ function Goals() {
             </span>
           </div>
         ))}
+        <details>
+          <summary>Shuttle depot · {shuttles[s.ground?.shuttle ?? 0].name}</summary>
+          {shuttles.map((item, index) => (
+            <div className="row" key={item.name}>
+              {index <= (s.ground?.shuttle ?? 0) ? <Check className="green" /> : <LockKeyhole />}
+              <span className="grow">
+                <b>{item.name}</b>
+                <small>
+                  {item.seats} seats · {item.speed}× speed
+                  {index > (s.ground?.shuttle ?? 0) && ` · ${ranks[item.rank]} · ${money(item.price)}`}
+                </small>
+              </span>
+            </div>
+          ))}
+          <p>Flight academy · {s.ground?.pilots ? 'Pilots trained' : `Regional · ${money(pilotPrice)}`}</p>
+          {s.flights > 0 && (
+            <button className="soft" onClick={() => go('apron', { teams: true })}>
+              Open Ground crew
+            </button>
+          )}
+        </details>
       </div>
       <StateChallenge />
       {future.length > 0 && (
@@ -940,7 +962,7 @@ export function Office() {
           {[
             [
               'Your first minute',
-              'Your first plane flies automatically. Hold to drive the shuttle and release in the green zone. Missed the gate? Hold again to adjust. Staff take over if time runs out. When the plane departs, collect your grant and plan route two.',
+              'Hold the shuttle and release when the white arrow reaches green. Hold again to adjust. For takeoff, hold the plane and release at the center mark. Staff take over if you wait. Open Ground crew to upgrade your ride and train pilots.',
             ],
             [
               'Ground operations',

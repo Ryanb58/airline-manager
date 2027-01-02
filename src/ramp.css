@@ -1,0 +1,55 @@
+.ramp-control {
+  display: block;
+  width: 100%;
+  padding: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  background: #13355d;
+  color: white;
+}
+.gate-desk .turn-work.ramp-job {
+  min-height: 0;
+}
+.unlock-list summary {
+  color: var(--blue);
+  padding-block: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.gate-picture .ramp-control:active {
+  transform: none;
+  opacity: 1;
+}
+.ramp-caption {
+  display: flex;
+  gap: 5px;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 38px;
+  padding: 5px 10px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ramp-caption b {
+  color: #ffda72;
+  font-size: 14px;
+}
+.aligned .ramp-caption {
+  background: #007354;
+}
+.aligned .ramp-caption b {
+  color: white;
+}
+.airport-home .gate-desk .gate-picture.playable canvas {
+  max-height: none;
+  object-fit: fill;
+}
+.airport-home .gate-desk .gate-picture.playable {
+  border-radius: 15px;
+}
+@media (max-height: 520px) {
+  .airport-home .gate-desk .gate-picture.playable canvas {
+    max-height: 39dvh;
+  }
+}

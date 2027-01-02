@@ -68,7 +68,7 @@ function useObjective(hub: string, showCrew?: () => void, showDetails = false, c
       detail = `Automatic departure in ${time(remaining)}`
       action = 'Details'
       advice =
-        'Hold to drive the shuttle. Release in the green zone to earn a bonus. Staff take over if you wait. After departure, claim your grant for a second plane. Later, hire Ground crew to shorten stops.'
+        'Hold the shuttle. Release when the white arrow reaches green. Hold the plane for takeoff and release at the green mark. After departure, claim your grant and hire Ground crew for faster stops.'
       next = 'Watch at the gate'
       open = showDetails
         ? () => go('notifications', { hub })

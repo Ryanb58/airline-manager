@@ -1,17 +1,3 @@
-.gate-portrait {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 14px;
-  background: linear-gradient(110deg, #c9e4fc, #eef7ff);
-  overflow-wrap: anywhere;
-}
-.gate-portrait svg {
-  width: 34%;
-  height: 76px;
-  flex: none;
-}
-.gate-portrait small,
 .turn-work .gate-alert small,
 .gate-crew .crew-price small {
   display: block;
@@ -113,9 +99,6 @@
   }
   .turn-work .gate-action {
     min-height: 48px;
-  }
-  .gate-portrait svg {
-    height: 50px;
   }
 }
 .gate-footer .crew-tip {

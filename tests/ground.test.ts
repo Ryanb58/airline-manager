@@ -16,10 +16,47 @@ import {
   dispatchGround,
   equipmentPrice,
   hireGround,
+  parkShuttle,
+  rotate,
+  trainPilots,
+  upgradeShuttle,
   teams,
   turnaround,
 } from '../src/ground'
 import { parseSave } from '../src/store'
+
+it('pays a precision tip and rotation premium only once, including across a reload', () => {
+  const s = fresh(),
+    p = s.planes[0],
+    q = stats(s, p)
+  expect(parkShuttle(s, p, 'arrival', 0, -0.01)).toBeUndefined()
+  expect(parkShuttle(s, p, 'arrival', 0, 1)).toBe(30)
+  expect(parkShuttle(s, p, 'arrival', 0, 1)).toBeUndefined()
+  advance(s, 25)
+  expect(rotate(s, p, 0, 0.75)).toBe(35)
+  expect(rotate(s, p, 0, 0.75)).toBeUndefined()
+  const reload = parseSave(JSON.stringify(s))
+  advance(reload, 3)
+  expect(reload.ground?.earned).toBe(24 + 30 + Math.round(q.net * 0.35))
+  expect(parkShuttle(reload, reload.planes[0], 'arrival', 1, 1)).toBe(90)
+})
+
+it('charges for upgrades once and settles trained pilot flights consistently offline', () => {
+  const s = fresh()
+  s.cash = 5e6
+  expect(upgradeShuttle(s)).toBe(false)
+  advance(s, 400)
+  expect(upgradeShuttle(s)).toBe(true)
+  expect(s.ground?.shuttle).toBe(1)
+  expect(trainPilots(s)).toBe(true)
+  expect(trainPilots(s)).toBe(false)
+  const offline = parseSave(JSON.stringify(s))
+  advance(offline, 600)
+  for (let i = 0; i < 600; i++) advance(s, 1)
+  expect(offline.cash).toBe(s.cash)
+  expect(offline.ground).toEqual(s.ground)
+  expect(offline.ground!.earned).toBeGreaterThan(0)
+})
 
 it('turns a real arrival early, with no payment before departure or double credit on reload', () => {
   const s = fresh(),

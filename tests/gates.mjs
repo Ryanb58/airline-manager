@@ -27,9 +27,8 @@ async function open(width, height, lab = false) {
   await tap(lab ? 'Late game' : 'Skip')
   if (lab) await tap('Ground operations')
   if (width >= 940) {
-    await p.locator('.gate-portrait').waitFor()
+    await p.locator('.gate-picture').waitFor()
     await p.locator('.termWorld canvas').waitFor()
-    assert.equal(await p.locator('.gate-picture canvas').count(), 0)
     return { p, tap, saved }
   }
   await p.locator('.gate-picture canvas').waitFor()
@@ -56,7 +55,7 @@ try {
     type: 'touchStart',
     touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
   })
-  await shuttle.getByText(/Release now/).waitFor()
+  await p.waitForFunction(() => document.querySelector('.ramp-control.aligned'))
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   await tap('Stage fuel truck')
   // Use the saved simulation time so startup and rendering time don't count twice.
@@ -65,15 +64,22 @@ try {
   await p.clock.fastForward(3200)
   await shuttle.focus()
   await p.keyboard.down('Space')
-  await shuttle.getByText(/Release now/).waitFor()
+  await p.waitForFunction(() => document.querySelector('.ramp-control.aligned'))
   await p.keyboard.up('Space')
+  await shuttle.waitFor({ state: 'hidden' })
   await p.clock.fastForward(3200)
-  await tap('Request taxi clearance')
+  const throttle = p.getByRole('button', { name: 'Take off', exact: true })
+  await throttle.focus()
+  await p.keyboard.down('Space')
+  await p.waitForFunction(() => document.querySelector('.ramp-control.aligned'))
+  await p.keyboard.up('Space')
+  const assisted = (await saved()).planes[0].turn
+  assert(assisted.tips > 0 && assisted.rotation >= 10)
   await p.clock.fastForward(2100)
   const grant = p.locator('.gate-desk .objective.complete')
   await grant.waitFor()
   assert((await grant.boundingBox()).y < 600)
-  assert.match(await p.locator('.gate-earned').innerText(), /\$120 gate bonus paid/)
+  assert.match(await p.locator('.gate-earned').innerText(), /gate bonus paid/)
   await grant.tap()
   assert((await saved()).t < 29)
   await tap('Ground crew')
@@ -83,8 +89,9 @@ try {
   assert.equal(first.ground.hires[0], 1)
   await p.reload()
   await p.locator('.airport-home').waitFor()
-  await p.getByRole('button', { name: 'Stage fuel truck' }).waitFor()
-  assert.equal((await saved()).ground.earned, 120)
+  await p.getByRole('button', { name: 'Drive shuttle to gate A1' }).waitFor()
+  await p.locator('.ramp-caption').getByText(/VIP/).waitFor()
+  assert.equal((await saved()).ground.earned, first.ground.earned)
   await p.close()
   console.log('Mobile: five manual jobs, early departure, grant, crew and reload passed')
 

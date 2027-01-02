@@ -20,7 +20,7 @@ import {
 } from 'lucide-react'
 import { city } from './cities'
 import { expandedAirport, models, ranks, stats, tier, type Plane } from './engine'
-import { sales } from './port'
+import { sales, level as shopLevel } from './port'
 import { NotificationBell, Objective } from './Objective'
 import {
   allocateEquipment,
@@ -36,14 +36,18 @@ import {
   outbound,
   station,
   teams,
+  shuttles,
+  upgradeShuttle,
+  trainPilots,
+  pilotPrice,
+  vipPickup,
   trainingFlights,
   turnaround,
   type Task,
 } from './ground'
 import { GateScene } from './GateScene'
-import { GateShuttle } from './GateShuttle'
+import { RampControl, type Motion } from './RampControl'
 import './flight-list.css'
-import { Aircraft } from './Aircraft'
 import './gateTurn.css'
 import { money, num, tag, time, useUI, type View } from './ui'
 
@@ -84,6 +88,9 @@ function Equipment() {
 
 function GroundCrew() {
   const { s, change } = useUI()
+  const level = s.ground?.shuttle ?? 0
+  const vehicle = shuttles[level],
+    upgrade = shuttles[level + 1]
   const hiredCount = s.ground?.hires.filter((x) => x !== null).length ?? 0
   const title =
     hiredCount === teams.length
@@ -152,6 +159,55 @@ function GroundCrew() {
         )
       })}
       {!hired(s, 5) && <Equipment />}
+      <div className="gate-equipment">
+        <b>Shuttle depot · {vehicle.name}</b>
+        <p>
+          {vehicle.seats} seats · {vehicle.speed}× speed · {level + 1}/{shuttles.length}
+        </p>
+        {upgrade ? (
+          <>
+            <p>
+              {upgrade.name} · {upgrade.seats} seats · {upgrade.speed}× speed.
+              {upgrade === shuttles.at(-1)
+                ? ' Automatically handles pickups and boarding.'
+                : upgrade.seats > vehicle.seats
+                  ? ' Carry more guests for bigger tips.'
+                  : ' Reach the gate faster.'}
+            </p>
+            <div>
+              <button
+                disabled={!s.flights || tier(s) < upgrade.rank || s.cash < upgrade.price}
+                onClick={() => {
+                  if (upgradeShuttle(s)) change(`${upgrade.name} ready`, true)
+                }}
+              >
+                {tier(s) < upgrade.rank ? `${ranks[upgrade.rank]} license · ` : 'Upgrade · '}
+                {money(upgrade.price)}
+              </button>
+            </div>
+          </>
+        ) : (
+          <p>Automatic transfers active. You can still drive VIP pickups.</p>
+        )}
+      </div>
+      <div className="gate-equipment">
+        <b>Flight academy</b>
+        <p>Trained pilots earn 10% extra profit on automatic departures. Fly yourself for up to 35%.</p>
+        {s.ground?.pilots ? (
+          <b>Pilots trained</b>
+        ) : (
+          <div>
+            <button
+              disabled={tier(s) < 1 || s.cash < pilotPrice}
+              onClick={() => {
+                if (trainPilots(s)) change('Pilots trained', true)
+              }}
+            >
+              {tier(s) < 1 ? 'Regional license' : 'Train pilots'} · {money(pilotPrice)}
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
@@ -168,15 +224,9 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
     a = turnaround(s, p, q),
     serial = p.flights
   const code = station(p),
-    dest = outbound(p),
-    model = models[p.m]
+    dest = outbound(p)
   const { phase, current, cargo, total, small } = a
   const approaching = phase === 'approach'
-  const [split] = useState(() => window.matchMedia('(min-width: 940px) and (min-height: 540px)'))
-  useEffect(() => {
-    split.addEventListener('change', refresh)
-    return () => split.removeEventListener('change', refresh)
-  }, [split])
   const step = approaching ? -1 : phase === 'unload' ? 0 : phase === 'service' ? 1 : phase === 'board' ? 2 : 3
   const quantity = (n: number) => `${n} ${cargo ? 't' : n === 1 ? 'guest' : 'guests'}`
   const reserve = Math.max(0, (s.ground?.spareUntil ?? 0) - s.t)
@@ -186,11 +236,12 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
   const until = (start: number) => time((start - a.t) * q.turn)
   const progress = approaching ? p.sec / q.air : a.progress
   const eta = time((approaching ? q.air : q.duration) - p.sec)
-  const prebooked = p.turn?.starts.arrival !== undefined || a.arrival.auto
+  const vip = !cargo && vipPickup(p)
+  const prebooked = p.turn?.starts.arrival !== undefined || (a.arrival.auto && !vip)
   const stageFuel =
     approaching && prebooked && !a.issue && !a.services[2].auto && p.turn?.starts.fuel === undefined
   // Give the first receipt and route recommendation priority until final approach.
-  const handoff = approaching && serial === 1 && s.goal < 2 && q.air - p.sec > 10 && !prebooked
+  const handoff = approaching && serial === 1 && s.goal < 2 && p.sec < 4 && !prebooked
   const ready = approaching ? !handoff && (!prebooked || stageFuel) : current.available
   const shuttle =
     ready &&
@@ -198,6 +249,40 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
     total > 0 &&
     !stageFuel &&
     (approaching || phase === 'unload' || (phase === 'board' && a.group > 0))
+  const takeoff = phase === 'depart' && ready
+  const interactive = shuttle || takeoff
+  const level = s.ground?.shuttle ?? 0
+  const riders = Math.min(shuttles[level].seats, phase === 'board' ? a.group : total)
+  const adjacent = s.planes.find((other) => other !== p && (other.a === code || other.b === code))
+  const distance = 224 + Math.min(4, number - 1) * 46 + (adjacent ? 100 : 0)
+  const parked =
+    !cargo && (approaching ? prebooked : current.auto || p.turn?.starts[current.key] !== undefined)
+  const scene = (motion?: Motion) => (
+    <GateScene
+      model={p.m}
+      color={paint}
+      code={code}
+      dest={dest}
+      gate={number}
+      phase={phase}
+      progress={progress}
+      services={a.services.map((j) => (j.skip ? 0 : j.progress))}
+      total={total}
+      boarded={a.boarded}
+      group={a.group}
+      cargo={cargo}
+      issue={a.issue}
+      level={level}
+      riders={riders}
+      parked={parked}
+      auto={current.auto}
+      vip={vip}
+      distance={distance}
+      motion={motion}
+      adjacent={adjacent && (adjacent.a === code ? adjacent.b : adjacent.a)}
+      shops={shopLevel(s, 'cafe', code)}
+    />
+  )
   const next = approaching
     ? stageFuel
       ? 'Stage fuel truck'
@@ -216,62 +301,51 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
           ? 'Request taxi clearance'
           : 'Request pushback'
   const labels = ['Clean', 'Cater', 'Fuel', cargo ? 'Freight' : 'Bags']
-  const status = approaching
-    ? prebooked
-      ? 'Arrival team ready'
-      : 'Staff on duty'
-    : phase === 'unload'
-      ? current.running
-        ? `Unloading · ${quantity(Math.ceil((1 - progress) * total))} left`
-        : 'Ready to unload'
-      : phase === 'service'
-        ? !a.arrival.auto && p.turn?.starts.arrival === undefined
-          ? 'Staff handled unloading'
-          : 'Aircraft service'
-        : phase === 'board'
-          ? `${cargo ? 'Loading' : 'Boarding'} · ${a.boarded + Math.floor(a.group * progress)} of ${quantity(total)}`
-          : current.running
-            ? `Taxiing to the runway`
-            : 'Ready for departure'
+  const status = shuttle
+    ? `${phase === 'board' ? 'Boarding' : 'Pickup'} · ${shuttles[level].name}`
+    : approaching
+      ? prebooked
+        ? 'Arrival team ready'
+        : 'Staff on duty'
+      : phase === 'unload'
+        ? current.running
+          ? `Unloading · ${quantity(Math.ceil((1 - progress) * total))} left`
+          : 'Ready to unload'
+        : phase === 'service'
+          ? !a.arrival.auto && p.turn?.starts.arrival === undefined
+            ? 'Staff handled unloading'
+            : 'Aircraft service'
+          : phase === 'board'
+            ? `${cargo ? 'Loading' : 'Boarding'} · ${a.boarded + Math.floor(a.group * progress)} of ${quantity(total)}`
+            : current.running
+              ? `Taking off for ${dest}`
+              : 'Ready for departure'
   const paint = p.paint ?? s.color
   const canAssist =
     phase === 'service' ? a.services.some((j) => j.available && !(a.issue && j.key === 'fuel')) : ready
   return (
     <>
-      <div className="gate-picture">
-        {split.matches ? (
-          <div className="gate-portrait">
-            <Aircraft model={p.m} color={paint} />
-            <div>
-              <b>{p.name}</b>
-              <small>
-                {tag(p)} · {model.maker} {model.name}
-              </small>
-            </div>
-          </div>
-        ) : (
-          <GateScene
-            model={p.m}
-            color={paint}
-            code={code}
-            dest={dest}
+      <div className={`gate-picture${interactive || phase === 'depart' || parked ? ' playable' : ''}`}>
+        {interactive ? (
+          <RampControl
+            key={`${p.id}:${serial}:${current.key}`}
+            p={p}
             gate={number}
-            phase={phase}
-            progress={progress}
-            services={a.services.map((j) => (j.skip ? 0 : j.progress))}
-            total={total}
-            boarded={a.boarded}
-            group={a.group}
-            cargo={cargo}
-            issue={a.issue}
+            task={current.key}
+            seconds={(current.start - a.t) * q.turn}
+            distance={distance}
+            passengers={riders}
+            scene={scene}
           />
+        ) : (
+          scene()
         )}
       </div>
       <div className="gate-info turn-info">
         <div>
           <small>
             Gate A{number} · {city[code].name}
-            {!split.matches && ` · ${p.name}`}
+            {` · ${p.name}`}
           </small>
           <strong>
             {approaching ? `Arriving at ${code} · from ${dest}` : `At ${code} · bound for ${dest}`}
@@ -292,12 +366,20 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
           </div>
         ))}
       </div>
-      <div className="gate-work turn-work">
+      <div className={`gate-work turn-work${interactive ? ' ramp-job' : ''}`}>
         <h3>{status}</h3>
-        {shuttle ? (
+        {takeoff ? (
           <p>
-            {phase === 'board' ? `Drive ${quantity(a.group)} to the plane.` : `Pick up ${quantity(total)}.`}{' '}
-            Release in the green zone.
+            Hold the plane to accelerate. Release at the center of green for up to 35% extra profit. Pilot
+            takes over in {until(current.start)}.
+          </p>
+        ) : shuttle ? (
+          <p>
+            {vip ? 'VIP · Triple tips! ' : ''}
+            {phase === 'board'
+              ? `Drive ${quantity(riders)} to the plane.`
+              : `Pick up ${quantity(riders)}.`}{' '}
+            Release when the white arrow reaches green. Staff take over in {until(current.start)}.
           </p>
         ) : (
           <p>
@@ -319,23 +401,7 @@ function GateTurn({ p, number, onCrew }: { p: Plane; number: number; onCrew: () 
             )}
           </div>
         )}
-        {shuttle ? (
-          <GateShuttle
-            key={`${p.id}:${serial}:${current.key}`}
-            gate={number}
-            bay={(number + serial + (phase === 'board' ? a.index + 1 : 0)) % 3}
-            boarding={phase === 'board'}
-            guests={phase === 'board' ? a.group : total}
-            seconds={(current.start - a.t) * q.turn}
-            bonus={a.unit}
-            onPark={() => {
-              if (dispatchGround(s, p, current.key, serial))
-                change(
-                  phase === 'board' ? `Gate A${number} · Boarding started` : `Shuttle ready at A${number}`,
-                )
-            }}
-          />
-        ) : phase === 'service' ? (
+        {interactive ? null : phase === 'service' ? (
           <div className="gate-services">
             {a.services.map((j, i) => {
               if (j.skip) return null
