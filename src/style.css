@@ -20,6 +20,7 @@
   --top: max(22px, env(safe-area-inset-top));
   --edge: 26px;
   --bot: calc(25px + var(--safe));
+  --bank-height: 23px;
   --control: 48px;
   color: var(--ink);
   background: #a6ddee;
@@ -123,7 +124,6 @@ canvas:active {
 .round,
 .tile,
 .segment,
-nav,
 nav button,
 .live,
 .legend,
@@ -431,6 +431,8 @@ em {
   color: #b86a11;
 }
 nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
   position: absolute;
   bottom: var(--bot);
   left: 50%;
@@ -438,6 +440,23 @@ nav {
   gap: 2px;
   border-radius: 23px !important;
   padding: 7px;
+}
+.bank-strip {
+  grid-column: 1 / -1;
+  height: var(--bank-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 600;
+}
+.bank-strip strong {
+  color: var(--green);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 nav button {
   width: 88px;
@@ -578,7 +597,7 @@ nav svg {
 }
 @media (min-width: 721px) and (max-width: 1250px) {
   .live {
-    bottom: calc(var(--bot) + 89px);
+    bottom: calc(var(--bot) + 89px + var(--bank-height));
     width: 315px;
   }
   .money > span {
@@ -715,7 +734,7 @@ nav svg {
   }
   nav button {
     min-height: 54px;
-    flex: 1;
+    width: auto;
     font-size: 11px;
     gap: 3px;
     border-radius: 14px;

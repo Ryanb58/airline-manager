@@ -499,6 +499,9 @@ function App({ initial, initialBefore }: { initial: Game; initialBefore: ReturnT
           </button>
         )
       })}
+      <div className="bank-strip">
+        Bank balance <strong>{money(s.cash)}</strong>
+      </div>
     </nav>
   )
   return (

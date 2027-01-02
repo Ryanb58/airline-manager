@@ -54,7 +54,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: env(safe-area-inset-top) 0 18px;
-  margin-bottom: var(--dock);
+  margin-bottom: calc(var(--dock) + var(--bank-height));
 }
 .apron-head {
   display: flex;
@@ -134,10 +134,7 @@ nav button:has(.fuel-dot),
 .airport-home.terminal-home .termWorld {
   display: block;
   right: 0;
-  bottom: var(--dock);
-}
-.airport-home.terminal-home nav {
-  left: 50%;
+  bottom: calc(var(--dock) + var(--bank-height));
 }
 .airport-home.terminal-home .termBottom {
   bottom: 9px;
@@ -160,20 +157,19 @@ nav button:has(.fuel-dot),
     width: var(--panel);
     margin: 0;
     box-shadow: -4px 0 18px #18456330;
-    z-index: 1;
+    padding-bottom: calc(var(--bot) + 87px + var(--bank-height));
   }
   .airport-home nav {
-    left: calc((100% - var(--panel)) / 2);
     bottom: var(--bot);
   }
   .airport-home nav button {
     width: clamp(63px, 6vw, 86px);
   }
   .airport-home .termBottom {
-    bottom: calc(var(--bot) + 87px);
+    bottom: calc(var(--bot) + 87px + var(--bank-height));
   }
   .airport-home .termWorld canvas {
-    height: calc(100% - 92px - var(--safe));
+    height: calc(100% - 92px - var(--safe) - var(--bank-height));
   }
   .airport-home .apron-link {
     display: none;
